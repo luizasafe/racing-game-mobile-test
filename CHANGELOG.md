@@ -1,5 +1,19 @@
 # Histórico de versões — Racing Lab
 
+## [0.3.1] — 2026-12-23
+**Status: correção publicada — validação no iPhone pendente**
+
+- Corrigido o acúmulo de forças e torques do chassi entre passos da simulação Rapier, zerando os acumuladores antes de aplicar as forças das rodas em cada passo fixo.
+- Corrigido o sentido da direção: direita gera esterçamento positivo e esquerda negativo.
+- Reposicionado o botão de diagnóstico FPS para o topo central da cena, sem sobrepor o velocímetro (topo esquerdo) nem o botão Reiniciar (topo direito); painel de métricas abre logo abaixo.
+
+### Validação
+- Simulação fora do iPhone reportada pelo usuário: antes da correção o carro subia cerca de 95 m em 4 s; depois permaneceu no chão e os comandos esquerda/direita passaram a virar no sentido correto.
+- `npm run build`: reportado como aprovado após as duas correções de física.
+- Ajuste visual do botão FPS: aplicado nesta revisão; aguardando build/deploy e inspeção no iPhone.
+- Volta completa, colisões com barreiras e desempenho próximo de 60 FPS no iPhone: ainda pendentes.
+
+
 ## [0.3.0] — 2026-12-23
 **Status: publicada — validação funcional e de desempenho pendente no iPhone**
 
