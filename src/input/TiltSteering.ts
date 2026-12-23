@@ -27,7 +27,7 @@ export class TiltSteering {
 
   constructor(controls: TouchControls) {
     this.controls = controls;
-    this.element = document.createElement('section');
+    this.element = document.createElement('div');
     this.element.className = 'tilt-controls';
     this.element.innerHTML = `
       <div class="tilt-heading"><strong>DIREÇÃO</strong><span data-tilt-status>TOQUE ATIVO</span></div>
