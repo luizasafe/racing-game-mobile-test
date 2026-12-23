@@ -9,6 +9,7 @@ import { createInterlagos } from './tracks/Track';
 import { addTrackScene } from './tracks/TrackScene';
 import { EngineAudio } from './audio/EngineAudio';
 import { Gt3Car } from './vehicles/Gt3Car';
+import { createSky } from './tracks/Surroundings';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -50,9 +51,10 @@ document.title = `Racing Lab v${loadedVersion}`;
 
 async function startGame() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#91a9bc');
-  scene.fog = new THREE.Fog('#91a9bc', 180, 720);
-  const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 760);
+  scene.fog = new THREE.Fog('#a9bccb', 220, 900);
+  const sky = createSky('#a9bccb');
+  scene.add(sky);
+  const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 960);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
@@ -98,7 +100,7 @@ async function startGame() {
     statusElement.textContent = 'Veículo reiniciado';
   });
 
-  const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v1`);
+  const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v2`);
   const lapDisplay = document.createElement('div');
   lapDisplay.className = 'lap-display';
   lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>—</strong></div>
@@ -284,7 +286,7 @@ async function startGame() {
       braking: input.brake,
     });
     // A sombra acompanha o carro, em passos fixos para não tremer.
-    sun.target.position.set(Math.round(visualPosition.x / 4) * 4, 0, Math.round(visualPosition.z / 4) * 4);
+    sun.target.position.set(Math.round(visualPosition.x / 4) * 4, Math.round(visualPosition.y / 4) * 4, Math.round(visualPosition.z / 4) * 4);
     sun.position.copy(sun.target.position).add(sunOffset);
     currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
