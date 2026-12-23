@@ -60,7 +60,7 @@ export class EngineAudio {
     this.toggleButton.type = 'button';
     this.toggleButton.className = 'sound-toggle';
     this.toggleButton.style.cssText = [
-      'position:absolute', 'top:10px', 'left:calc(50% + 6px)', 'z-index:5',
+      'position:absolute', 'top:10px', 'left:calc(50% + 38px)', 'z-index:5',
       'min-width:44px', 'min-height:32px', 'padding:4px 8px',
       'border:1px solid rgba(255,255,255,.28)', 'border-radius:8px',
       'background:rgba(8,13,22,.72)', 'color:#e4bd70', 'font:800 10px system-ui,sans-serif',
