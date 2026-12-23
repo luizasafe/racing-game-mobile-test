@@ -700,6 +700,52 @@ html, body, body *, body *::before, body *::after {
 .tilt-sensitivity { display: flex; align-items: center; gap: 8px; margin-top: 7px; color: #aab7c7; }
 .tilt-sensitivity output { color: #e4bd70; }
 .tilt-sensitivity input { flex: 1; min-width: 50px; accent-color: #c99b45; }
+/* Acelerador automático: metades da tela para virar e um freio em cada canto. */
+.steer-zones, .corner-pedals { display: none; }
+.is-automatic .control-cluster { display: none; }
+.is-automatic .steer-zones:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  pointer-events: auto;
+}
+.steer-zone {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 14px 92px;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Desfaz o tamanho das setas redondas do modo manual. */
+.steer-zone.drive-left, .steer-zone.drive-right { width: auto; height: auto; border-radius: 0; }
+.steer-zone.drive-right { justify-content: flex-end; }
+/* Só a seta é desenhada; a área de toque é a metade inteira. */
+.steer-zone span {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border: 1px solid rgba(230, 237, 245, .35);
+  border-radius: 50%;
+  background: rgba(8, 13, 22, .45);
+  color: #f4f6fa;
+  font-size: 22px;
+}
+.steer-zone.is-active span { background: rgba(201, 155, 69, .92); border-color: #f3d28e; color: #111722; }
+.is-automatic .corner-pedals {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.corner-pedals button { pointer-events: auto; }
+.corner-pedals .drive-brake { min-width: 104px; min-height: 68px; }
+.corner-pedals .drive-reverse { min-width: 52px; min-height: 40px; margin-bottom: 14px; font-size: 12px; border-radius: 12px; }
+
 /* Com o jogo pronto, a pista ocupa a tela inteira na horizontal. */
 @media (orientation: landscape) and (max-height: 600px) {
   #app.is-ready {
