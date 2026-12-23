@@ -691,7 +691,7 @@ html, body, body *, body *::before, body *::after {
 .lap-display strong { font-size: 12px; }
 .lap-display [data-lap-time] { color: #e4bd70; font-size: 15px; }
 @media (orientation: landscape) and (max-height: 600px) {
-  .lap-display { top: 48px; min-width: 150px; padding: 6px 8px; }
+  .lap-display { top: 56px; min-width: 150px; padding: 6px 8px; }
   .lap-display [data-lap-time] { font-size: 13px; }
 }
 @media (orientation: portrait) and (max-width: 900px) {
@@ -703,7 +703,7 @@ html, body, body *, body *::before, body *::after {
   position: absolute;
   z-index: 8;
   left: 50%;
-  bottom: 92px;
+  top: 58px;
   width: min(270px, calc(100% - 150px));
   padding: 9px 11px;
   border: 1px solid rgba(82, 100, 122, .8);
@@ -713,6 +713,24 @@ html, body, body *, body *::before, body *::after {
   font-size: 9px;
   transform: translateX(-50%);
   backdrop-filter: blur(8px);
+}
+.tilt-controls[hidden], .control-cluster[hidden] { display: none; }
+.pedal-cluster { margin-left: auto; }
+.tilt-toggle {
+  position: absolute;
+  z-index: 7;
+  top: 10px;
+  right: 112px;
+  padding: 9px 12px;
+  border: 1px solid #52647a;
+  border-radius: 999px;
+  background: rgba(8, 13, 22, .88);
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  touch-action: manipulation;
 }
 .tilt-heading { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #e4bd70; letter-spacing: .08em; }
 .tilt-heading span { color: #55d69e; text-align: right; }
@@ -735,8 +753,36 @@ html, body, body *, body *::before, body *::after {
 .tilt-sensitivity output { color: #e4bd70; }
 .tilt-sensitivity input { flex: 1; min-width: 50px; accent-color: #c99b45; }
 @media (orientation: landscape) and (max-height: 600px) {
-  .tilt-controls { bottom: 78px; width: min(250px, calc(100% - 150px)); }
+  .tilt-controls { top: 54px; width: min(270px, calc(100% - 150px)); }
 }
 @media (orientation: portrait) and (max-width: 900px) {
-  .tilt-controls { display: none; }
+  .tilt-controls, .tilt-toggle { display: none; }
+}
+
+/* Com o jogo pronto, a pista ocupa a tela inteira na horizontal. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #app.is-ready {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding:
+      env(safe-area-inset-top)
+      env(safe-area-inset-right)
+      0
+      env(safe-area-inset-left);
+  }
+  #app.is-ready .hud, #app.is-ready .footer { display: none; }
+  #app.is-ready #scene { grid-column: 1; }
+  /* Versão no rodapé central, fora do velocímetro e dos controles. */
+  #app.is-ready ~ .build-info {
+    top: auto;
+    bottom: 3px;
+    left: 50%;
+    max-width: 200px;
+    padding: 2px 6px;
+    overflow: hidden;
+    font-size: 7px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
 }
