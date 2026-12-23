@@ -1,3 +1,12 @@
+## [0.8.3] — 2026-12-23
+**Status: correção implementada e verificada em simulação — teste no iPhone pendente**
+
+- O som volta a tocar depois que o jogo sai de primeiro plano: qualquer toque na tela retoma o áudio.
+- Ao sair do jogo, o som é suspenso.
+
+### Validação
+- Teste no iPhone: pendente.
+
 ## [0.8.2] — 2026-12-23
 **Status: correção implementada e verificada em simulação — teste no iPhone pendente**
 
