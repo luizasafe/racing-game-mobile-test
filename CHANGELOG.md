@@ -1,3 +1,17 @@
+## [0.6.0] — 2026-12-23
+**Status: implementação commitada — build, deploy e validação no iPhone pendentes**
+
+- Adicionado controle alternativo de direção por inclinação do iPhone, com solicitação de permissão do sensor no Safari.
+- Incluídos calibração do centro, zona morta, suavização e ajuste de sensibilidade.
+- Mantidos os botões de direção como alternativa; o modo selecionado alterna a exibição dos comandos de direção por toque.
+- A física recebe esterço analógico progressivo no modo giroscópio; o comportamento dos botões permanece inalterado.
+- Aceleração, frenagem, aderência, suspensão e demais parâmetros físicos preservados.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste no iPhone: autorizar sensor, calibrar em posição neutra, conferir esquerda/direita, sensibilidade, retorno ao centro e alternância para os botões.
+
 ## [0.5.1] — 2026-12-23
 **Status: implementação commitada — build, deploy e validação visual no iPhone pendentes**
 
