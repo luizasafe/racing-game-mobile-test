@@ -17,6 +17,7 @@ export interface FrameInfo {
   state: VehicleState;
   input: DrivingInput;
   lap: LapSnapshot;
+  steeringMode: 'toque' | 'volante' | 'giroscópio';
 }
 
 /** Trecho de pista de cada linha do relatório, em metros. */
@@ -50,12 +51,12 @@ interface Attempt {
   offCount: number;
   offMs: number;
   hits: number;
-  tilt: boolean;
+  steeringMode: FrameInfo['steeringMode'];
 }
 
 const emptyAttempt = (): Attempt => ({
   bins: [], frameTimes: [], ms: 0, meterKmhMs: 0, maxKmh: 0, splits: [],
-  offCount: 0, offMs: 0, hits: 0, tilt: false,
+  offCount: 0, offMs: 0, hits: 0, steeringMode: 'toque',
 });
 
 export class TelemetryRecorder {
@@ -84,7 +85,7 @@ export class TelemetryRecorder {
     this.speedWindow = [];
   }
 
-  frame({ frameMs, state, input, lap }: FrameInfo) {
+  frame({ frameMs, state, input, lap, steeringMode }: FrameInfo) {
     // Voltar do aparelho bloqueado ou de outro app não é travada do jogo.
     if (frameMs <= 0 || frameMs > 1000) return;
     if (lap.lap !== this.lap) {
@@ -114,7 +115,7 @@ export class TelemetryRecorder {
     attempt.frameTimes.push(frameMs);
     attempt.meterKmhMs += kmh * frameMs;
     attempt.maxKmh = Math.max(attempt.maxKmh, kmh);
-    if (input.steering !== undefined) attempt.tilt = true;
+    attempt.steeringMode = steeringMode;
     while (attempt.splits.length < lap.checkpoint) attempt.splits.push(lap.elapsedMs);
 
     const off = Math.abs(side) > 100;
@@ -192,7 +193,7 @@ export class TelemetryRecorder {
         ? `Volta ${this.finished.lap} completa: ${formatLapTime(this.finished.lapMs)} · setores ${splits.join(' / ')} s`
         : `Volta INCOMPLETA: ${seconds(attempt.ms)} s gravados`,
       `FPS: média ${Math.round((attempt.frameTimes.length * 1000) / attempt.ms)} · 1% pior ${Math.round(1000 / worst1)} · quadro mais lento ${Math.round(sorted.at(-1)!)} ms · acima de 33 ms: ${attempt.frameTimes.filter((t) => t > 33.4).length}`,
-      `km/h: média ${Math.round(attempt.meterKmhMs / attempt.ms)} · máx ${Math.round(attempt.maxKmh)} · saídas da pista ${attempt.offCount} (${seconds(attempt.offMs)} s) · batidas ${attempt.hits} · direção ${attempt.tilt ? 'giroscópio' : 'toque'}`,
+      `km/h: média ${Math.round(attempt.meterKmhMs / attempt.ms)} · máx ${Math.round(attempt.maxKmh)} · saídas da pista ${attempt.offCount} (${seconds(attempt.offMs)} s) · batidas ${attempt.hits} · direção ${attempt.steeringMode}`,
       `A cada ${BIN_METERS} m: metro,km/h entrada,km/h mín,marcha,%acel,%freio,volante(-esq +dir),lado(±100=borda, +esq),fps`,
       ...attempt.bins.map((b) => [
         b.meters,

@@ -37,7 +37,7 @@ export class TiltSteering {
     this.element = document.createElement('div');
     this.element.className = 'tilt-controls';
     this.element.innerHTML = `
-      <div class="tilt-heading"><strong>DIREÇÃO</strong><span data-tilt-status>TOQUE ATIVO</span></div>
+      <div class="tilt-heading"><strong>GIROSCÓPIO</strong><span data-tilt-status>DESLIGADO</span></div>
       <div class="tilt-actions">
         <button type="button" data-tilt-mode>USAR GIROSCÓPIO</button>
         <button type="button" data-tilt-permission>ATIVAR SENSOR</button>
@@ -95,8 +95,8 @@ export class TiltSteering {
     this.enabled = enabled && this.listening;
     this.steering = 0;
     this.controls.setTiltMode(this.enabled);
-    this.modeButton.textContent = this.enabled ? 'USAR TOQUE' : 'USAR GIROSCÓPIO';
-    this.status.textContent = this.enabled ? 'GIROSCÓPIO ATIVO' : 'TOQUE ATIVO';
+    this.modeButton.textContent = this.enabled ? 'DESLIGAR' : 'USAR GIROSCÓPIO';
+    this.status.textContent = this.enabled ? 'GIROSCÓPIO ATIVO' : 'DESLIGADO';
     this.refresh();
   }
 
@@ -105,6 +105,10 @@ export class TiltSteering {
     this.calibrateButton.disabled = !this.listening;
     this.modeButton.disabled = !this.listening;
     this.sensitivityInput.disabled = !this.listening;
+  }
+
+  get active() {
+    return this.enabled;
   }
 
   getSteering(delta: number): number | undefined {

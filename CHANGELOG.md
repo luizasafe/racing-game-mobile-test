@@ -1,3 +1,14 @@
+## [0.13.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Volante na tela, a pedido do Asafe: na engrenagem, "Direção: VOLANTE". Segure e arraste para os lados; solto, ele volta ao centro. Funciona com acelerador automático ou manual.
+- Perto do centro o volante é mais fino, para corrigir pouco em alta velocidade.
+- O relatório da volta passa a dizer se a direção foi por toque, volante ou giroscópio.
+
+### Validação
+- Build e toque simulado em navegador (844×390), com volante e pedal ao mesmo tempo: ok.
+- Teste no iPhone: pendente.
+
 ## [0.12.1] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
