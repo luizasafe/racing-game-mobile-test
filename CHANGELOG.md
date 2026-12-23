@@ -1,3 +1,18 @@
+## [0.3.3] — 2026-12-23
+**Status: implementação commitada — build e teste no iPhone pendentes**
+
+- O build injeta a versão e o SHA do commit (GITHUB_SHA) no código e gera dist/version.json com os mesmos identificadores.
+- O app consulta version.json sem cache (cache: 'no-store' e parâmetro t=Date.now()), usando import.meta.env.BASE_URL.
+- Verificação ao abrir, ao retornar à aba/app (visibilitychange) e a cada cinco minutos.
+- Quando o SHA remoto difere do carregado, o aviso “Atualizar agora” só aparece com velocidade abaixo de 1 km/h.
+- O botão navega com location.replace() e ?v=<novo SHA>; falhas de rede/offline são ignoradas.
+- A tela mostra a versão e o SHA do build efetivamente carregado.
+
+### Validação
+- npm run build: pendente de execução.
+- GitHub Actions build/deploy: pendente.
+- Teste solicitado no iPhone: abrir pelo ícone, publicar uma mudança pequena, aguardar o deploy e voltar ao app; confirmar aviso e atualização com o veículo abaixo de 1 km/h.
+
 # Histórico de versões — Racing Lab
 
 ## [0.3.2] — 2026-12-23
