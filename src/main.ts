@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import { VehiclePhysics } from './physics/VehiclePhysics';
 import { TouchControls } from './input/TouchControls';
+import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -152,6 +153,7 @@ async function startGame() {
   sceneElement.appendChild(resetButton);
   resetButton.addEventListener('click', () => {
     vehicle.reset();
+    recorder.addEvent('vehicle_reset');
     controls.releaseAll();
     statusElement.textContent = 'Veículo reiniciado';
   });
@@ -195,6 +197,61 @@ async function startGame() {
     <div><span>CHAMADAS</span><strong data-m="calls">—</strong></div><div><span>TRIÂNGULOS</span><strong data-m="triangles">—</strong></div></div>
     <p class="diagnostics-note" data-m="device"></p>`;
   sceneElement.append(diagnosticsButton, diagnosticsPanel);
+  const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId });
+  const telemetryControls = document.createElement('div');
+  telemetryControls.className = 'telemetry-controls';
+  telemetryControls.innerHTML = `
+    <div class="telemetry-heading"><strong>GRAVADOR DE PILOTAGEM</strong><span data-telemetry-status>● GRAVANDO</span></div>
+    <p data-telemetry-summary>Registrando comandos e movimento do carro automaticamente.</p>
+    <div class="telemetry-actions">
+      <button type="button" data-telemetry-toggle>PAUSAR</button>
+      <button type="button" data-telemetry-copy>FINALIZAR E COPIAR</button>
+    </div>
+    <button class="telemetry-new" type="button" data-telemetry-new hidden>INICIAR NOVA SESSÃO</button>
+  `;
+  diagnosticsPanel.appendChild(telemetryControls);
+  const telemetryStatus = telemetryControls.querySelector<HTMLElement>('[data-telemetry-status]')!;
+  const telemetrySummary = telemetryControls.querySelector<HTMLElement>('[data-telemetry-summary]')!;
+  const telemetryToggle = telemetryControls.querySelector<HTMLButtonElement>('[data-telemetry-toggle]')!;
+  const telemetryCopy = telemetryControls.querySelector<HTMLButtonElement>('[data-telemetry-copy]')!;
+  const telemetryNew = telemetryControls.querySelector<HTMLButtonElement>('[data-telemetry-new]')!;
+
+  function refreshTelemetryPanel(message?: string) {
+    const summary = recorder.getSummary();
+    telemetryStatus.textContent = summary.recording ? '● GRAVANDO' : 'Ⅱ PAUSADO';
+    telemetryStatus.classList.toggle('is-recording', summary.recording);
+    telemetrySummary.textContent = message ??
+      `${summary.samples.toLocaleString('pt-BR')} amostras · ${summary.events.toLocaleString('pt-BR')} eventos · ${Math.floor(summary.durationMs / 1000)} s`;
+    telemetryToggle.textContent = summary.recording ? 'PAUSAR' : 'RETOMAR';
+    telemetryCopy.textContent = summary.recording ? 'FINALIZAR E COPIAR' : 'COPIAR RELATÓRIO';
+    telemetryNew.hidden = summary.recording;
+  }
+
+  telemetryToggle.addEventListener('click', () => {
+    if (recorder.isRecording()) recorder.stop();
+    else recorder.resume();
+    refreshTelemetryPanel();
+  });
+  telemetryCopy.addEventListener('click', async () => {
+    recorder.stop();
+    refreshTelemetryPanel('Preparando relatório…');
+    const report = recorder.export();
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
+      await navigator.clipboard.writeText(report);
+      refreshTelemetryPanel('Relatório copiado! Agora é só colar aqui na conversa.');
+    } catch {
+      refreshTelemetryPanel('Não foi possível copiar automaticamente. Tente novamente pelo Safari em uma conexão segura.');
+    }
+  });
+  telemetryNew.addEventListener('click', () => {
+    recorder.clearAndRestart();
+    refreshTelemetryPanel();
+  });
+  refreshTelemetryPanel();
+  window.setInterval(() => {
+    if (recorder.isRecording()) refreshTelemetryPanel();
+  }, 2000);
   diagnosticsButton.addEventListener('click', () => {
     diagnosticsPanel.hidden = !diagnosticsPanel.hidden;
     diagnosticsButton.setAttribute('aria-expanded', String(!diagnosticsPanel.hidden));
@@ -253,7 +310,9 @@ async function startGame() {
   statusElement.textContent = 'Pronto para pilotar';
   renderer.setAnimationLoop(() => {
     const delta = Math.min(clock.getDelta(), .1);
-    const state = vehicle.update(delta, controls.getInput());
+    const input = controls.getInput();
+    const state = vehicle.update(delta, input);
+    recorder.sample(delta, state, input);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.position.copy(visualPosition);
@@ -286,6 +345,7 @@ async function startGame() {
 
   window.addEventListener('pagehide', () => {
     renderer.setAnimationLoop(null);
+    recorder.persist();
     controls.dispose();
     vehicle.dispose();
     resizeObserver.disconnect();
