@@ -1,11 +1,17 @@
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import { Gt3Sound } from './Gt3Sound';
-import { Gearbox } from './gearbox';
+import { IDLE_RPM, Gearbox } from './gearbox';
 
 // Liga o som ao jogo. Lê apenas o estado que o veículo expõe e o acelerador; não altera a física.
 // Com motor simulado (GT3), usa a rotação, a marcha, o acelerador e o escorregamento reais.
 
 const MASTER_VOLUME = 0.8;
+
+// Motor do adversário: um tom mais grave, um pouco mais baixo, e some ao se afastar.
+const RIVAL_PITCH = 0.92;
+const RIVAL_VOLUME = 0.5;
+const RIVAL_FULL_METRES = 12;
+const RIVAL_SILENT_METRES = 90;
 
 // Chave de ativação: o iPhone só libera som após um toque do usuário.
 const UNLOCK_EVENTS = ['pointerup', 'touchend', 'click'] as const;
@@ -20,6 +26,7 @@ export class EngineAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private sound: Gt3Sound | null = null;
+  private rivalSound: Gt3Sound | null = null;
   private readonly gearbox = new Gearbox();
   private lastGear = 1;
 
@@ -80,6 +87,33 @@ export class EngineAudio {
     });
   }
 
+  /**
+   * Motor do adversário: só o motor, com tom diferente e volume pela distância até o jogador.
+   * Passe `null` quando não houver adversário ou o jogo estiver pausado (fica mudo).
+   */
+  updateRival(rival: VehicleState | null, player: VehicleState) {
+    if (!this.context || !this.rivalSound) return;
+    if (this.context.state !== 'running') return;
+    if (!rival) {
+      this.rivalSound.setVolume(0);
+      return;
+    }
+
+    const distance = Math.hypot(rival.position.x - player.position.x, rival.position.z - player.position.z);
+    const near = clamp(1 - (distance - RIVAL_FULL_METRES) / (RIVAL_SILENT_METRES - RIVAL_FULL_METRES), 0, 1);
+    this.rivalSound.setVolume(RIVAL_VOLUME * near * near);
+
+    const drivetrain = rival.drivetrain;
+    // Velocidade zero: o assobio e o vento ficam calados; só o motor e os estouros ao tirar o pé.
+    this.rivalSound.update({
+      rpm: drivetrain?.rpm ?? IDLE_RPM,
+      throttle: drivetrain?.throttle ?? 0,
+      speedKmh: 0,
+      skid: 0,
+      shift: 0,
+    });
+  }
+
   setEnabled(value: boolean) {
     this.enabled = value;
     if (this.master && this.context) {
@@ -103,6 +137,7 @@ export class EngineAudio {
     for (const type of UNLOCK_EVENTS) document.removeEventListener(type, this.gestureHandler, { capture: true });
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.sound?.dispose();
+    this.rivalSound?.dispose();
     void this.context?.close();
     this.toggleButton.remove();
   }
@@ -135,6 +170,7 @@ export class EngineAudio {
     master.connect(this.context.destination);
     this.master = master;
     this.sound = new Gt3Sound(this.context, master);
+    this.rivalSound = new Gt3Sound(this.context, master, { pitch: RIVAL_PITCH, volume: 0 });
     this.refreshButton();
   }
 

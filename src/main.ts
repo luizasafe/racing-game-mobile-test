@@ -315,6 +315,7 @@ async function startGame() {
     state = state!;
     // Pausado: o motor fica em marcha lenta.
     engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);
+    engineAudio.updateRival(running ? rival?.read() ?? null : null, state);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.quaternion.copy(visualQuaternion);

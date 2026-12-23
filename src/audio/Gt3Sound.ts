@@ -15,11 +15,32 @@ export interface SoundFrame {
 
 interface Voice { load: boolean; anchor: number; source: AudioBufferSourceNode; gain: GainNode }
 
+export interface Gt3SoundOptions {
+  /** Multiplica a afinação do motor: abaixo de 1, o som fica mais grave. */
+  pitch?: number;
+  /** Volume inicial da mixagem toda (0 a 1). */
+  volume?: number;
+}
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+// Os laços do motor são sempre iguais: renderiza uma vez e reaproveita (o segundo carro não repete o trabalho).
+const loopCache = new Map<string, ReturnType<typeof renderEngineLoop>>();
+function engineLoop(anchor: number, load: boolean) {
+  const key = `${anchor}-${load}`;
+  let data = loopCache.get(key);
+  if (!data) {
+    data = renderEngineLoop(anchor, load);
+    loopCache.set(key, data);
+  }
+  return data;
+}
 
 export class Gt3Sound {
   private readonly context: BaseAudioContext;
   private readonly voices: Voice[] = [];
+  private readonly pitch: number;
+  private readonly mix: GainNode;
   private readonly engineBus: GainNode;
   private readonly fxBus: GainNode;
   private readonly whine: OscillatorNode;
@@ -33,8 +54,9 @@ export class Gt3Sound {
   private shiftUntil = 0;
   private blipUntil = 0;
 
-  constructor(context: BaseAudioContext, destination: AudioNode) {
+  constructor(context: BaseAudioContext, destination: AudioNode, options: Gt3SoundOptions = {}) {
     this.context = context;
+    this.pitch = options.pitch ?? 1;
 
     // Compressor: deixa o som cheio no alto-falante pequeno sem estourar.
     const compressor = context.createDynamicsCompressor();
@@ -44,12 +66,14 @@ export class Gt3Sound {
     compressor.release.value = 0.12;
     compressor.connect(destination);
 
-    this.engineBus = this.gain(1, compressor);
-    this.fxBus = this.gain(1, compressor);
+    // Volume da mixagem toda: o adversário usa para ficar mais baixo conforme se afasta.
+    this.mix = this.gain(options.volume ?? 1, compressor);
+    this.engineBus = this.gain(1, this.mix);
+    this.fxBus = this.gain(1, this.mix);
 
     for (const load of [false, true]) {
       for (const anchor of RPM_ANCHORS) {
-        const data = renderEngineLoop(anchor, load);
+        const data = engineLoop(anchor, load);
         const buffer = context.createBuffer(1, data.length, LOOP_SAMPLE_RATE);
         buffer.getChannelData(0).set(data);
         const gain = this.gain(0, this.engineBus);
@@ -113,7 +137,7 @@ export class Gt3Sound {
       const near = index === upper ? Math.sin((mix * Math.PI) / 2)
         : index === lower ? Math.cos((mix * Math.PI) / 2) : 0;
       const pedal = voice.load ? Math.sin((load * Math.PI) / 2) : Math.cos((load * Math.PI) / 2);
-      voice.source.playbackRate.setTargetAtTime(rpm / voice.anchor, now, 0.015);
+      voice.source.playbackRate.setTargetAtTime((rpm / voice.anchor) * this.pitch, now, 0.015);
       voice.gain.gain.setTargetAtTime(near * pedal, now, 0.025);
     }
 
@@ -129,6 +153,11 @@ export class Gt3Sound {
     this.windGain.gain.setTargetAtTime(Math.pow(clamp(speed / 180, 0, 1), 2) * 0.3, now, 0.1);
     this.squealGain.gain.setTargetAtTime(frame.skid * 0.22, now, 0.08);
     this.squealFilter.frequency.setTargetAtTime(1500 + frame.skid * 700, now, 0.1);
+  }
+
+  /** Volume de toda a mixagem, de 0 a 1 (com suavização para não estalar). */
+  setVolume(value: number) {
+    this.mix.gain.setTargetAtTime(value, this.context.currentTime, 0.08);
   }
 
   dispose() {
