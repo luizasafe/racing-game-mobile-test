@@ -1,3 +1,13 @@
+## [0.17.1] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Corrigida a sombra do carro, que falhava ao virar, relatado pelo Asafe. Eram dois problemas: a sombra macia embaixo do carro entrava no asfalto quando a carroceria inclinava, e a sombra do sol tinha furos que mudavam de lugar conforme o carro girava.
+
+### Validação
+- Simulação com curvas, aceleração e freadas: os pontos da sombra macia escondidos no asfalto caíram de 6,8% para 0%.
+- Imagens do carro inclinado e virado em vários ângulos, nas duas câmeras: sombra do sol sem furos.
+- Teste no iPhone: pendente.
+
 ## [0.17.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

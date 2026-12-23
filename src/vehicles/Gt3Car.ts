@@ -208,6 +208,9 @@ function wheelGeometries() {
   };
 }
 
+/** Folga entre a sombra de contato e o asfalto. */
+const CONTACT_LIFT = 0.035;
+
 /** Sombra macia de contato, que assenta o carro no asfalto. */
 function contactShadow() {
   const canvas = document.createElement('canvas');
@@ -225,7 +228,7 @@ function contactShadow() {
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.4).rotateX(-Math.PI / 2), material);
-  mesh.position.y = GROUND + 0.03;
+  mesh.position.y = GROUND + CONTACT_LIFT;
   return mesh;
 }
 
@@ -237,6 +240,7 @@ export class Gt3Car {
   private spin = 0;
   private readonly brakeLight: THREE.MeshStandardMaterial;
   private readonly cockpit: Gt3Cockpit;
+  private readonly contact = contactShadow();
   private steering = 0;
 
   constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture) {
@@ -252,6 +256,8 @@ export class Gt3Car {
     const lamp = new THREE.MeshStandardMaterial({ envMap, color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 1.6 });
     this.brakeLight = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff1a10, emissiveIntensity: 0.55 });
 
+    // A carroceria é uma casca aberta: a sombra usa os dois lados, para não ter furos que mudam nas curvas.
+    for (const material of [paint, glass]) material.shadowSide = THREE.DoubleSide;
     const add = (geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], castShadow = false) => {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.castShadow = castShadow;
@@ -271,7 +277,7 @@ export class Gt3Car {
       },
     });
     add(carbonParts(), carbon, true);
-    add(blackParts(stations[0], stations[stations.length - 1]), black);
+    add(blackParts(stations[0], stations[stations.length - 1]), black, true);
     add(paintedParts(stations[stations.length - 1]), plainPaint);
 
     const lamps: THREE.BufferGeometry[] = [], lenses: THREE.BufferGeometry[] = [], tails: THREE.BufferGeometry[] = [];
@@ -305,7 +311,7 @@ export class Gt3Car {
       this.object.add(mesh);
     }
     this.placeWheels();
-    this.object.add(contactShadow());
+    this.object.add(this.contact);
   }
 
   update(deltaSeconds: number, input: CarVisualInput) {
@@ -317,7 +323,19 @@ export class Gt3Car {
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : 0.55;
   }
 
+  /**
+   * Deixa a sombra de contato no plano do chão, que passa por baixo das rodas.
+   * Presa à carroceria, ela entrava no asfalto quando o carro inclinava na curva.
+   */
+  private placeContact([frontLeft, frontRight, rearLeft, rearRight]: readonly number[]) {
+    const roll = Math.atan((frontRight + rearRight - frontLeft - rearLeft) / (4 * TRACK));
+    const pitch = Math.atan((frontLeft + frontRight - rearLeft - rearRight) / (4 * AXLE));
+    this.contact.rotation.set(pitch, 0, roll);
+    this.contact.position.y = GROUND + CONTACT_LIFT + (frontLeft + frontRight + rearLeft + rearRight) / 4;
+  }
+
   private placeWheels(travel?: readonly number[]) {
+    if (travel) this.placeContact(travel);
     let index = 0;
     for (const z of [-AXLE, AXLE]) for (const side of [-1, 1]) {
       // A roda é modelada para o lado direito; no esquerdo ela gira meia volta.
