@@ -1,3 +1,13 @@
+## [0.8.1] — 2026-12-23
+**Status: correção implementada e verificada em simulação — teste no iPhone pendente**
+
+- Corrigido: o primeiro toque no botão SOM desligava o som logo depois de ligar. Agora ele liga.
+- O áudio pede ao Safari a sessão de reprodução, para tocar mesmo com a chave de silêncio ligada.
+- Depois de uma interrupção (ligação, troca de app), o som retoma sozinho.
+
+### Validação
+- Teste no iPhone: pendente.
+
 ## [0.8.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
