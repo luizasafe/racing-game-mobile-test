@@ -32,7 +32,7 @@ export class TouchControls {
 
   private addButton(
     parent: HTMLElement,
-    key: keyof DrivingInput,
+    key: Exclude<keyof DrivingInput, 'steering'>,
     label: string,
     accessibleName: string,
   ) {
