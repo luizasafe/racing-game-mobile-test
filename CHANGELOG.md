@@ -1,3 +1,17 @@
+## [0.17.1] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Fumaça e marcas de pneu bem mais raras, a pedido do Asafe. Só aparecem quando a traseira escapa, quando o carro perde o controle, ao frear no fundo virando muito ou em uma freada no fundo de alta velocidade até quase parar.
+- Acelerar e largar não soltam mais fumaça nem riscam o chão.
+- Fora da pista, a poeira é menor e só aparece mais rápido (acima de cerca de 45 km/h).
+- Só o visual mudou: ABS, controle de tração e aderência continuam iguais.
+
+### Validação
+- Voltas simuladas sem perder o controle: marcas em 0% do tempo (antes 38%) e fumaça em 0% (antes 11%).
+- Largada, curvas com a seta cheia e freadas normais a 80 e 150 km/h: nenhuma marca nem fumaça. Freada até parar e freada com volante cheio: aparecem.
+- Física idêntica à 0.17.0 em 3.000 quadros de comandos aleatórios (diferença 0).
+- Teste no iPhone: pendente.
+
 ## [0.17.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

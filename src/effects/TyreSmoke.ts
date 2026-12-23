@@ -4,7 +4,7 @@ import type { WheelContact } from '../physics/VehicleBody';
 /** Poucas nuvens grandes: cada uma cobre muitos pixels e pesa no celular. */
 const CAPACITY = 72;
 /** Abaixo disto o pneu só marca o chão. */
-const SMOKE_FROM = 0.33;
+const SMOKE_FROM = 0.35;
 
 interface Puff {
   x: number; y: number; z: number;
@@ -116,10 +116,10 @@ export class TyreSmoke {
     if (!moved || !wheel.grounded) { last.owed = 0; return; }
     const dust = wheel.surface === 'grass';
     const strength = dust
-      ? Math.min(1, Math.max(0, speed - 4) / 30)
+      ? Math.min(1, Math.max(0, speed - 12) / 45)
       : wheel.surface === 'road' ? Math.max(0, wheel.slide - SMOKE_FROM) / (1 - SMOKE_FROM) : 0;
     if (strength <= 0) { last.owed = 0; return; }
-    last.owed += delta * (9 + 15 * strength);
+    last.owed += delta * (dust ? 3 + 11 * strength : 6 + 16 * strength);
     while (last.owed >= 1) {
       last.owed--;
       if (this.puffs.length >= CAPACITY) this.puffs.shift();

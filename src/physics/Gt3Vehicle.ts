@@ -76,18 +76,19 @@ const KERB_CURVATURE = 1 / 130;
 const KERB_WIDTH = 1.4;
 
 /**
- * Quanto o pneu arrasta, só para o visual. De lado, começa perto do pico de
- * aderência; na freada o ABS deixa um risco leve e na arrancada o controle de
- * tração segura a patinada.
+ * Quando o pneu risca o chão e solta fumaça; só visual, não muda a aderência.
+ * Os valores de deriva são múltiplos do pico. Em volta normal a traseira fica
+ * abaixo de 0,8 e a dianteira, com o volante todo virado, abaixo de 1,7: passar
+ * de `rear` ou `front` é perder o carro. `turning` vale com o freio no fundo.
+ * `stop`: freada no fundo, de alta velocidade até quase parar, em m/s.
  */
-function slideAmount(speed: number, slip: number, demand: number, driving: boolean) {
-  if (speed < 1) return 0;
-  const sideways = speed > 4 ? clamp((Math.abs(slip) / GT3.tyre.peakSlip - 0.9) / 1.1, 0, 1) : 0;
-  const lengthwise = clamp((demand - 1) * 1.5, 0, 1) * (driving ? 0.6 : 0.32);
-  return Math.max(sideways, lengthwise);
-}
+const SLIDING = {
+  rear: [1.1, 2.1], front: [1.9, 3], turning: [1.2, 1.8],
+  stop: { from: 110 / 3.6, below: 50 / 3.6, amount: 0.6 },
+};
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+const ramp = (value: number, [low, high]: number[]) => clamp((value - low) / (high - low), 0, 1);
 const approach = (value: number, target: number, step: number) =>
   value < target ? Math.min(target, value + step) : Math.max(target, value - step);
 
@@ -129,6 +130,8 @@ export class Gt3Vehicle extends VehicleBody {
   private readonly wheels = WHEELS.map((): WheelContact => ({ x: 0, y: 0, z: 0, grounded: false, surface: 'road', slide: 0 }));
   private nearestNode = 0;
   private brakePedal = 0;
+  /** Maior velocidade da freada em andamento, com o pedal no fundo; 0 sem freada. */
+  private brakedFrom = 0;
   private shiftTimer = 0;
   private arrows = 0;
 
@@ -255,6 +258,10 @@ export class Gt3Vehicle extends VehicleBody {
     const holding = !input.accelerate && !input.reverse && Math.abs(forwardSpeed) < 0.6;
     const braking = input.brake || opposing || holding;
     this.brakePedal = approach(this.brakePedal, braking ? 1 : input.assist?.brake ?? 0, FIXED_DT / 0.12);
+    const flatOut = this.brakePedal > 0.98 && !holding;
+    this.brakedFrom = flatOut ? Math.max(this.brakedFrom, speed) : 0;
+    const { stop } = SLIDING;
+    const lockedStop = this.brakedFrom > stop.from && speed < stop.below && speed > 1 ? stop.amount : 0;
 
     // Aerodinâmica: arrasto e pressão que cresce com o quadrado da velocidade.
     const lift = -aero.downforce * forwardSpeed * forwardSpeed, drag = -aero.drag * speed;
@@ -337,7 +344,9 @@ export class Gt3Vehicle extends VehicleBody {
       footprint.x = contact.x; footprint.y = contact.y; footprint.z = contact.z;
       footprint.grounded = true;
       footprint.surface = onRoad ? 'road' : surface === tyre.kerb ? 'kerb' : 'grass';
-      footprint.slide = slideAmount(speed, slip, Math.abs(wanted) / Math.max(reserve, 1), drive > resist);
+const drift = Math.abs(slip) / tyre.peakSlip;
+      const sideways = speed > 4 ? ramp(drift, spec.front ? (flatOut ? SLIDING.turning : SLIDING.front) : SLIDING.rear) : 0;
+      footprint.slide = Math.max(sideways, lockedStop);
       chassis.addForceAtPoint({
         x: normal.x * load + wheelForward.x * longitudinal + wheelRight.x * lateral,
         y: normal.y * load + wheelForward.y * longitudinal + wheelRight.y * lateral,
