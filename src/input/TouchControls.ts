@@ -43,24 +43,36 @@ export class TouchControls {
     button.setAttribute('aria-pressed', 'false');
     button.addEventListener('contextmenu', (event) => event.preventDefault());
 
+    const setPressed = (pressed: boolean) => {
+      this.state[key] = pressed;
+      button.classList.toggle('is-active', pressed);
+      button.setAttribute('aria-pressed', String(pressed));
+    };
     const press = (event: PointerEvent) => {
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
-      this.state[key] = true;
-      button.classList.add('is-active');
-      button.setAttribute('aria-pressed', 'true');
+      setPressed(true);
     };
     const release = (event: PointerEvent) => {
       if (event.cancelable) event.preventDefault();
-      this.state[key] = false;
-      button.classList.remove('is-active');
-      button.setAttribute('aria-pressed', 'false');
+      setPressed(false);
     };
+    // O touchstart atualiza o comando mesmo quando o Safari cancela o
+    // pointerdown do segundo toque para impedir a lupa nativa.
+    const touchPress = () => setPressed(true);
+    const touchRelease = () => setPressed(false);
+
+    button.addEventListener('touchstart', touchPress, { passive: true });
+    button.addEventListener('touchend', touchRelease, { passive: true });
+    button.addEventListener('touchcancel', touchRelease, { passive: true });
     button.addEventListener('pointerdown', press);
     button.addEventListener('pointerup', release);
     button.addEventListener('pointercancel', release);
     button.addEventListener('lostpointercapture', release);
     this.cleanups.push(() => {
+      button.removeEventListener('touchstart', touchPress);
+      button.removeEventListener('touchend', touchRelease);
+      button.removeEventListener('touchcancel', touchRelease);
       button.removeEventListener('pointerdown', press);
       button.removeEventListener('pointerup', release);
       button.removeEventListener('pointercancel', release);
