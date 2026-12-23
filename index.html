@@ -20,6 +20,7 @@
         <h1>Racing Lab</h1>
         <p class="subtitle">Teste 03 · Primeira pilotagem</p>
         <div class="status"><span class="status-dot"></span><span id="status">Carregando motor de física…</span></div>
+        <div id="build-info" class="build-info" aria-label="Versão e commit carregados"></div>
       </div>
       <div id="scene" aria-label="Pista de corrida 3D e veículo pilotável"></div>
       <div class="footer"><strong>THREE.JS + RAPIER</strong><span>Física em passo fixo · 60 Hz</span></div>
@@ -29,7 +30,7 @@
         <span class="rotate-icon" aria-hidden="true">↻</span>
         <strong>Gire seu iPhone</strong>
         <span>Este jogo foi projetado para jogar na horizontal.</span>
-        <div class="release-version"><span class="release-version-number">VERSÃO 0.3.2</span><span class="release-version-date">Primeira pilotagem · em validação</span></div>
+        <div class="release-version"><span class="release-version-number">VERSÃO 0.3.3</span><span class="release-version-date">Primeira pilotagem · em validação</span></div>
         <details class="release-notes"><summary>Versão e novidades</summary>
           <div class="release-notes-content">
             <div class="release-notes-title"><strong>v0.3.2 — Toque no iPhone</strong><span>23 de dezembro de 2026 · correção</span></div>
@@ -48,6 +49,10 @@
           </div>
         </details>
       </div>
+    </div>
+    <div id="update-notice" class="update-notice" role="status" aria-live="polite" hidden>
+      <span>Nova versão disponível</span>
+      <button id="update-now" type="button">Atualizar agora</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
