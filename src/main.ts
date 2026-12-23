@@ -100,6 +100,8 @@ try {
 
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
+  const sceneResizeObserver = new ResizeObserver(resize);
+  sceneResizeObserver.observe(sceneElement);
 
   statusElement.textContent = 'Motor 3D funcionando';
 
