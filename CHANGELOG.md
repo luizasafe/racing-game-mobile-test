@@ -1,3 +1,16 @@
+## [0.5.1] — 2026-12-23
+**Status: implementação commitada — build, deploy e validação visual no iPhone pendentes**
+
+- Desenhadas três linhas amarelas transversais no asfalto, alinhadas à pista, indicando visualmente os checkpoints da volta.
+- Adicionada linha quadriculada de largada/chegada.
+- As linhas visuais usam as mesmas posições e orientações das portas de detecção do cronômetro.
+- Física, controles e lógica de validação das voltas preservados.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste no iPhone: confirmar que as linhas ficam visíveis e atravessam a pista corretamente em curvas; validar a passagem pelos checkpoints e a chegada.
+
 ## [0.5.0] — 2026-12-23
 **Status: implementação commitada — build, deploy e validação no iPhone pendentes**
 
