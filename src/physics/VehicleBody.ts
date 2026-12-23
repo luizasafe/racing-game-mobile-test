@@ -8,12 +8,25 @@ export interface DrivingInput {
   brake: boolean;
   reverse: boolean;
   steering?: number;
+  /** Comandos das ajudas de pilotagem, somados aos do piloto. */
+  assist?: AssistCommand;
+}
+
+export interface AssistCommand {
+  /** Pressão mínima no freio, de 0 a 1. */
+  brake?: number;
+  /** Máximo de acelerador permitido, de 0 a 1. */
+  throttle?: number;
+  /** Volante que segue o traçado, de -1 a 1. */
+  steering?: number;
 }
 
 export interface VehicleState {
   position: { x: number; y: number; z: number };
   rotation: { x: number; y: number; z: number; w: number };
   speedKmh: number;
+  /** Volante de verdade, já com as ajudas: -1 (esquerda) a 1. */
+  steering?: number;
   /** Só nos carros com motor simulado. */
   drivetrain?: DrivetrainState;
   /** Quanto cada roda subiu em relação à carroceria, em metros. */

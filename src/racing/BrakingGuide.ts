@@ -43,7 +43,8 @@ export class BrakingGuide {
   /** Botão liga/desliga para o menu de opções. A escolha fica salva no aparelho. */
   readonly toggleButton: HTMLButtonElement;
 
-  private readonly line: RacingLine;
+  /** Traçado e velocidades, também usados pelas ajudas de pilotagem. */
+  readonly line: RacingLine;
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly colors: THREE.BufferAttribute;
   private readonly ahead: number;

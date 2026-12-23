@@ -1,7 +1,7 @@
 import type { DrivingInput } from '../physics/VehicleBody';
 import { SteeringWheel } from './SteeringWheel';
 
-type Command = Exclude<keyof DrivingInput, 'steering'>;
+type Command = Exclude<keyof DrivingInput, 'steering' | 'assist'>;
 
 const MODE_KEY = 'racing-lab-controls-v1';
 const STEERING_KEY = 'racing-lab-steering-v1';

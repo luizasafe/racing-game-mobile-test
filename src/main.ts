@@ -17,8 +17,9 @@ import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { Atmosphere } from './graphics/Atmosphere';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
-import { SettingsMenu, settingsRow } from './ui/SettingsMenu';
+import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
+import { DrivingAssists } from './racing/DrivingAssists';
 import { GUIDE_LIMITS } from './racing/carLimits';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
@@ -83,6 +84,7 @@ async function startGame() {
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, GUIDE_LIMITS);
+  const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
   sceneElement.append(controls.element);
@@ -202,6 +204,11 @@ async function startGame() {
   refreshDiagnosticsButton();
   menu.add(0, settingsRow('Câmera', cameraSwitch.menuButton), settingsRow('Som', engineAudio.toggleButton));
   if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
+  if (assists) {
+    menu.add(1,
+      settingsRow('Ajuda de freio', savedSwitch('racing-lab-assist-brake', (on) => { assists.autoBrake = on; })),
+      settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
+  }
   menu.add(0, settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
   menu.add(1, settingsRow('FPS na pista', diagnosticsButton), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
@@ -265,6 +272,7 @@ async function startGame() {
     const input = controls.getInput();
     input.steering = tiltSteering.getSteering(delta) ?? input.steering;
     const running = !paused || !state;
+    if (state) input.assist = assists?.update(state);
     if (running) state = vehicle.update(delta, input);
     state = state!;
     // Pausado: o motor fica em marcha lenta.
@@ -274,12 +282,13 @@ async function startGame() {
     car.quaternion.copy(visualQuaternion);
     // O modelo desce no eixo do próprio carro: em rampa ele assenta no chão e, tombado, não some debaixo da pista.
     car.position.set(0, -.72, 0).applyQuaternion(visualQuaternion).add(state.position as THREE.Vector3);
-    const steering = input.steering ?? (Number(input.right) - Number(input.left));
+    // Com a ajuda de direção, o volante desenhado acompanha o de verdade.
+    const steering = (input.assist?.steering === undefined ? undefined : state.steering) ?? input.steering ?? (Number(input.right) - Number(input.left));
     const lapState = lapTimer.update(state.position, running ? delta : 0);
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
       steering,
-      braking: input.brake,
+      braking: input.brake || (input.assist?.brake ?? 0) > 0.1,
       wheelTravel: state.wheelTravel,
       cockpit: cameraSwitch.inside
         ? { rpm: state.drivetrain?.rpm, gear: state.drivetrain?.gear, redline: GT3.engine.redline, lapMs: lapState.elapsedMs }
@@ -317,7 +326,7 @@ async function startGame() {
     const frameMs = now - lastFrame;
     frames++; total += frameMs; lastFrame = now;
     resolution.frame(frameMs);
-    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante' });
+    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [] });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
       metric('fps')!.textContent = String(Math.round(frames * 1000 / duration));
