@@ -12,6 +12,19 @@ sceneElement.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('selectstart', (e) => e.preventDefault());
 document.addEventListener('dragstart', (e) => e.preventDefault());
+
+// O Safari iOS pode abrir a lupa em um double-tap-and-hold mesmo com
+// user-select desativado. Cancelamos apenas o toque que inicia o segundo tap;
+// os controles recebem touchstart diretamente para manter a pilotagem funcional.
+let lastTouchStart = 0;
+document.addEventListener('touchstart', (event) => {
+  if (event.touches.length !== 1) return;
+  const now = performance.now();
+  if (now - lastTouchStart < 500 && event.cancelable) {
+    event.preventDefault();
+  }
+  lastTouchStart = now;
+}, { capture: true, passive: false });
 const statusElement: HTMLSpanElement = status;
 const loadedVersion = __APP_VERSION__;
 const loadedCommitId = __COMMIT_ID__;
