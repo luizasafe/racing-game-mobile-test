@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Racing Lab",
+  "short_name": "Racing Lab",
+  "description": "Jogo de corrida 3D para iPhone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#080d16",
+  "theme_color": "#080d16",
+  "icons": [
+    {
+      "src": "./racing-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
