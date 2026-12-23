@@ -1,0 +1,177 @@
+import type { TrackGate } from '../racing/LapTimer';
+import { INTERLAGOS_CENTERLINE } from './interlagosData';
+
+export interface TrackNode {
+  x: number;
+  z: number;
+  /** Direção da pilotagem (unitária). */
+  tx: number;
+  tz: number;
+  /** Meia largura do asfalto para cada lado. */
+  left: number;
+  right: number;
+  /** Curvatura em 1/m: positiva para a esquerda. */
+  curvature: number;
+  /** Distância do centro até o muro de cada lado. */
+  wallLeft: number;
+  wallRight: number;
+}
+
+export interface WallSegment {
+  x: number;
+  z: number;
+  halfLength: number;
+  angleY: number;
+}
+
+export interface Track {
+  id: string;
+  nodes: TrackNode[];
+  /** Distância média entre nós, em metros. */
+  spacing: number;
+  roadVertices: number[];
+  roadIndices: number[];
+  walls: WallSegment[];
+  finish: TrackGate;
+  checkpoints: TrackGate[];
+  gateHalfWidth: number;
+  spawn: { x: number; z: number; yaw: number };
+  bounds: { centerX: number; centerZ: number; halfX: number; halfZ: number };
+}
+
+export const WALL_THICKNESS = 0.6;
+const RUNOFF = 7;
+const CORNER_RUNOFF = 17;
+const CORNER_CURVATURE = 1 / 130;
+
+const wrap = (index: number, length: number) => ((index % length) + length) % length;
+
+/** Ponto a uma distância lateral do centro: positiva para a esquerda. */
+export function offsetPoint(node: TrackNode, distance: number) {
+  return { x: node.x + node.tz * distance, z: node.z - node.tx * distance };
+}
+
+function parseCenterline(source: string) {
+  return source.trim().split(/\s+/).map((row) => {
+    const [x, y, right, left] = row.split(',').map(Number);
+    // O mapa usa y para o norte; na cena, o norte é -z.
+    return { x, z: -y, left, right };
+  });
+}
+
+/** Dobra a resolução com Catmull-Rom para as curvas não ficarem poligonais. */
+function refine(points: ReturnType<typeof parseCenterline>) {
+  const count = points.length;
+  return points.flatMap((point, i) => {
+    const before = points[wrap(i - 1, count)];
+    const next = points[wrap(i + 1, count)];
+    const after = points[wrap(i + 2, count)];
+    const middle = (a: number, b: number, c: number, d: number) => (9 * (b + c) - a - d) / 16;
+    return [point, {
+      x: middle(before.x, point.x, next.x, after.x),
+      z: middle(before.z, point.z, next.z, after.z),
+      left: (point.left + next.left) / 2,
+      right: (point.right + next.right) / 2,
+    }];
+  });
+}
+
+function windowed(values: number[], radius: number, combine: (slice: number[]) => number) {
+  return values.map((_, i) => {
+    const slice: number[] = [];
+    for (let j = -radius; j <= radius; j++) slice.push(values[wrap(i + j, values.length)]);
+    return combine(slice);
+  });
+}
+const average = (slice: number[]) => slice.reduce((sum, value) => sum + value, 0) / slice.length;
+
+/** Afasta o muro nas saídas de curva, sem invadir outro trecho da pista. */
+function computeWalls(nodes: TrackNode[], side: 1 | -1) {
+  const half = (node: TrackNode) => (side === 1 ? node.left : node.right);
+  const corner = nodes.map((node) => (-side * node.curvature > CORNER_CURVATURE ? 1 : 0));
+  const spread = windowed(windowed(corner, 14, (s) => Math.max(...s)), 10, average);
+  const fitted = nodes.map((node, i) => {
+    const minimum = half(node) + 1.5;
+    let distance = half(node) + RUNOFF + (CORNER_RUNOFF - RUNOFF) * spread[i];
+    for (; distance > minimum; distance -= 1) {
+      const point = offsetPoint(node, side * distance);
+      const free = nodes.every((other, j) => {
+        const gap = Math.hypot(other.x - point.x, other.z - point.z);
+        const apart = Math.min(wrap(i - j, nodes.length), wrap(j - i, nodes.length));
+        // Longe na volta: precisa caber a área de escape do outro trecho também.
+        return apart > 40 ? gap >= Math.max(other.left, other.right) + 4 : gap >= distance - 0.4;
+      });
+      if (free) break;
+    }
+    return Math.max(distance, minimum);
+  });
+  return windowed(windowed(fitted, 4, (s) => Math.min(...s)), 4, average)
+    .map((distance, i) => Math.max(distance, half(nodes[i]) + 1.2));
+}
+
+export function createInterlagos(): Track {
+  const points = refine(parseCenterline(INTERLAGOS_CENTERLINE));
+  const count = points.length;
+  const heading = points.map((_, i) => {
+    const a = points[wrap(i - 1, count)], b = points[wrap(i + 1, count)];
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    return { tx: (b.x - a.x) / length, tz: (b.z - a.z) / length };
+  });
+  let total = 0;
+  points.forEach((point, i) => {
+    const next = points[(i + 1) % count];
+    total += Math.hypot(next.x - point.x, next.z - point.z);
+  });
+  const spacing = total / count;
+  const curvature = windowed(points.map((_, i) => {
+    const a = heading[wrap(i - 1, count)], b = heading[wrap(i + 1, count)];
+    return Math.asin(Math.max(-1, Math.min(1, a.tz * b.tx - a.tx * b.tz))) / (2 * spacing);
+  }), 3, average);
+  const nodes: TrackNode[] = points.map((point, i) => ({
+    ...point, ...heading[i], curvature: curvature[i], wallLeft: 0, wallRight: 0,
+  }));
+
+  // Muros calculados em um nó a cada dois e interpolados no intermediário.
+  const coarse = nodes.filter((_, i) => i % 2 === 0);
+  const left = computeWalls(coarse, 1), right = computeWalls(coarse, -1);
+  nodes.forEach((node, i) => {
+    const a = i >> 1, b = i % 2 ? (a + 1) % coarse.length : a;
+    node.wallLeft = (left[a] + left[b]) / 2;
+    node.wallRight = (right[a] + right[b]) / 2;
+  });
+
+  const roadVertices: number[] = [], roadIndices: number[] = [];
+  for (let i = 0; i <= count; i++) {
+    const node = nodes[i % count];
+    const l = offsetPoint(node, node.left), r = offsetPoint(node, -node.right);
+    roadVertices.push(l.x, 0.02, l.z, r.x, 0.02, r.z);
+    if (i < count) { const n = i * 2; roadIndices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+  }
+
+  const walls: WallSegment[] = [];
+  for (const side of [1, -1] as const) for (let i = 0; i < count; i += 2) {
+    const from = nodes[i], to = nodes[(i + 2) % count];
+    const distance = (node: TrackNode) => side * ((side === 1 ? node.wallLeft : node.wallRight) + WALL_THICKNESS / 2);
+    const a = offsetPoint(from, distance(from)), b = offsetPoint(to, distance(to));
+    const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
+    if (length < 0.05) continue;
+    walls.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, halfLength: length / 2 + 0.08, angleY: Math.atan2(-dz, dx) });
+  }
+
+  const gate = (index: number): TrackGate => {
+    const node = nodes[wrap(index, count)];
+    return { x: node.x, z: node.z, tangentX: node.tx, tangentZ: node.tz };
+  };
+  const spawnNode = nodes[wrap(-Math.round(30 / spacing), count)];
+  const xs = nodes.map((node) => node.x), zs = nodes.map((node) => node.z);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+  return {
+    id: 'interlagos',
+    nodes, spacing, roadVertices, roadIndices, walls,
+    finish: gate(0),
+    checkpoints: [0.25, 0.5, 0.75].map((t) => gate(Math.round(t * count))),
+    gateHalfWidth: 12,
+    spawn: { x: spawnNode.x, z: spawnNode.z, yaw: Math.atan2(-spawnNode.tx, -spawnNode.tz) },
+    bounds: { centerX: (minX + maxX) / 2, centerZ: (minZ + maxZ) / 2, halfX: (maxX - minX) / 2 + 260, halfZ: (maxZ - minZ) / 2 + 260 },
+  };
+}

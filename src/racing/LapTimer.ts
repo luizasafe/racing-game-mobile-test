@@ -15,8 +15,6 @@ export interface LapSnapshot {
   checkpointCount: number;
 }
 
-const STORAGE_KEY = 'racing-lab-best-lap-v1';
-
 export class LapTimer {
   private previous: { x: number; z: number } | null = null;
   private elapsedMs = 0;
@@ -30,9 +28,11 @@ export class LapTimer {
     private readonly finish: TrackGate,
     private readonly checkpoints: TrackGate[],
     private readonly halfWidth: number,
+    /** Cada pista guarda o próprio recorde. */
+    private readonly storageKey: string,
   ) {
     try {
-      const stored = Number(localStorage.getItem(STORAGE_KEY));
+      const stored = Number(localStorage.getItem(this.storageKey));
       if (Number.isFinite(stored) && stored > 0) this.bestLapMs = stored;
     } catch {
       // Armazenamento indisponível: o cronômetro continua funcionando em memória.
@@ -74,7 +74,7 @@ export class LapTimer {
         if (this.bestLapMs === null || this.lastLapMs < this.bestLapMs) {
           this.bestLapMs = this.lastLapMs;
           try {
-            localStorage.setItem(STORAGE_KEY, String(this.bestLapMs));
+            localStorage.setItem(this.storageKey, String(this.bestLapMs));
           } catch {
             // Falha de persistência não deve interromper a corrida.
           }
