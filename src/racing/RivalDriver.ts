@@ -16,6 +16,8 @@ const EDGE = 1.2;
 const CAR_ROOM = 2.9;
 /** Comprimento de um carro. */
 const CAR_LENGTH = 4.6;
+/** Em uma curva, só não cede se estiver pelo menos este tanto à frente, em metros. */
+const YIELD_MARGIN = 2;
 /** Curva: trecho em que a linha pede menos que isto, em m/s. */
 const CORNER_SPEED = 190 / 3.6;
 /** O piloto decide o que vai fazer na curva este tanto antes dela, em segundos. */
@@ -182,6 +184,11 @@ export class RivalDriver {
     };
   }
 
+  private cornerWithin(meters: number, distance: number) {
+    const { spacing, nodes } = this.track, length = nodes.length * spacing;
+    return this.corners.some((apex) => (apex * spacing - meters + length) % length < distance);
+  }
+
   /** Antes de cada curva, sorteia se vai fazer direito, frear tarde, frear cedo ou abrir demais. */
   private decide(index: number, speed: number) {
     const count = this.line.points.length, { spacing } = this.track;
@@ -234,15 +241,19 @@ export class RivalDriver {
         this.passingSide *= -1;
       }
       const goal = opponent.lateral + this.passingSide * CAR_ROOM;
+      // Lado a lado, mantém a própria faixa: só volta ao traçado quando o outro carro sair dali.
+      const lane = beside ? this.lateral : goal;
       // Se o traçado já passa longe do outro carro, segue o traçado.
-      const clear = this.passingSide > 0 ? Math.max(offset, goal) : Math.min(offset, goal);
+      const clear = this.passingSide > 0 ? Math.max(offset, goal, lane) : Math.min(offset, goal, lane);
       wanted = clamp(clear, low, high) - offset;
       const apart = (this.lateral - opponent.lateral) * this.passingSide;
       if (gap > 0 && apart < 2.2) {
         // Atrás dele e ainda sem espaço: guarda distância. Quem é agressivo chega mais perto.
         const free = gap - CAR_LENGTH - (5 - aggression * 3.5);
-        limit = free > 0 ? Math.sqrt(opponent.speed ** 2 + 2 * 7 * free) : Math.max(gap > CAR_LENGTH + 0.8 ? 2.5 : 0, opponent.speed - 2 + free);
+        limit = free > 0 ? Math.sqrt(opponent.speed ** 2 + 2 * 7 * free) : Math.max(gap > CAR_LENGTH + 0.8 ? 2.5 : 0, opponent.speed - (gap < CAR_LENGTH ? 1 : 2 - free));
       }
+      // Chegando lado a lado em uma curva sem estar na frente, cede e entra atrás.
+      if (beside && gap > -YIELD_MARGIN && this.cornerWithin(here.meters, 140)) limit = Math.min(limit, Math.max(3, opponent.speed - 3));
     } else {
       this.passingSide = 0;
     }

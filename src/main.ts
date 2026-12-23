@@ -19,6 +19,7 @@ import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { Atmosphere } from './graphics/Atmosphere';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
+import { RaceStart } from './ui/RaceStart';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
@@ -47,7 +48,7 @@ document.addEventListener('touchstart', (event) => {
   }
   if (event.touches.length !== 1) return;
   // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .settings-overlay')) return;
+  if ((event.target as Element).closest('.gear-button, .settings-overlay, .start-menu')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -106,7 +107,7 @@ async function startGame() {
   resetButton.textContent = 'REINICIAR';
   resetButton.setAttribute('aria-label', 'Reiniciar veículo');
   sceneElement.appendChild(resetButton);
-  function restart() {
+  function lineUp() {
     vehicle.reset();
     rival?.restart();
     lapTimer.resetRun();
@@ -115,9 +116,9 @@ async function startGame() {
     controls.stop();
     tyreMarks.lift();
     tyreSmoke.clear();
-    statusElement.textContent = 'Veículo reiniciado';
+    statusElement.textContent = 'No grid de largada';
   }
-  resetButton.addEventListener('click', restart);
+  resetButton.addEventListener('click', () => raceStart.begin());
 
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v2`);
   const lapDisplay = document.createElement('div');
@@ -212,15 +213,21 @@ async function startGame() {
       settingsRow('Ajuda de freio', savedSwitch('racing-lab-assist-brake', (on) => { assists.autoBrake = on; })),
       settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
   }
+  const raceStart = new RaceStart(sceneElement, {
+    prepare: lineUp,
+    go: () => { controls.start(); rival?.go(); },
+    openSettings: () => menu.toggle(),
+  });
   // Marcha manual: opcional, só no carro GT3 e só com o controle no comando.
   const gearbox = vehicle instanceof Gt3Vehicle ? vehicle : null;
   let manualChosen = false;
   const manualSwitch = gearbox ? savedSwitch('racing-lab-manual-gears', (on) => { manualChosen = on; }) : null;
   const gamepad = new GamepadControls({
-    shift: (step) => { if (!paused) gearbox?.shift(step); },
+    confirm: () => { if (!paused && raceStart.inMenu) raceStart.begin(); },
+    shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
     camera: () => { if (!paused) cameraSwitch.toggle(); },
-    reset: () => { if (!paused) restart(); },
-    menu: () => menu.toggle(),
+    reset: () => { if (!paused && !raceStart.inMenu) raceStart.begin(); },
+    menu: () => { if (!paused && raceStart.inMenu) raceStart.begin(); else menu.toggle(); },
     // Só com o menu aberto: na pista, o direcional continua virando o carro.
     volume: (step) => { if (paused) engineAudio.changeVolume(step); },
     // Com o controle no comando, os botões de pilotagem saem da tela.
@@ -313,9 +320,11 @@ async function startGame() {
   renderer.setAnimationLoop(() => {
     const delta = Math.min(clock.getDelta(), .1);
     const padInput = gamepad.poll();
+    const running = !paused || !state;
+    if (running) raceStart.update(delta);
     const input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
-    const running = !paused || !state;
+    if (raceStart.held) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
     if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active;
     if (state) input.assist = assists?.update(state);
     if (running && state) rival?.think(delta, state);

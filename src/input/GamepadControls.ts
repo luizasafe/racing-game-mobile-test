@@ -7,9 +7,11 @@ const STICK_DEAD_ZONE = 0.08;
 const STICK_CURVE = 1.6;
 const TRIGGER_DEAD_ZONE = 0.04;
 /** Numeração do mapeamento "standard" (Xbox, PlayStation e MFi). */
-const BUTTON = { reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15, shiftDown: 4, shiftUp: 5 };
+const BUTTON = { confirm: 0, reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15, shiftDown: 4, shiftUp: 5 };
 
 export interface GamepadActions {
+  /** A no Xbox, ✕ no PlayStation. */
+  confirm(): void;
   camera(): void;
   reset(): void;
   menu(): void;
@@ -81,11 +83,13 @@ export class GamepadControls {
 
     const down = pad.buttons.map((button) => button.pressed);
     const tapped = (index: number) => down[index] && this.pressed[index] === false;
+    const confirm = tapped(BUTTON.confirm);
     const camera = tapped(BUTTON.camera), reset = tapped(BUTTON.reset), menu = tapped(BUTTON.menu);
     const quieter = tapped(BUTTON.left), louder = tapped(BUTTON.right);
     const gearDown = tapped(BUTTON.shiftDown), gearUp = tapped(BUTTON.shiftUp);
     this.pressed = down;
     this.lookBack = down[BUTTON.lookBack] ?? false;
+    if (confirm) this.actions.confirm();
     if (camera) this.actions.camera();
     if (reset) this.actions.reset();
     if (menu) this.actions.menu();

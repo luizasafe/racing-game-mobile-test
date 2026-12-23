@@ -123,6 +123,11 @@ export class TouchControls {
     this.wheelButton.textContent = this.useWheel ? 'VOLANTE' : 'TOQUE';
   }
 
+  /** Largada: no automático, o carro sai sem esperar um toque. */
+  start() {
+    this.started = true;
+  }
+
   /** Tira o acelerador automático até o próximo toque. */
   stop() {
     this.started = false;
