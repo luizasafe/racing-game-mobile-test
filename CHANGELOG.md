@@ -1,3 +1,12 @@
+## [0.11.2] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- A linha de frenagem passa a ficar amarela e vermelha meio segundo antes (cerca de 20 m a 150 km/h e 33 m a 240 km/h), para dar tempo de reagir.
+
+### Validação
+- Simulação de um piloto que só freia no vermelho, com 0,5 s de atraso: volta sem sair do asfalto. Antes da mudança, o mesmo piloto saía em vários pontos, inclusive perto dos 2.750 m.
+- Teste no iPhone: pendente.
+
 ## [0.11.1] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
