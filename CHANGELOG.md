@@ -1,3 +1,10 @@
+## [0.20.1] — 2026-12-23
+**Status: implementada e verificada no Chromium com duas versões publicadas em sequência — teste no PC e no iPhone pendente**
+
+- Corrigido, a pedido do Asafe: o app instalado no PC abriu como texto sem estilo e sem jogo depois de uma publicação.
+- O app agora sempre busca a página publicada na rede. Sem internet, abre a última versão completa que ficou guardada.
+- A versão nova entra sozinha ao abrir ou voltar ao jogo com o carro parado. Andando, continua o botão "Atualizar agora".
+
 ## [0.20.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

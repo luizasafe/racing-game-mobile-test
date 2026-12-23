@@ -3,6 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <script>
+      // Se o estilo ou o jogo sumiram porque saiu uma versão nova, busca a página de novo (uma vez).
+      addEventListener('error', function (event) {
+        var tag = event.target, file = tag && (tag.src || tag.href);
+        if (!file || String(file).indexOf('/assets/') < 0) return;
+        try {
+          if (Date.now() - Number(sessionStorage.getItem('racing-lab-recovery')) < 60000) return;
+          sessionStorage.setItem('racing-lab-recovery', String(Date.now()));
+        } catch (error) { return; }
+        var fresh = new URL(location.href);
+        fresh.searchParams.set('v', String(Date.now()));
+        location.replace(fresh.toString());
+      }, true);
+    </script>
     <meta name="theme-color" content="#080d16" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -36,6 +50,7 @@
           <div class="release-notes-content">
             <div class="release-notes-title"><strong>Novidades desta versão</strong></div>
             <ul>
+              <li>O app instalado no celular e no computador agora pega a versão nova sozinho quando você abre ou volta para ele com o carro parado, e não abre mais quebrado depois de uma atualização.</li>
               <li>Agora você tem um adversário na pista: um GT3 azul que pilota no seu nível, erra como gente e melhora conforme as suas voltas melhoram. As notas dele e a chave para desligar ficam na engrenagem.</li>
               <li>Controle de videogame: pareie, aperte um botão e os botões da tela somem.</li>
               <li>Na engrenagem, escolha ver só o FPS, o painel completo ou nada.</li>
