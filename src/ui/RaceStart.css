@@ -1,0 +1,50 @@
+/* Menu de abertura: à esquerda, para os carros no grid aparecerem ao lado. */
+.start-menu {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 12px 12px 12px max(28px, env(safe-area-inset-left));
+  background: linear-gradient(90deg, rgba(5, 9, 16, .9), rgba(5, 9, 16, .62) 34%, rgba(5, 9, 16, 0) 62%);
+}
+.start-menu[hidden], .start-lights[hidden] { display: none; }
+.start-card { display: flex; flex-direction: column; gap: 10px; width: 248px; }
+.start-card h2 { margin: 0; color: #f4f6fa; font-size: 38px; line-height: 1; letter-spacing: -.045em; }
+.start-card p { margin: 0; color: #b6c2d1; font-size: 12px; line-height: 1.45; }
+.start-card button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #52647a;
+  border-radius: 10px;
+  background: rgba(23, 37, 56, .92);
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  touch-action: manipulation;
+}
+.start-card .start-race { min-height: 56px; margin-top: 6px; border-color: #c99b45; background: #c99b45; color: #111722; font-size: 15px; }
+.start-card .start-pad-hint { display: none; }
+.is-gamepad .start-card .start-pad-hint { display: block; }
+
+/* No menu, só a pista e os carros. */
+.is-start-menu :is(.touch-controls, .reset-button, .speed-display, .lap-display, .gear-button, .camera-button) { display: none; }
+
+/* Luzes de largada, abaixo do FPS. */
+.start-lights {
+  position: absolute;
+  z-index: 6;
+  top: 46px;
+  left: 50%;
+  display: flex;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(6, 8, 12, .9);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.start-lights i { width: 30px; height: 30px; border-radius: 50%; background: #2a1213; }
+.start-lights i.is-lit { background: #ff2a1f; box-shadow: 0 0 16px rgba(255, 42, 31, .8); }

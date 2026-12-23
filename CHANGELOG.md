@@ -1,3 +1,17 @@
+## [0.22.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Menu de abertura, a pedido do Asafe: "Começar corrida" e "Opções". No controle de videogame, A/✕ ou Start começa.
+- Largada com cinco luzes vermelhas, que acendem uma por segundo e apagam juntas depois de uma espera sorteada.
+- Jogador e adversário agora ficam lado a lado no grid e saem juntos quando as luzes apagam. Antes, o adversário esperava o jogador andar.
+- Até as luzes apagarem os carros ficam freados, então não dá para queimar a largada. No acelerador automático o carro sai sozinho; no manual e no controle, basta já estar acelerando.
+- Lado a lado, o adversário mantém a própria faixa e, sem estar na frente, cede ao chegar em uma curva.
+- Reiniciar volta ao grid e repete as luzes. Abrir as opções pausa a contagem.
+
+### Validação
+- Largadas simuladas e menu em navegador, por toque e com controle simulado: ok.
+- Teste no iPhone: pendente.
+
 ## [0.21.0] — 2026-12-23
 **Status: implementada e verificada com controle simulado — teste com controle de verdade pendente**
 

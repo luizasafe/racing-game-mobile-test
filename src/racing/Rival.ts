@@ -12,8 +12,8 @@ import { RivalDriver } from './RivalDriver';
 // O adversário na pista: um segundo GT3, com a mesma física, dirigido por um
 // piloto que imita o jogador e acompanha a evolução das voltas dele.
 
-/** Larga nesta distância da linha, um pouco à frente e ao lado do jogador. */
-const GRID_METERS = -22;
+/** Larga lado a lado com o jogador, a esta distância da linha. */
+const GRID_METERS = -30;
 const GRID_SIDE = 3.4;
 /** Ao ser ligado no meio da volta, aparece este tanto à frente. */
 const JOIN_AHEAD = 45;
@@ -48,6 +48,8 @@ export class Rival {
   private enabled = false;
   /** Segundos até ele reagir à largada; nulo depois que saiu. */
   private reaction: number | null = 0;
+  /** As luzes já apagaram. */
+  private started = false;
   private playerNode = -1;
   private playerMeters: number | null = null;
   private ownMeters = 0;
@@ -102,17 +104,27 @@ export class Rival {
     if (!enabled) return;
     const state = this.player.read();
     const start = this.track.spawn;
-    if (Math.hypot(state.position.x - start.x, state.position.z - start.z) < 15 && Math.abs(state.speedKmh) < 5) this.restart();
+    if (Math.hypot(state.position.x - start.x, state.position.z - start.z) < 15 && Math.abs(state.speedKmh) < 5) this.lineUp();
     else this.join(state);
   }
 
-  /** Volta ao grid, junto com o jogador. */
+  /** Volta ao grid, junto com o jogador, e espera a largada. */
   restart() {
+    this.started = false;
+    this.lineUp();
+  }
+
+  /** As luzes apagaram: larga junto com o jogador. */
+  go() {
+    this.started = true;
+  }
+
+  private lineUp() {
     this.driver.reset();
     // Do lado contrário ao traçado: o caminho do jogador até a primeira curva fica livre.
     const side = -Math.sign(this.driver.lineOffsetAt(GRID_METERS + 200)) || 1;
     this.vehicle?.placeAt(this.driver.spotAhead(GRID_METERS, side * GRID_SIDE), 0);
-    this.reaction = 0.2 + Math.random() * 0.6;
+    this.reaction = 0.05 + Math.random() * 0.15;
     this.playerNode = -1;
     this.playerMeters = null;
     this.ownMeters = this.length + GRID_METERS;
@@ -167,8 +179,7 @@ export class Rival {
     this.playerMeters = place.meters;
 
     if (this.reaction !== null) {
-      // Largada: sai logo depois que o jogador se mexe.
-      if (player.speedKmh > 3) this.reaction -= delta;
+      if (this.started) this.reaction -= delta;
       if (this.reaction > 0) { this.vehicle.drive(WAITING); return; }
       this.reaction = null;
     }
