@@ -15,8 +15,8 @@ export interface VehicleState {
 
 const FIXED_DT = 1 / 60;
 const WHEEL_RADIUS = 0.36;
-const SUSPENSION_REST = 0.48;
-const SUSPENSION_TRAVEL = 0.32;
+const SUSPENSION_REST = 0.16;
+const SUSPENSION_TRAVEL = 0.3;
 const WHEEL_ANCHORS = [
   { x: -0.82, y: -0.25, z: -1.35, front: true },
   { x: 0.82, y: -0.25, z: -1.35, front: true },
@@ -116,7 +116,7 @@ export class VehiclePhysics {
     const startAngle = Math.PI * 1.5;
     const startX = Math.cos(startAngle) * trackRadiusX;
     const startZ = Math.sin(startAngle) * trackRadiusZ;
-    const heading = { x: 0, y: 1, z: 0, w: 0 };
+    const heading = { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
     const chassis = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(startX, 0.78, startZ)
@@ -278,7 +278,7 @@ export class VehiclePhysics {
       { x: Math.cos(startAngle) * 34, y: 0.78, z: Math.sin(startAngle) * 21 },
       true,
     );
-    this.chassis.setRotation({ x: 0, y: 1, z: 0, w: 0 }, true);
+    this.chassis.setRotation({ x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, true);
     this.chassis.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.chassis.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steering = 0;
