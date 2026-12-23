@@ -335,3 +335,107 @@ h1 {
     line-height: 1.5;
   }
 }
+
+
+/* Versão e histórico de novidades na tela de orientação */
+.release-version {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.release-version-number {
+  padding: 5px 10px;
+  border: 1px solid rgba(201, 155, 69, .45);
+  border-radius: 999px;
+  background: rgba(201, 155, 69, .1);
+  color: #e0b65f;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.release-version-date {
+  color: #8494a8;
+  font-size: 10px;
+}
+
+.release-notes {
+  width: min(340px, calc(100vw - 40px));
+  margin-top: 7px;
+  border: 1px solid #34465d;
+  border-radius: 12px;
+  background: #101a28;
+  text-align: left;
+}
+
+.release-notes summary {
+  padding: 10px 13px;
+  color: #e4bd70;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.release-notes summary::-webkit-details-marker {
+  display: none;
+}
+
+.release-notes summary::after {
+  content: "＋";
+  margin-left: 8px;
+  color: #9eacbd;
+}
+
+.release-notes[open] summary::after {
+  content: "−";
+}
+
+.release-notes-content {
+  max-height: 34vh;
+  overflow-y: auto;
+  padding: 0 13px 13px;
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.release-notes-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid #28384b;
+}
+
+.release-notes-title strong {
+  color: #f4f6fa;
+  font-size: 12px;
+}
+
+.release-notes-title span {
+  color: #8494a8;
+  font-size: 10px;
+}
+
+.release-notes-content ul {
+  margin: 9px 0;
+  padding-left: 18px;
+}
+
+.release-notes-content li {
+  margin: 4px 0;
+}
+
+.release-complete {
+  display: block;
+  padding-top: 8px;
+  border-top: 1px solid #28384b;
+  color: #55d69e;
+  font-size: 10px;
+  font-weight: 700;
+}
