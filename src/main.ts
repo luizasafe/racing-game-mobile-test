@@ -15,7 +15,8 @@ import { CameraSwitch } from './camera/CameraSwitch';
 import { TyreMarks } from './effects/TyreMarks';
 import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
-import { createSky } from './tracks/Surroundings';
+import { Atmosphere } from './graphics/Atmosphere';
+import { AdaptiveResolution } from './graphics/AdaptiveResolution';
 import { SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { GUIDE_LIMITS } from './racing/carLimits';
@@ -62,32 +63,18 @@ document.title = `Racing Lab v${loadedVersion}`;
 
 async function startGame() {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#a9bccb', 220, 900);
-  scene.background = new THREE.Color('#a9bccb');
-  const sky = createSky('#a9bccb');
-  scene.add(sky);
   const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 960);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  const resolution = new AdaptiveResolution(renderer);
   renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   sceneElement.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xdcecff, 0x526044, 2));
-  const sun = new THREE.DirectionalLight(0xfff0d5, 2.8);
-  const sunOffset = new THREE.Vector3(-30, 50, 25);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
-  sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
-  scene.add(sun, sun.target);
-
+  const atmosphere = new Atmosphere(renderer, scene);
   const track = createInterlagos();
-  addTrackScene(scene, track);
+  addTrackScene(scene, track, atmosphere.reflections);
 
-  const carVisual = new Gt3Car(renderer);
+  const carVisual = new Gt3Car(renderer, atmosphere.reflections);
   const car = carVisual.object;
   scene.add(car);
 
@@ -151,7 +138,7 @@ async function startGame() {
     if (!w || !h) return;
     camera.aspect = w / h; camera.updateProjectionMatrix();
     renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(resolution.pixelRatio);
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
@@ -302,9 +289,7 @@ async function startGame() {
       tyreMarks.update(state.wheels);
       tyreSmoke.update(delta, state.wheels);
     }
-    // A sombra acompanha o carro, em passos fixos para não tremer.
-    sun.target.position.set(Math.round(visualPosition.x / 4) * 4, Math.round(visualPosition.y / 4) * 4, Math.round(visualPosition.z / 4) * 4);
-    sun.position.copy(sun.target.position).add(sunOffset);
+    atmosphere.follow(visualPosition, visualQuaternion);
     brakingGuide?.update(state.position, state.speedKmh);
     currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
@@ -331,6 +316,7 @@ async function startGame() {
     const now = performance.now();
     const frameMs = now - lastFrame;
     frames++; total += frameMs; lastFrame = now;
+    resolution.frame(frameMs);
     if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante' });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -356,6 +342,7 @@ async function startGame() {
     tyreMarks.dispose();
     tyreSmoke.dispose();
     brakingGuide?.dispose();
+    atmosphere.dispose();
     resizeObserver.disconnect();
     renderer.dispose();
   }, { once: true });

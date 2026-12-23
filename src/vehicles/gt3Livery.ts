@@ -85,35 +85,3 @@ export function createLiveryTexture(anisotropy: number) {
   texture.anisotropy = anisotropy;
   return texture;
 }
-
-/** Faixa de céu, horizonte e chão usada só nos reflexos do carro. */
-export function createReflections(renderer: THREE.WebGLRenderer) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 256;
-  const c = canvas.getContext('2d')!;
-  const sky = c.createLinearGradient(0, 0, 0, 256);
-  sky.addColorStop(0, '#5f8fbd'); sky.addColorStop(0.36, '#a9c4d8'); sky.addColorStop(0.49, '#eef1ee');
-  sky.addColorStop(0.5, '#4d5a45'); sky.addColorStop(0.58, '#3a3d3f'); sky.addColorStop(1, '#25272a');
-  c.fillStyle = sky; c.fillRect(0, 0, 512, 256);
-  // Nuvens largas e linha de árvores: dão forma ao reflexo.
-  for (const [x, y, w, h] of [[40, 52, 150, 20], [230, 34, 190, 25], [420, 66, 140, 18], [330, 90, 160, 14], [120, 92, 120, 13]]) {
-    c.save();
-    c.translate(x, y); c.scale(w / 2, h);
-    const cloud = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-    cloud.addColorStop(0, 'rgba(255,255,255,.9)'); cloud.addColorStop(0.5, 'rgba(255,255,255,.7)'); cloud.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = cloud; c.fillRect(-1, -1, 2, 2);
-    c.restore();
-  }
-  c.fillStyle = '#2f3d2c';
-  for (let x = 0; x < 512; x += 8) {
-    const height = 5 + 4 * Math.sin(x * 0.11) + 3 * Math.sin(x * 0.37);
-    c.fillRect(x, 128 - height, 8, height + 2);
-  }
-  const panorama = new THREE.CanvasTexture(canvas);
-  panorama.colorSpace = THREE.SRGBColorSpace;
-  panorama.mapping = THREE.EquirectangularReflectionMapping;
-  const generator = new THREE.PMREMGenerator(renderer);
-  const target = generator.fromEquirectangular(panorama);
-  generator.dispose(); panorama.dispose();
-  return target;
-}

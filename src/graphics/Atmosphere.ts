@@ -1,0 +1,196 @@
+import * as THREE from 'three';
+
+// Luz do fim de tarde: sol, céu com nuvens, neblina e reflexos saem todos daqui,
+// para combinarem entre si. O céu é desenhado uma vez só, ao carregar.
+
+/** Direção de onde vem o sol. */
+export const SUN_DIRECTION = new THREE.Vector3(-0.66, 0.5, 0.42).normalize();
+const FOG_COLOR = new THREE.Color('#b9c6cf');
+const FOG_SUN_COLOR = new THREE.Color('#ecd9bb');
+/** Distância em que a neblina toma cerca de 63% da cor. */
+const FOG_DISTANCE = 540;
+
+/** Área com sombra em volta do carro, em metros para cada lado, e o quanto ela avança. */
+const SHADOW_REACH = 62;
+const SHADOW_AHEAD = 40;
+const SHADOW_MAP = 2048;
+
+const glsl = (v: THREE.Vector3) => `vec3(${[v.x, v.y, v.z].map((n) => n.toFixed(5)).join(', ')})`;
+const glslColor = (c: THREE.Color) => {
+  const { r, g, b } = c.clone().convertLinearToSRGB();
+  return glsl(new THREE.Vector3(r, g, b));
+};
+
+/** Cor da neblina para uma direção: mais quente na direção do sol. */
+const HAZE = /* glsl */`
+vec3 hazeColor(vec3 worldDirection) {
+  float toSun = max(dot(worldDirection, ${glsl(SUN_DIRECTION)}), 0.0);
+  return mix(${glslColor(FOG_COLOR)}, ${glslColor(FOG_SUN_COLOR)}, pow(toSun, 3.0) * 0.8);
+}`;
+
+/** Troca a neblina padrão do three.js pela neblina que segue o sol. Vale para todos os materiais. */
+function installHaze() {
+  THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogPosition;\n#endif';
+  THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogPosition = mvPosition.xyz;\n#endif';
+  THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vFogPosition;\n${HAZE}\n#endif`;
+  THREE.ShaderChunk.fog_fragment = /* glsl */`#ifdef USE_FOG
+    float hazeDistance = length(vFogPosition);
+    vec3 hazeDirection = normalize((vec4(vFogPosition, 0.0) * viewMatrix).xyz);
+    float hazeAmount = hazeDistance / ${FOG_DISTANCE.toFixed(1)};
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(hazeDirection), 1.0 - exp(-hazeAmount * hazeAmount));
+  #endif`;
+}
+
+const SKY_FRAGMENT = /* glsl */`
+varying vec2 vUv;
+uniform bool forReflections;
+const vec3 SUN = ${glsl(SUN_DIRECTION)};
+
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float sum = 0.0, amount = 0.5;
+  for (int i = 0; i < 6; i++) { sum += noise(p) * amount; p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; amount *= 0.5; }
+  return sum;
+}
+float cloud(vec2 p) {
+  float shape = fbm(p + 0.35 * vec2(fbm(p * 1.7), fbm(p * 1.7 + 9.0)));
+  return smoothstep(0.5, 0.74, shape);
+}
+void main() {
+  float azimuth = (vUv.x - 0.5) * 6.2831853, elevation = (vUv.y - 0.5) * 3.1415927;
+  vec3 direction = vec3(cos(elevation) * cos(azimuth), sin(elevation), cos(elevation) * sin(azimuth));
+  float up = max(direction.y, 0.0), toSun = max(dot(direction, SUN), 0.0);
+
+  vec3 color = mix(vec3(0.56, 0.74, 0.94), vec3(0.045, 0.17, 0.52), pow(up, 0.5));
+  color += vec3(1.0, 0.72, 0.42) * (0.3 * pow(toSun, 6.0) + 0.55 * pow(toSun, 48.0));
+
+  // Nuvens numa camada plana, iluminadas pelo lado do sol.
+  vec2 place = direction.xz / (up + 0.16) * 1.15 + 3.1;
+  float density = cloud(place);
+  float lit = clamp(0.62 + 0.75 * (density - cloud(place + SUN.xz * 0.16)), 0.0, 1.0);
+  vec3 cloudColor = mix(vec3(0.5, 0.57, 0.67), vec3(1.25, 1.16, 1.04), lit) + vec3(0.9, 0.6, 0.3) * pow(toSun, 12.0) * 0.5;
+  color = mix(color, cloudColor, density * smoothstep(0.015, 0.16, up) * 0.9);
+  color += vec3(1.0, 0.85, 0.62) * (forReflections ? 3.0 : 9.0) * smoothstep(0.9985, 0.9996, toSun);
+
+  if (forReflections && direction.y < 0.03) {
+    // Linha de árvores e chão: dão contorno ao reflexo na pintura.
+    float trees = 0.016 + 0.03 * noise(vec2(azimuth * 9.0, 1.0)) + 0.012 * noise(vec2(azimuth * 40.0, 4.0));
+    vec3 ground = mix(vec3(0.12, 0.15, 0.07), vec3(0.09, 0.09, 0.095), smoothstep(0.0, 0.25, -direction.y));
+    color = mix(color, direction.y > 0.0 ? vec3(0.04, 0.06, 0.03) : ground, step(direction.y, trees));
+  }
+  gl_FragColor = vec4(color, 1.0);
+}`;
+
+function paintSky(renderer: THREE.WebGLRenderer, width: number, forReflections: boolean) {
+  const target = new THREE.WebGLRenderTarget(width, width / 2, {
+    type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping,
+  });
+  const material = new THREE.ShaderMaterial({
+    uniforms: { forReflections: { value: forReflections } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: SKY_FRAGMENT, depthTest: false, depthWrite: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(quad);
+  renderer.setRenderTarget(target);
+  renderer.render(scene, new THREE.Camera());
+  renderer.setRenderTarget(null);
+  quad.geometry.dispose(); material.dispose();
+  return target;
+}
+
+function createDome(map: THREE.Texture) {
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
+    uniforms: { map: { value: map } },
+    vertexShader: /* glsl */`varying vec3 vDirection;
+      void main() { vDirection = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */`varying vec3 vDirection; uniform sampler2D map;
+      ${HAZE}
+      void main() {
+        vec3 direction = normalize(vDirection);
+        vec2 place = vec2(atan(direction.z, direction.x) / 6.2831853 + 0.5, asin(clamp(direction.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+        gl_FragColor = vec4(textureLod(map, place, 0.0).rgb, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        // No horizonte o céu tem a cor exata da neblina, e o cenário some sem emenda.
+        gl_FragColor.rgb = mix(hazeColor(direction), gl_FragColor.rgb, smoothstep(0.0, 0.13, direction.y));
+      }`,
+    side: THREE.BackSide, depthWrite: false,
+  }));
+  dome.frustumCulled = false;
+  // Desenhado por último entre os opacos: só pinta os pontos que ficaram vazios.
+  dome.renderOrder = 1;
+  // A cúpula acompanha a câmera: parada na largada, saía do alcance de visão no resto da volta.
+  dome.onBeforeRender = (_renderer, _scene, camera) => {
+    dome.matrixWorld.copyPosition(camera.matrixWorld);
+    dome.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, dome.matrixWorld);
+  };
+  return dome;
+}
+
+export class Atmosphere {
+  /** Reflexo do céu, para pintura, vidros e asfalto. */
+  readonly reflections: THREE.Texture;
+  private readonly sun = new THREE.DirectionalLight(0xffe2b8, 4.6);
+  private readonly targets: THREE.WebGLRenderTarget[];
+  private readonly toLight = new THREE.Matrix4();
+  private readonly fromLight = new THREE.Matrix4();
+  private readonly focus = new THREE.Vector3();
+
+  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+    installHaze();
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.82;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    const sky = paintSky(renderer, 2048, false), panorama = paintSky(renderer, 512, true);
+    panorama.texture.mapping = THREE.EquirectangularReflectionMapping;
+    const generator = new THREE.PMREMGenerator(renderer);
+    const reflections = generator.fromEquirectangular(panorama.texture);
+    generator.dispose(); panorama.dispose();
+    this.targets = [sky, reflections];
+    this.reflections = reflections.texture;
+
+    // O valor da neblina vem do trecho de shader acima; aqui ela só é ligada.
+    scene.fog = new THREE.Fog(FOG_COLOR, 1, 900);
+    scene.add(createDome(sky.texture), new THREE.HemisphereLight(0xbdd4f2, 0x77745a, 2.1));
+
+    const { sun } = this, { camera } = sun.shadow;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+    sun.shadow.bias = -0.0009;
+    sun.shadow.normalBias = 0.06;
+    camera.left = camera.bottom = -SHADOW_REACH;
+    camera.right = camera.top = SHADOW_REACH;
+    camera.near = 10; camera.far = 330;
+    scene.add(sun, sun.target);
+    this.toLight.lookAt(SUN_DIRECTION, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).invert();
+    this.fromLight.copy(this.toLight).invert();
+  }
+
+  /** A sombra acompanha o carro, em passos do tamanho de um ponto do mapa, para não tremer. */
+  follow(position: THREE.Vector3, rotation: THREE.Quaternion) {
+    const step = (SHADOW_REACH * 2) / SHADOW_MAP, { focus, sun } = this;
+    focus.set(0, 0, -SHADOW_AHEAD).applyQuaternion(rotation).setY(0).add(position).applyMatrix4(this.toLight);
+    focus.set(Math.round(focus.x / step) * step, Math.round(focus.y / step) * step, focus.z).applyMatrix4(this.fromLight);
+    sun.target.position.copy(focus);
+    sun.position.copy(focus).addScaledVector(SUN_DIRECTION, 170);
+  }
+
+  dispose() {
+    this.targets.forEach((target) => target.dispose());
+    this.sun.dispose();
+  }
+}

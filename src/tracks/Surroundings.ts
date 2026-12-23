@@ -3,7 +3,7 @@ import {
   INTERLAGOS_BUILDINGS, INTERLAGOS_LAKE, INTERLAGOS_TERRAIN,
 } from './interlagosData';
 import { offsetPoint, type Track, type TrackNode } from './Track';
-import { createRandom, noiseTexture, smoothstep } from './sceneTools';
+import { createRandom, smoothstep } from './sceneTools';
 
 /** Largura plana ao lado do muro antes de o chão seguir o relevo natural. */
 const SHOULDER = 4;
@@ -62,7 +62,7 @@ function createProbe(track: Track) {
 }
 
 /** Terreno: malha geral, mais uma faixa que liga cada muro ao relevo em volta. */
-export function addTerrain(scene: THREE.Scene, track: Track): Ground {
+export function addTerrain(scene: THREE.Scene, track: Track, material: THREE.Material): Ground {
   const terrain = createTerrain(), probe = createProbe(track);
   const blended = (x: number, z: number, { gap, road, shoulder }: Probe) =>
     lerp(road, terrain(x, z), smoothstep(shoulder, shoulder + BLEND, gap));
@@ -72,7 +72,7 @@ export function addTerrain(scene: THREE.Scene, track: Track): Ground {
   const color = new THREE.Color(), random = createRandom(11);
   const vertex = (x: number, y: number, z: number, gap: number) => {
     color.copy(grass).lerp(town, smoothstep(110, 210, gap)).multiplyScalar(0.9 + random() * 0.14);
-    positions.push(x, y, z); uvs.push(x / 26, z / 26); colors.push(color.r, color.g, color.b);
+    positions.push(x, y, z); uvs.push(x, z); colors.push(color.r, color.g, color.b);
   };
 
   const lake = parsePairs(INTERLAGOS_LAKE.outline);
@@ -159,9 +159,7 @@ export function addTerrain(scene: THREE.Scene, track: Track): Ground {
     ).normalize();
     normals.setXYZ(r * xs.length + c, normal.x, normal.y, normal.z);
   }
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({
-    map: noiseTexture('#5f7a45', 34, 1), vertexColors: true, side: THREE.DoubleSide,
-  }));
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
   scene.add(mesh);
 
@@ -291,11 +289,11 @@ function garageTexture() {
 }
 
 /** Boxes ao longo da reta e a passarela que cruza a pista antes do S do Senna. */
-export function addPitBuilding(scene: THREE.Scene, track: Track) {
+export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.Material) {
   const first = Math.round(PIT.from / track.spacing), last = Math.round(PIT.to / track.spacing);
   const setback = 12, depth = 17, height = 9.5;
   const strip = (
-    a: { lateral: number; y: number }, b: { lateral: number; y: number }, material: THREE.Material,
+    a: { lateral: number; y: number }, b: { lateral: number; y: number }, material: THREE.Material, inMeters = false,
   ) => {
     const position: number[] = [], uv: number[] = [], index: number[] = [];
     for (let i = first; i <= last; i += 2) {
@@ -303,7 +301,8 @@ export function addPitBuilding(scene: THREE.Scene, track: Track) {
       for (const [k, { lateral, y }] of [a, b].entries()) {
         const point = offsetPoint(node, node.wallLeft + lateral);
         position.push(point.x, node.y + y, point.z);
-        uv.push(((i - first) * track.spacing) / 7, k);
+        if (inMeters) uv.push(point.x, point.z);
+        else uv.push(((i - first) * track.spacing) / 7, k);
       }
       const n = position.length / 3 - 2;
       if (i + 2 <= last) index.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
@@ -315,11 +314,11 @@ export function addPitBuilding(scene: THREE.Scene, track: Track) {
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
+    mesh.castShadow = !inMeters;
     scene.add(mesh);
   };
   const white = new THREE.MeshLambertMaterial({ color: 0xe4e7ea, side: THREE.DoubleSide });
-  const asphalt = new THREE.MeshLambertMaterial({ color: 0x4a4d52, side: THREE.DoubleSide });
-  strip({ lateral: 0.7, y: 0.02 }, { lateral: setback, y: 0.02 }, asphalt);
+  strip({ lateral: 0.7, y: 0.02 }, { lateral: setback, y: 0.02 }, asphalt, true);
   strip({ lateral: setback, y: 0 }, { lateral: setback, y: height },
     new THREE.MeshLambertMaterial({ map: garageTexture(), side: THREE.DoubleSide }));
   strip({ lateral: setback - 3.5, y: height }, { lateral: setback + depth, y: height + 0.6 }, white);
@@ -330,6 +329,7 @@ export function addPitBuilding(scene: THREE.Scene, track: Track) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), white);
     mesh.position.set(point.x, node.y + y, point.z);
     mesh.rotation.y = Math.atan2(-node.tx, -node.tz);
+    mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
   };
   for (const index of [first, last - ((last - first) % 2)]) {
@@ -344,24 +344,4 @@ export function addPitBuilding(scene: THREE.Scene, track: Track) {
     upright(node, (left - right) / 2, 12.1, [left + right, 1.2, 0.12]);
   }
   for (const lateral of [left, -right]) upright(bridge, lateral, 5, [1.2, 13, 3.4]);
-}
-
-/** Céu com degradê até a cor da neblina no horizonte. */
-export function createSky(horizon: THREE.ColorRepresentation) {
-  const geometry = new THREE.SphereGeometry(900, 24, 12);
-  const low = new THREE.Color(horizon), high = new THREE.Color(0x3f78b5), color = new THREE.Color();
-  const position = geometry.getAttribute('position'), colors: number[] = [];
-  for (let i = 0; i < position.count; i++) {
-    color.copy(low).lerp(high, smoothstep(0.02, 0.75, position.getY(i) / 900));
-    colors.push(color.r, color.g, color.b);
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const sky = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-    vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false,
-  }));
-  sky.renderOrder = -1;
-  sky.frustumCulled = false;
-  // A cúpula acompanha a câmera: parada na largada, saía do alcance de visão no resto da volta.
-  sky.onBeforeRender = (_renderer, _scene, camera) => sky.matrixWorld.copyPosition(camera.matrixWorld);
-  return sky;
 }
