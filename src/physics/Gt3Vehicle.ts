@@ -8,13 +8,21 @@ import {
 const FIXED_DT = 1 / 120;
 const GRAVITY = 9.81;
 
-/** Referência: carros da categoria têm 1.200 a 1.300 kg e 500 a 600 cv. */
+/**
+ * Referência mecânica: Mercedes-AMG GT3. V8 6.3 aspirado dianteiro, câmbio
+ * sequencial de 6 marchas junto ao eixo traseiro, 550 cv a 7.300 rpm, 650 Nm a
+ * 4.800 rpm, 1.285 kg, ABS e controle de tração. Fontes: hauptracingteam.de e
+ * mercedes-amg.com. O que o fabricante não publica (relações de marcha, giro
+ * máximo, distribuição de peso, aerodinâmica e pneus) é estimativa, conferida
+ * pelo tempo de volta real da categoria em Interlagos (1min33s8 em 2025).
+ */
 export const GT3 = {
-  mass: 1300,
-  /** Centro de massa em relação ao meio da carroceria: baixo e um pouco atrás. */
-  centreOfMass: { x: 0, y: -0.24, z: 0.07 },
+  /** 1.285 kg mais o piloto. */
+  mass: 1365,
+  /** Baixo e atrás do meio: 47% do peso na frente, 53% atrás. */
+  centreOfMass: { x: 0, y: -0.24, z: 0.08 },
   wheelRadius: 0.36,
-  suspension: { rest: 0.113, travel: 0.16, spring: 80000, damper: 6500 },
+  suspension: { height: 0.073, travel: 0.16, spring: 110000, damper: 7500 },
   tyre: {
     front: 1.5,
     rear: 1.62,
@@ -28,12 +36,12 @@ export const GT3 = {
   },
   aero: { downforce: 2.1, drag: 0.72, balanceZ: 0.12 },
   engine: {
-    peakTorque: 555, efficiency: 0.92, idle: 1100, launch: 4200, redline: 8000, shiftUp: 7750, shiftDown: 6500,
-    curve: [[1000, 0.5], [3000, 0.74], [4500, 0.92], [6000, 1], [7000, 0.985], [8000, 0.9], [8300, 0]],
+    peakTorque: 650, efficiency: 0.9, idle: 1100, launch: 4000, redline: 7700, shiftUp: 7500, shiftDown: 6000,
+    curve: [[1000, 0.6], [2500, 0.8], [3800, 0.95], [4800, 1], [5800, 0.97], [6600, 0.89], [7300, 0.815], [7700, 0.73], [7900, 0]],
   },
   /** Velocidade de cada marcha no limite de giro, em km/h. */
-  gearTops: [95, 135, 172, 208, 243, 282],
-  shiftSeconds: 0.07,
+  gearTops: [104, 140, 177, 214, 252, 292],
+  shiftSeconds: 0.08,
   brakes: { front: 10500, rear: 7000 },
   maxSteer: 0.42,
 };
@@ -45,9 +53,10 @@ const WHEELS = [
   { x: 0.82, y: -0.25, z: 1.35, front: false },
 ];
 const WHEELBASE = 2.7;
-/** Curso com o carro parado: referência para o desenho das rodas. */
-const STATIC_COMPRESSION = (GT3.mass * GRAVITY) / 4 / GT3.suspension.spring;
 const STATIC_LOAD = (GT3.mass * GRAVITY) / 4;
+/** Curso com o carro parado: referência para o desenho das rodas. */
+const STATIC_COMPRESSION = STATIC_LOAD / GT3.suspension.spring;
+const SUSPENSION_REST = GT3.suspension.height + STATIC_COMPRESSION;
 const KERB_CURVATURE = 1 / 130;
 const KERB_WIDTH = 1.4;
 
@@ -150,7 +159,7 @@ export class Gt3Vehicle extends VehicleBody {
     if (this.shiftTimer > 0) return 0;
     const drive = torqueAt(target) * state.throttle * gearing;
     // Freio-motor, só com as rodas girando.
-    const drag = (1 - state.throttle) * (25 + 0.006 * coupled) * gearing * clamp(speed / 4, 0, 1);
+    const drag = (1 - state.throttle) * (35 + 0.009 * coupled) * gearing * clamp(speed / 4, 0, 1);
     return drive - drag;
   }
 
@@ -197,10 +206,10 @@ export class Gt3Vehicle extends VehicleBody {
       const origin = { x: position.x + anchor.x, y: position.y + anchor.y, z: position.z + anchor.z };
       const ray = new RAPIER.Ray(origin, { x: 0, y: -1, z: 0 });
       const hit = this.world.castRayAndGetNormal(
-        ray, suspension.rest + suspension.travel + GT3.wheelRadius, true, undefined, undefined, undefined, chassis,
+        ray, SUSPENSION_REST + suspension.travel + GT3.wheelRadius, true, undefined, undefined, undefined, chassis,
       );
       const compression = hit
-        ? clamp(suspension.rest - (hit.timeOfImpact - GT3.wheelRadius), -0.05, suspension.travel)
+        ? clamp(SUSPENSION_REST - (hit.timeOfImpact - GT3.wheelRadius), -0.05, suspension.travel)
         : -0.05;
       this.wheelTravel[index] = compression - STATIC_COMPRESSION;
       if (!hit || compression <= 0) return;
@@ -265,3 +274,28 @@ export class Gt3Vehicle extends VehicleBody {
     this.drivetrain.tyreSlip += (worstSlip - this.drivetrain.tyreSlip) * Math.min(1, FIXED_DT * 20);
   }
 }
+
+/** Quanto do limite teórico dos pneus o carro sustenta na prática. */
+const USABLE_GRIP = 0.87;
+const gripAt = (speed: number) =>
+  GT3.tyre.front * USABLE_GRIP * (GRAVITY + (GT3.aero.downforce * speed * speed) / GT3.mass);
+const dragAt = (speed: number) => (GT3.aero.drag * speed * speed) / GT3.mass;
+
+/**
+ * Limites do GT3 em pista plana, para guias e pilotos automáticos.
+ * Velocidade em m/s, acelerações em m/s².
+ */
+export const carLimits = {
+  /** Velocidade máxima em reta plana, medida em simulação. */
+  topSpeed: 280 / 3.6,
+  cornering: gripAt,
+  braking: (speed: number) =>
+    Math.min(gripAt(speed), (2 * (GT3.brakes.front + GT3.brakes.rear)) / GT3.mass) + dragAt(speed),
+  acceleration(speed: number) {
+    const gear = GT3.gearTops.findIndex((kmh) => (speed * 3.6) / kmh < GT3.engine.shiftUp / GT3.engine.redline);
+    const gearing = GEARING[gear < 0 ? GEARING.length - 1 : gear];
+    const rpm = Math.max(GT3.engine.launch, (speed * gearing * 30) / Math.PI);
+    const engine = (torqueAt(rpm) * gearing * GT3.engine.efficiency) / GT3.mass;
+    return Math.min(engine, gripAt(speed) * 0.62) - dragAt(speed);
+  },
+};

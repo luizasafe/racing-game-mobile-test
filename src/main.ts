@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { ClassicVehicle } from './physics/ClassicVehicle';
-import { Gt3Vehicle } from './physics/Gt3Vehicle';
+import { GT3, Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
@@ -122,7 +122,7 @@ async function startGame() {
 
   const speedDisplay = document.createElement('div');
   speedDisplay.className = 'speed-display';
-  speedDisplay.innerHTML = '<strong data-speed>0</strong><span>KM/H</span>';
+  speedDisplay.innerHTML = '<strong data-speed>0</strong><span>KM/H</span><strong class="gear" data-gear hidden></strong><i class="revs" data-revs hidden></i>';
   sceneElement.appendChild(speedDisplay);
 
   const chaseCamera = new ChaseCamera(camera);
@@ -231,6 +231,9 @@ async function startGame() {
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   const speedElement = speedDisplay.querySelector<HTMLElement>('[data-speed]')!;
+  const gearElement = speedDisplay.querySelector<HTMLElement>('[data-gear]')!;
+  const revsElement = speedDisplay.querySelector<HTMLElement>('[data-revs]')!;
+  gearElement.hidden = revsElement.hidden = classicCar;
   let currentSpeedKmh = 0;
   let state: ReturnType<typeof vehicle.update> | undefined;
   let pendingCommitId: string | null = null;
@@ -289,7 +292,7 @@ async function startGame() {
     if (running) state = vehicle.update(delta, input);
     state = state!;
     // Pausado: o motor fica em marcha lenta.
-    engineAudio.update(delta, paused ? { ...state, speedKmh: 0 } : state, paused ? { ...input, accelerate: false } : input);
+    engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);
     if (running) recorder.sample(delta, state, input);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
@@ -299,12 +302,20 @@ async function startGame() {
       speedKmh: state.speedKmh,
       steering: input.steering ?? (Number(input.right) - Number(input.left)),
       braking: input.brake,
+      wheelTravel: state.wheelTravel,
     });
     // A sombra acompanha o carro, em passos fixos para não tremer.
     sun.target.position.set(Math.round(visualPosition.x / 4) * 4, Math.round(visualPosition.y / 4) * 4, Math.round(visualPosition.z / 4) * 4);
     sun.position.copy(sun.target.position).add(sunOffset);
     currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
+    if (state.drivetrain) {
+      const { gear, rpm } = state.drivetrain, revs = Math.min(1, rpm / GT3.engine.redline);
+      const label = gear < 0 ? 'R' : `${gear}ª`;
+      if (gearElement.textContent !== label) gearElement.textContent = label;
+      revsElement.style.transform = `scaleX(${revs.toFixed(3)})`;
+      revsElement.classList.toggle('is-high', revs > 0.93);
+    }
     const lapState = lapTimer.update(state.position, running ? delta : 0);
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {

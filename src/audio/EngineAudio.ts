@@ -93,15 +93,18 @@ export class EngineAudio {
     }
 
     const speed = Math.abs(state.speedKmh);
-    const throttle = input.accelerate ? 1 : 0;
+    const drivetrain = state.drivetrain;
+    const throttle = drivetrain?.throttle ?? (input.accelerate ? 1 : 0);
 
     // Rotações: sobem rápido com o acelerador e caem mais devagar.
-    const gear = gearForSpeed(speed);
+    const gear = drivetrain?.gear ?? gearForSpeed(speed);
     let target: number;
     if (speed < 3) target = throttle ? 3800 : IDLE_RPM;
     else target = rpmForSpeed(speed, gear);
     const rate = target > this.rpm ? 5 : 3;
     this.rpm += (target - this.rpm) * (1 - Math.exp(-rate * delta));
+    // Com motor simulado, o som usa o giro real do carro.
+    if (drivetrain) this.rpm = drivetrain.rpm;
 
     const now = this.context.currentTime;
     // Quatro cilindros: dois pulsos de ignição por volta do motor.

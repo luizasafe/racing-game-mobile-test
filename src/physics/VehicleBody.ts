@@ -84,12 +84,12 @@ export async function createSurroundings(track: Track, timestep: number): Promis
     roadBody,
   );
 
-  // Muros físicos, alinhados aos desenhados.
+  // Muros físicos, alinhados aos desenhados e mais altos, como a cerca de um autódromo.
   const barrierBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
   for (const wall of track.walls) {
     world.createCollider(
-      RAPIER.ColliderDesc.cuboid(wall.halfLength, 1.3, WALL_THICKNESS / 2)
-        .setTranslation(wall.x, wall.y + 0.1, wall.z)
+      RAPIER.ColliderDesc.cuboid(wall.halfLength, 3, WALL_THICKNESS / 2)
+        .setTranslation(wall.x, wall.y + 1.8, wall.z)
         .setRotation({ x: 0, y: Math.sin(wall.angleY / 2), z: 0, w: Math.cos(wall.angleY / 2) })
         .setFriction(0.9),
       barrierBody,
