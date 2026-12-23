@@ -1,3 +1,15 @@
+## [0.10.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Linha de frenagem no asfalto, a pedido do Asafe: mostra o traçado ideal com setas verdes (pode acelerar), amarelas (no limite) e vermelhas (freie).
+- As cores dependem da velocidade do carro naquele momento. Os pontos de freada são calculados pelos limites do GT3 (aderência, asas, freios e inclinação da pista), com folga.
+- Liga e desliga na engrenagem, em "Linha de frenagem"; a escolha fica salva no aparelho.
+- Não aparece no carro antigo (`?carro=antigo`), que tem outros limites.
+
+### Validação
+- Piloto automático seguindo só a linha, com a física do GT3: volta completa em cerca de 1min48, praticamente sem sair do asfalto.
+- Teste no iPhone: pendente.
+
 ## [0.9.1] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
