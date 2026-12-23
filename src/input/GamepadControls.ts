@@ -7,7 +7,7 @@ const STICK_DEAD_ZONE = 0.08;
 const STICK_CURVE = 1.6;
 const TRIGGER_DEAD_ZONE = 0.04;
 /** Numeração do mapeamento "standard" (Xbox, PlayStation e MFi). */
-const BUTTON = { confirm: 0, reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15 };
+const BUTTON = { confirm: 0, reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15, shiftDown: 4, shiftUp: 5 };
 
 export interface GamepadActions {
   /** A no Xbox, ✕ no PlayStation. */
@@ -15,6 +15,10 @@ export interface GamepadActions {
   camera(): void;
   reset(): void;
   menu(): void;
+  /** Direcional para os lados: -1 ou 1. Quem usa decide quando vale. */
+  volume(step: -1 | 1): void;
+  /** LB/L1 e RB/R1: -1 ou 1. */
+  shift(step: -1 | 1): void;
   /** O controle passou a comandar, ou deixou de comandar. */
   activeChanged(active: boolean): void;
 }
@@ -81,12 +85,18 @@ export class GamepadControls {
     const tapped = (index: number) => down[index] && this.pressed[index] === false;
     const confirm = tapped(BUTTON.confirm);
     const camera = tapped(BUTTON.camera), reset = tapped(BUTTON.reset), menu = tapped(BUTTON.menu);
+    const quieter = tapped(BUTTON.left), louder = tapped(BUTTON.right);
+    const gearDown = tapped(BUTTON.shiftDown), gearUp = tapped(BUTTON.shiftUp);
     this.pressed = down;
     this.lookBack = down[BUTTON.lookBack] ?? false;
     if (confirm) this.actions.confirm();
     if (camera) this.actions.camera();
     if (reset) this.actions.reset();
     if (menu) this.actions.menu();
+    if (quieter) this.actions.volume(-1);
+    if (louder) this.actions.volume(1);
+    if (gearDown) this.actions.shift(-1);
+    if (gearUp) this.actions.shift(1);
 
     const trigger = (index: number) => {
       const value = pad.buttons[index]?.value ?? 0;
@@ -113,7 +123,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. Analógico vira, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start abre este menu.'
+        ? 'Conectado. Analógico vira, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start abre este menu; nele, o direcional para os lados muda o volume.'
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.toggleButton.textContent !== button) this.toggleButton.textContent = button;
     if (this.status.textContent !== status) this.status.textContent = status;

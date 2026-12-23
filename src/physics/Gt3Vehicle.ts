@@ -115,6 +115,9 @@ function helpSteering(wheel: number, help: number) {
   return wheel * (1 - together) + (wheel * help < 0 ? pull * against : pull);
 }
 
+/** Abaixo deste giro o modo manual reduz sozinho. */
+const MANUAL_STALL_RPM = 2000;
+
 /** Radianos do motor por metro percorrido, em cada marcha. */
 const GEARING = GT3.gearTops.map((kmh) => (GT3.engine.redline * Math.PI) / 30 / (kmh / 3.6));
 
@@ -133,6 +136,8 @@ export class Gt3Vehicle extends VehicleBody {
   /** Maior velocidade da freada em andamento, com o pedal no fundo; 0 sem freada. */
   private brakedFrom = 0;
   private shiftTimer = 0;
+  /** Marcha manual: quem pilota pede as trocas com `shift`. */
+  manualGearbox = false;
   private arrows = 0;
 
   static async create(track: Track): Promise<Gt3Vehicle> {
@@ -177,6 +182,20 @@ export class Gt3Vehicle extends VehicleBody {
     this.arrows = 0;
   }
 
+  /**
+   * Troca pedida pelo piloto, só no modo manual. Reduzir é recusado quando o
+   * motor passaria do giro máximo, como num câmbio sequencial de verdade.
+   */
+  shift(step: -1 | 1) {
+    const state = this.drivetrain, gear = state.gear + step;
+    if (!this.manualGearbox || state.gear < 1 || gear < 1 || gear > GEARING.length) return;
+    const velocity = this.chassis.linvel();
+    const speed = Math.hypot(velocity.x, velocity.z);
+    if (step < 0 && (speed * GEARING[gear - 1] * 30) / Math.PI > GT3.engine.redline) return;
+    state.gear = gear;
+    this.shiftTimer = GT3.shiftSeconds;
+  }
+
   /** Fora do asfalto: as zebras das curvas seguram quase como a pista. */
   private vergeGrip(x: number, z: number) {
     const { nodes } = this, count = nodes.length;
@@ -211,7 +230,13 @@ export class Gt3Vehicle extends VehicleBody {
     const rpmIn = (gear: number) => (speed * GEARING[gear - 1] * 30) / Math.PI;
     this.shiftTimer = Math.max(0, this.shiftTimer - FIXED_DT);
     if (this.shiftTimer === 0) {
-      if (state.gear < GEARING.length && rpmIn(state.gear) > engine.shiftUp) {
+      if (this.manualGearbox) {
+        // Só reduz sozinho quando o motor morreria, como ao parar o carro.
+        if (state.gear > 1 && rpmIn(state.gear) < MANUAL_STALL_RPM) {
+          state.gear--;
+          this.shiftTimer = shiftSeconds;
+        }
+      } else if (state.gear < GEARING.length && rpmIn(state.gear) > engine.shiftUp) {
         state.gear++;
         this.shiftTimer = shiftSeconds;
       } else if (state.gear > 1 && rpmIn(state.gear - 1) < engine.shiftDown) {

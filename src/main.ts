@@ -206,7 +206,7 @@ async function startGame() {
     if (!open) refreshUpdateNotice();
   });
   engineAudio.toggleButton.style.cssText = '';
-  menu.add(0, settingsRow('Câmera', cameraSwitch.menuButton), settingsRow('Som', engineAudio.toggleButton));
+  menu.add(0, settingsRow('Câmera', cameraSwitch.menuButton), settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl));
   if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
   if (assists) {
     menu.add(1,
@@ -218,11 +218,18 @@ async function startGame() {
     go: () => { controls.start(); rival?.go(); },
     openSettings: () => menu.toggle(),
   });
+  // Marcha manual: opcional, só no carro GT3 e só com o controle no comando.
+  const gearbox = vehicle instanceof Gt3Vehicle ? vehicle : null;
+  let manualChosen = false;
+  const manualSwitch = gearbox ? savedSwitch('racing-lab-manual-gears', (on) => { manualChosen = on; }) : null;
   const gamepad = new GamepadControls({
     confirm: () => { if (!paused && raceStart.inMenu) raceStart.begin(); },
+    shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
     camera: () => { if (!paused) cameraSwitch.toggle(); },
     reset: () => { if (!paused && !raceStart.inMenu) raceStart.begin(); },
     menu: () => { if (!paused && raceStart.inMenu) raceStart.begin(); else menu.toggle(); },
+    // Só com o menu aberto: na pista, o direcional continua virando o carro.
+    volume: (step) => { if (paused) engineAudio.changeVolume(step); },
     // Com o controle no comando, os botões de pilotagem saem da tela.
     activeChanged: (active) => {
       sceneElement.classList.toggle('is-gamepad', active);
@@ -230,7 +237,7 @@ async function startGame() {
       controls.stop();
     },
   });
-  menu.add(0, gamepad.element, settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
+  menu.add(0, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB)', manualSwitch)] : []), settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
   if (rival) {
     menu.add(1, settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => rival.setEnabled(on), {
       initial: true, labels: ['LIGADO', 'DESLIGADO'],
@@ -318,6 +325,7 @@ async function startGame() {
     const input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
     if (raceStart.held) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
+    if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active;
     if (state) input.assist = assists?.update(state);
     if (running && state) rival?.think(delta, state);
     if (running) state = vehicle.update(delta, input);
