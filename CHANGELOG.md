@@ -1,3 +1,13 @@
+## [0.21.0] — 2026-12-23
+**Status: implementada e verificada com controle simulado — teste com controle de verdade pendente**
+
+- Retrovisor no controle, a pedido do Asafe: segurando Y/△ a imagem olha para trás, nas duas câmeras; soltou, volta.
+- A troca de câmera passou do Y/△ para o X/□.
+
+### Validação
+- Build e controle simulado em navegador, nas duas câmeras: ok.
+- Teste com controle: pendente.
+
 ## [0.20.2] — 2026-12-23
 **Status: implementada e compilada (tsc e build sem erro) — som não testado no iPhone pendente; quem ouve é o Asafe**
 

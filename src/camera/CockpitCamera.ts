@@ -8,6 +8,8 @@ const FAST_KMH = 240;
 const PITCH = -0.085;
 /** Quanto a cabeça vira para dentro da curva, em radianos. */
 const LOOK_INTO_CORNER = 0.11;
+/** Retrovisor: acima do teto, olhando por cima da asa traseira. */
+const REAR_EYE = { x: 0, y: 1.55, z: 0.35 };
 
 /**
  * Câmera nos olhos do piloto. Fica presa ao carro, como em um GT3 com o piloto
@@ -26,7 +28,7 @@ export class CockpitCamera {
   constructor(private readonly camera: THREE.PerspectiveCamera) {}
 
   /** `car` é o modelo já posicionado neste quadro. */
-  update(delta: number, car: THREE.Object3D, speedKmh: number, steering: number) {
+  update(delta: number, car: THREE.Object3D, speedKmh: number, steering: number, lookBack = false) {
     const speed = speedKmh / 3.6;
     const jump = Math.abs(speed - this.speed) > 15;
     const forwardG = delta > 0 && !jump ? THREE.MathUtils.clamp((speed - this.speed) / delta / 9.81, -2, 2) : 0;
@@ -40,8 +42,9 @@ export class CockpitCamera {
 
     // Freando, o corpo vai para a frente (-z); na curva, para o lado de fora.
     this.offset.set(DRIVER_EYE.x + this.sway.x, DRIVER_EYE.y, DRIVER_EYE.z + this.sway.y);
+    if (lookBack) this.offset.set(REAR_EYE.x, REAR_EYE.y, REAR_EYE.z);
     this.camera.position.copy(this.offset).applyQuaternion(car.quaternion).add(car.position);
-    this.look.set(PITCH, this.yaw, 0);
+    this.look.set(PITCH, lookBack ? Math.PI : this.yaw, 0);
     this.camera.quaternion.copy(car.quaternion).multiply(this.turn.setFromEuler(this.look));
 
     const fov = FOV_STOPPED + (FOV_FAST - FOV_STOPPED) * this.fast;
