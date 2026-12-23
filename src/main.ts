@@ -75,12 +75,12 @@ async function startGame() {
     const side = new THREE.Vector3(-t.z, 0, t.x);
     const curb = new THREE.Mesh(new THREE.BoxGeometry(1.45, .12, .72), i % 2 ? red : white);
     curb.position.copy(p).addScaledVector(side, sign * (roadWidth / 2 + .38));
-    curb.position.y = .08; curb.rotation.y = Math.atan2(t.x, t.z); scene.add(curb);
+    curb.position.y = .08; curb.rotation.y = Math.atan2(-t.z, t.x); scene.add(curb);
   }
   for (let i = 0; i < 80; i += 2) {
     const p = curve.getPointAt(i / 80), t = curve.getTangentAt(i / 80);
     const mark = new THREE.Mesh(new THREE.BoxGeometry(1.1, .025, .1), dash);
-    mark.position.set(p.x, .05, p.z); mark.rotation.y = Math.atan2(t.x, t.z); scene.add(mark);
+    mark.position.set(p.x, .05, p.z); mark.rotation.y = Math.atan2(-t.z, t.x); scene.add(mark);
   }
 
   const barrierMaterial = new THREE.MeshStandardMaterial({ color: 0xd7d9d4 });
@@ -93,7 +93,7 @@ async function startGame() {
     const dx = nx - x, dz = nz - z;
     const barrier = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx, dz) + .12, .75, .56), barrierMaterial);
     barrier.position.set((x + nx) / 2, .48, (z + nz) / 2);
-    barrier.rotation.y = Math.atan2(dx, dz);
+    barrier.rotation.y = Math.atan2(-dz, dx);
     barrier.castShadow = true; scene.add(barrier);
   }
 
@@ -323,7 +323,13 @@ async function startGame() {
     speedElement.textContent = String(Math.round(state.speedKmh));
     refreshUpdateNotice();
 
-    const followOffset = offset.clone().applyQuaternion(visualQuaternion);
+    const speedRatio = Math.min(Math.abs(state.speedKmh) / 160, 1);
+    const dynamicOffset = offset.clone();
+    dynamicOffset.y += speedRatio * 1.1;
+    dynamicOffset.z += speedRatio * 2.0;
+    const steerLean = (Number(input.right) - Number(input.left)) * 0.35;
+    dynamicOffset.x += steerLean;
+    const followOffset = dynamicOffset.applyQuaternion(visualQuaternion);
     desiredCamera.copy(visualPosition).add(followOffset);
     camera.position.lerp(desiredCamera, 1 - Math.exp(-4.5 * delta));
     lookTarget.copy(visualPosition).add(new THREE.Vector3(0, .8, -2.2).applyQuaternion(visualQuaternion));
