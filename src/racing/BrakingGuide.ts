@@ -12,6 +12,8 @@ const BEHIND_METERS = 4;
 const HALF_WIDTH = 0.6;
 const ARROW_METERS = 3;
 const HEIGHT = 0.06;
+/** As cores mudam este tanto antes do ponto exato: é o tempo de reagir e pisar no freio. */
+const REACTION_SECONDS = 0.5;
 
 const GREEN = new THREE.Color(0x35e06a);
 const YELLOW = new THREE.Color(0xffd21f);
@@ -46,6 +48,7 @@ export class BrakingGuide {
   private readonly colors: THREE.BufferAttribute;
   private readonly ahead: number;
   private readonly behind: number;
+  private readonly spacing: number;
   private readonly color = new THREE.Color();
   private nearest = -1;
   private enabled = true;
@@ -55,6 +58,7 @@ export class BrakingGuide {
     const { points } = this.line, count = points.length;
     this.ahead = Math.round(AHEAD_METERS / track.spacing);
     this.behind = Math.round(BEHIND_METERS / track.spacing);
+    this.spacing = track.spacing;
 
     // A volta inteira mais um pedaço repetido, para a janela visível cruzar a chegada.
     const total = count + this.ahead + 1;
@@ -129,10 +133,14 @@ export class BrakingGuide {
     const length = this.behind + this.ahead;
     const speed = Math.max(0, speedKmh / 3.6);
     const array = this.colors.array as Float32Array;
+    // Quanto o carro anda enquanto o piloto reage.
+    const lead = Math.round(speed * REACTION_SECONDS / this.spacing);
     for (let k = 0; k <= length; k++) {
       const i = start + k;
       // Folga em m/s entre a velocidade atual e o máximo naquele ponto.
-      const spare = this.line.maxSpeed[i % count] - speed;
+      let limit = this.line.maxSpeed[i % count];
+      for (let j = 1; j <= lead; j++) limit = Math.min(limit, this.line.maxSpeed[(i + j) % count]);
+      const spare = limit - speed;
       if (spare >= 6) this.color.copy(GREEN);
       else if (spare >= 1.5) this.color.lerpColors(YELLOW, GREEN, (spare - 1.5) / 4.5);
       else this.color.lerpColors(RED, YELLOW, Math.max(0, (spare + 1.5) / 3));
