@@ -213,7 +213,7 @@ async function startGame() {
   const vehicle = await VehiclePhysics.create(vertices, indices, trackRadiusX, trackRadiusZ, roadWidth);
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
-  sceneElement.append(controls.element, tiltSteering.element);
+  sceneElement.append(controls.element, tiltSteering.element, tiltSteering.toggleButton);
 
   const resetButton = document.createElement('button');
   resetButton.className = 'reset-button';
@@ -223,7 +223,7 @@ async function startGame() {
   sceneElement.appendChild(resetButton);
   resetButton.addEventListener('click', () => {
     vehicle.reset();
-    lapTimer.resetRun({ x: finishGate.x, z: finishGate.z });
+    lapTimer.resetRun();
     recorder.addEvent('vehicle_reset');
     controls.releaseAll();
     statusElement.textContent = 'Veículo reiniciado';
@@ -232,7 +232,7 @@ async function startGame() {
   const lapTimer = new LapTimer(finishGate, lapCheckpoints, roadWidth / 2 + 0.9);
   const lapDisplay = document.createElement('div');
   lapDisplay.className = 'lap-display';
-  lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>1</strong></div>
+  lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>—</strong></div>
     <div><span>TEMPO</span><strong data-lap-time>00:00.000</strong></div>
     <div><span>ÚLTIMA</span><strong data-last-lap>--:--.---</strong></div>
     <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>`;
@@ -339,6 +339,7 @@ async function startGame() {
   }, 2000);
   diagnosticsButton.addEventListener('click', () => {
     diagnosticsPanel.hidden = !diagnosticsPanel.hidden;
+    if (!diagnosticsPanel.hidden) tiltSteering.setPanelOpen(false);
     diagnosticsButton.setAttribute('aria-expanded', String(!diagnosticsPanel.hidden));
     diagnosticsButton.textContent = diagnosticsPanel.hidden ? 'FPS' : 'FECHAR';
   });
@@ -346,6 +347,7 @@ async function startGame() {
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   const speedElement = speedDisplay.querySelector<HTMLElement>('[data-speed]')!;
   let currentSpeedKmh = 0;
+  let wasAccelerating = false;
   let pendingCommitId: string | null = null;
 
   function refreshUpdateNotice() {
@@ -393,10 +395,13 @@ async function startGame() {
   window.setInterval(() => void checkForUpdate(), 5 * 60 * 1000);
 
   statusElement.textContent = 'Pronto para pilotar';
+  document.querySelector('#app')?.classList.add('is-ready');
   renderer.setAnimationLoop(() => {
     const delta = Math.min(clock.getDelta(), .1);
     const input = controls.getInput();
     input.steering = tiltSteering.getSteering(delta);
+    if (input.accelerate && !wasAccelerating) tiltSteering.setPanelOpen(false);
+    wasAccelerating = input.accelerate;
     const state = vehicle.update(delta, input);
     recorder.sample(delta, state, input);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
@@ -405,10 +410,10 @@ async function startGame() {
     car.quaternion.copy(visualQuaternion);
     currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
-    const lapState = lapTimer.update(state.position, state.speedKmh, delta);
+    const lapState = lapTimer.update(state.position, delta);
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
-      lapNumberElement.textContent = String(lapState.lap);
+      lapNumberElement.textContent = lapState.lap === 0 ? '—' : String(lapState.lap);
       lapTimeElement.textContent = formatLapTime(lapState.elapsedMs);
       lastLapElement.textContent = formatLapTime(lapState.lastLapMs);
       bestLapElement.textContent = formatLapTime(lapState.bestLapMs);
@@ -458,5 +463,6 @@ async function startGame() {
 startGame().catch((error: unknown) => {
   console.error(error);
   statusElement.textContent = 'Falha ao iniciar a física. Atualize a página.';
+  document.querySelector('#app')?.classList.remove('is-ready');
   statusElement.parentElement?.classList.add('error');
 });

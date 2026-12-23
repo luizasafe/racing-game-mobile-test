@@ -6,6 +6,7 @@ export interface TrackGate {
 }
 
 export interface LapSnapshot {
+  /** 0 enquanto o carro ainda não cruzou a linha de largada. */
   lap: number;
   elapsedMs: number;
   lastLapMs: number | null;
@@ -20,7 +21,7 @@ export class LapTimer {
   private previous: { x: number; z: number } | null = null;
   private elapsedMs = 0;
   private running = false;
-  private lap = 1;
+  private lap = 0;
   private checkpoint = 0;
   private lastLapMs: number | null = null;
   private bestLapMs: number | null = null;
@@ -54,12 +55,17 @@ export class LapTimer {
     return lateral <= this.halfWidth;
   }
 
-  update(position: { x: number; z: number }, speedKmh: number, deltaSeconds: number): LapSnapshot {
+  update(position: { x: number; z: number }, deltaSeconds: number): LapSnapshot {
     if (this.previous) {
-      if (!this.running && Math.abs(speedKmh) >= 2) this.running = true;
       if (this.running) this.elapsedMs += Math.max(0, Math.min(deltaSeconds, 0.1)) * 1000;
 
-      if (this.checkpoint < this.checkpoints.length) {
+      if (!this.running) {
+        // O tempo só começa na linha, para a primeira volta ter a mesma distância das demais.
+        if (this.crossedGate(this.previous, position, this.finish)) {
+          this.running = true;
+          this.lap = 1;
+        }
+      } else if (this.checkpoint < this.checkpoints.length) {
         if (this.crossedGate(this.previous, position, this.checkpoints[this.checkpoint])) {
           this.checkpoint++;
         }
@@ -82,11 +88,11 @@ export class LapTimer {
     return this.snapshot();
   }
 
-  resetRun(position: { x: number; z: number }): void {
-    this.previous = { x: position.x, z: position.z };
+  resetRun(): void {
+    this.previous = null;
     this.elapsedMs = 0;
     this.running = false;
-    this.lap = 1;
+    this.lap = 0;
     this.checkpoint = 0;
     this.lastLapMs = null;
   }

@@ -33,6 +33,10 @@ const EXPORT_INTERVAL_MS = 500;
 const MAX_SAMPLES = 9000;
 const MAX_EVENTS = 2000;
 
+function steerPercent(input: DrivingInput): number | null {
+  return input.steering === undefined ? null : Math.round(input.steering * 100);
+}
+
 export class TelemetryRecorder {
   private session: StoredSession;
   private elapsedMs = 0;
@@ -66,6 +70,7 @@ export class TelemetryRecorder {
       events: [],
     };
     this.session.metadata = metadata;
+    this.session.events = this.session.events.filter((event) => event.details?.control !== 'steering');
     this.elapsedMs = this.session.samples.at(-1)?.t ?? 0;
     this.recording = true;
     this.addEvent('recording_resumed');
@@ -80,6 +85,8 @@ export class TelemetryRecorder {
 
     if (this.lastInput) {
       (Object.keys(input) as Array<keyof DrivingInput>).forEach((key) => {
+        // O esterço analógico muda a cada quadro; ele fica nas amostras, não nos eventos.
+        if (key === 'steering') return;
         if (input[key] !== this.lastInput?.[key]) {
           this.addEvent('input_changed', { control: key, pressed: input[key] });
         }
@@ -158,8 +165,9 @@ export class TelemetryRecorder {
     this.persist();
 
     // Exporta uma amostra a cada 500 ms em tuplas compactas:
-    // [tempo_ms, velocidade_km_h, x, z, direção_rad, comandos_bitmask].
-    const samples: Array<[number, number, number, number, number, number]> = [];
+    // [tempo_ms, velocidade_km_h, x, z, direção_rad, comandos_bitmask, esterço_%].
+    // esterço_% vai de -100 (esquerda) a 100 (direita); null no modo de toque.
+    const samples: Array<[number, number, number, number, number, number, number | null]> = [];
     let lastExportedAt = -EXPORT_INTERVAL_MS;
     for (const sample of this.session.samples) {
       if (sample.t - lastExportedAt < EXPORT_INTERVAL_MS) continue;
@@ -169,7 +177,8 @@ export class TelemetryRecorder {
         (sample.input.accelerate ? 1 : 0) |
         (sample.input.brake ? 2 : 0) |
         (sample.input.left ? 4 : 0) |
-        (sample.input.right ? 8 : 0);
+        (sample.input.right ? 8 : 0) |
+        (sample.input.reverse ? 16 : 0);
       samples.push([
         sample.t,
         Number(sample.speedKmh.toFixed(1)),
@@ -177,6 +186,7 @@ export class TelemetryRecorder {
         Number(sample.position.z.toFixed(1)),
         Number(heading.toFixed(2)),
         controls,
+        steerPercent(sample.input),
       ]);
       lastExportedAt = sample.t;
     }
@@ -189,7 +199,8 @@ export class TelemetryRecorder {
         (last.input.accelerate ? 1 : 0) |
         (last.input.brake ? 2 : 0) |
         (last.input.left ? 4 : 0) |
-        (last.input.right ? 8 : 0);
+        (last.input.right ? 8 : 0) |
+        (last.input.reverse ? 16 : 0);
       samples.push([
         last.t,
         Number(last.speedKmh.toFixed(1)),
@@ -197,19 +208,20 @@ export class TelemetryRecorder {
         Number(last.position.z.toFixed(1)),
         Number(heading.toFixed(2)),
         controls,
+        steerPercent(last.input),
       ]);
     }
 
     return JSON.stringify({
-      v: 2,
+      v: 3,
       meta: this.session.metadata,
       start: this.session.startedAt,
       end: new Date().toISOString(),
       duration_s: Math.round(this.elapsedMs / 1000),
       sample_count: this.session.samples.length,
       samples_exported: samples.length,
-      // Bitmask: 1=acelerar, 2=frear, 4=esquerda, 8=direita.
-      sample_format: ['t_ms', 'kmh', 'x', 'z', 'yaw_rad', 'input_mask'],
+      // Bitmask: 1=acelerar, 2=frear, 4=esquerda, 8=direita, 16=ré.
+      sample_format: ['t_ms', 'kmh', 'x', 'z', 'yaw_rad', 'input_mask', 'steer_pct'],
       samples,
       // Eventos de controles em tuplas curtas para evitar relatórios enormes.
       events: this.session.events.map((event) => {

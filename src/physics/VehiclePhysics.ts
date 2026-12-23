@@ -109,7 +109,8 @@ export class VehiclePhysics {
         const length = Math.hypot(dx, dz);
         const midX = (x + nx) / 2;
         const midZ = (z + nz) / 2;
-        const angleY = Math.atan2(dx, dz);
+        // O eixo X do bloco acompanha a tangente, igual à barreira desenhada.
+        const angleY = Math.atan2(-dz, dx);
         const collider = RAPIER.ColliderDesc.cuboid(length / 2 + 0.08, 0.48, 0.28)
           .setTranslation(midX, 0.48, midZ)
           .setRotation({ x: 0, y: Math.sin(angleY / 2), z: 0, w: Math.cos(angleY / 2) })

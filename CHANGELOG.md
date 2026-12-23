@@ -1,3 +1,19 @@
+## [0.6.3] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Painel DIREÇÃO recolhido por padrão, aberto por um botão no topo e fechado ao acelerar.
+- A pista passa a ocupar a tela inteira na horizontal; a versão carregada foi para o rodapé.
+- As setas de direção agora somem no modo inclinação.
+- O centro da inclinação é calibrado com a primeira leitura real do sensor.
+- O cronômetro começa ao cruzar a linha de largada, para a primeira volta ter a mesma distância das demais.
+- As paredes da física acompanham as barreiras desenhadas.
+- O gravador não registra mais um evento por quadro no modo inclinação; o relatório inclui o esterço e a ré.
+- Novidades da versão, em linguagem simples, na tela exibida com o iPhone na vertical.
+- Aceleração, frenagem e aderência inalteradas.
+
+### Validação
+- Teste no iPhone: pendente.
+
 ## [0.6.2] — 2026-12-23
 **Status: correção commitada — build, deploy e validação no iPhone pendentes**
 
