@@ -211,11 +211,16 @@ export class TelemetryRecorder {
       // Bitmask: 1=acelerar, 2=frear, 4=esquerda, 8=direita.
       sample_format: ['t_ms', 'kmh', 'x', 'z', 'yaw_rad', 'input_mask'],
       samples,
-      events: this.session.events.map((event) => ({
-        t: event.t,
-        type: event.type,
-        ...(event.details ? { d: event.details } : {}),
-      })),
+      // Eventos de controles em tuplas curtas para evitar relatórios enormes.
+      events: this.session.events.map((event) => {
+        if (event.type === 'input_changed') {
+          const controlCodes: Record<string, number> = { accelerate: 1, brake: 2, left: 3, right: 4, reverse: 5 };
+          const control = String(event.details?.control ?? '');
+          return [event.t, 1, controlCodes[control] ?? 0, event.details?.pressed ? 1 : 0];
+        }
+        const eventCodes: Record<string, number> = { recording_resumed: 1, recording_started: 2, report_exported: 3, vehicle_reset: 4 };
+        return [event.t, 0, eventCodes[event.type] ?? 0];
+      }),
     });
   }
 
