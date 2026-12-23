@@ -48,7 +48,7 @@ async function startGame() {
     const left = p.clone().addScaledVector(side, roadWidth / 2);
     const right = p.clone().addScaledVector(side, -roadWidth / 2);
     vertices.push(left.x, .02, left.z, right.x, .02, right.z);
-    if (i < count) { const n = i * 2; indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+    if (i < count) { const n = i * 2; indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); }
   }
   const roadGeometry = new THREE.BufferGeometry();
   roadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
