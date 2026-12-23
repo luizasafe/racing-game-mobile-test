@@ -10,48 +10,30 @@
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%racing-icon.svg" />
     <link rel="apple-touch-icon" href="%BASE_URL%racing-icon.svg" />
-    <meta name="description" content="Teste técnico 3D para desenvolvimento do jogo de corrida pelo iPhone." />
-    <title>Racing Lab — Teste 01</title>
+    <meta name="description" content="Protótipo de corrida 3D com pista e câmera de perseguição." />
+    <title>Racing Lab — Pista 3D</title>
   </head>
   <body>
     <main id="app">
       <div class="hud">
         <p class="eyebrow">PROJETO DE CORRIDA 3D</p>
         <h1>Racing Lab</h1>
-        <p class="subtitle">Teste 01 · Renderização 3D</p>
-        <div class="status"><span class="status-dot"></span><span id="status">Iniciando motor 3D…</span></div>
+        <p class="subtitle">Teste 02 · Pista 3D e câmera</p>
+        <div class="status"><span class="status-dot"></span><span id="status">Carregando pista 3D…</span></div>
       </div>
-      <div id="scene" aria-label="Cena 3D de teste"></div>
-      <div class="footer">
-        <strong>THREE.JS</strong>
-        <span>Ambiente de teste para iPhone</span>
-      </div>
+      <div id="scene" aria-label="Pista oval 3D com carro de demonstração"></div>
+      <div class="footer"><strong>THREE.JS</strong><span>Ambiente de corrida · Protótipo</span></div>
     </main>
     <div id="rotate-prompt" role="status" aria-live="polite">
       <div class="rotate-card">
         <span class="rotate-icon" aria-hidden="true">↻</span>
         <strong>Gire seu iPhone</strong>
         <span>Este jogo foi projetado para jogar na horizontal.</span>
-        <div class="release-version">
-          <span class="release-version-number">VERSÃO 0.1.0</span>
-          <span class="release-version-date">Concluída em 23/12/2026</span>
-        </div>
-        <details class="release-notes">
-          <summary>Versão e novidades</summary>
-          <div class="release-notes-content">
-            <div class="release-notes-title">
-              <strong>v0.1.0 — Fundação do Racing Lab</strong>
-              <span>23 de dezembro de 2026</span>
-            </div>
-            <ul>
-              <li>Primeira cena 3D com Three.js.</li>
-              <li>Layout adaptado para jogar na horizontal.</li>
-              <li>Orientação visual ao segurar o iPhone na vertical.</li>
-              <li>Painel de diagnóstico com FPS e desempenho.</li>
-              <li>Preparação para instalação pela Tela de Início.</li>
-            </ul>
-            <span class="release-complete">✓ Primeira versão técnica concluída</span>
-          </div>
+        <div class="release-version"><span class="release-version-number">VERSÃO 0.1.0</span><span class="release-version-date">Fundação técnica</span></div>
+        <details class="release-notes"><summary>Versão e novidades</summary>
+          <div class="release-notes-content"><div class="release-notes-title"><strong>v0.1.0 — Fundação do Racing Lab</strong><span>23 de dezembro de 2026</span></div>
+          <ul><li>Primeira cena 3D com Three.js.</li><li>Layout adaptado para jogar na horizontal.</li><li>Orientação visual ao segurar o iPhone na vertical.</li><li>Painel de diagnóstico com FPS e desempenho.</li><li>Preparação para instalação pela Tela de Início.</li></ul>
+          <span class="release-complete">✓ Primeira versão técnica concluída</span></div>
         </details>
       </div>
     </div>
