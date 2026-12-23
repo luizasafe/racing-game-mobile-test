@@ -9,13 +9,16 @@ if (!mount || !status) {
   throw new Error('Elementos principais da página não foram encontrados.');
 }
 
+const sceneElement: HTMLDivElement = mount;
+const statusElement: HTMLSpanElement = status;
+
 try {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#080d16');
 
   const camera = new THREE.PerspectiveCamera(
     55,
-    mount.clientWidth / Math.max(mount.clientHeight, 1),
+    sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1),
     0.1,
     100,
   );
@@ -23,9 +26,9 @@ try {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-  renderer.setSize(mount.clientWidth, mount.clientHeight);
+  renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  mount.appendChild(renderer.domElement);
+  sceneElement.appendChild(renderer.domElement);
 
   scene.add(new THREE.HemisphereLight(0xc9ddff, 0x18202d, 2));
 
@@ -86,8 +89,8 @@ try {
   const clock = new THREE.Clock();
 
   function resize() {
-    const width = mount.clientWidth;
-    const height = mount.clientHeight;
+    const width = sceneElement.clientWidth;
+    const height = sceneElement.clientHeight;
     if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -98,7 +101,7 @@ try {
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
 
-  status.textContent = 'Motor 3D funcionando';
+  statusElement.textContent = 'Motor 3D funcionando';
 
   renderer.setAnimationLoop(() => {
     const elapsed = clock.getElapsedTime();
@@ -111,6 +114,6 @@ try {
   });
 } catch (error) {
   console.error(error);
-  status.textContent = 'Falha ao iniciar o WebGL. Consulte o console.';
-  status.parentElement?.classList.add('error');
+  statusElement.textContent = 'Falha ao iniciar o WebGL. Consulte o console.';
+  statusElement.parentElement?.classList.add('error');
 }
