@@ -208,25 +208,62 @@ export function createCity(ground: Ground): Block[] {
   return blocks;
 }
 
+const WINDOWS = 4;
+
+/** Dezesseis janelas diferentes: cortinas, esquadrias, reflexos e aparelhos de ar. */
 function windowTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const context = canvas.getContext('2d')!;
-  context.fillStyle = '#ffffff'; context.fillRect(0, 0, 64, 64);
-  context.fillStyle = '#59636c'; context.fillRect(18, 16, 28, 28);
-  context.fillStyle = '#d9d9d6'; context.fillRect(16, 45, 32, 3);
+  const cell = 64, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = cell * WINDOWS;
+  const c = canvas.getContext('2d')!, random = createRandom(64);
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < 260; i++) {
+    // Manchas de chuva e reboco.
+    c.fillStyle = `rgba(90,84,74,${0.02 + random() * 0.05})`;
+    c.fillRect(random() * canvas.width, random() * canvas.height, 2 + random() * 14, 10 + random() * 60);
+  }
+  for (let row = 0; row < WINDOWS; row++) for (let column = 0; column < WINDOWS; column++) {
+    c.save(); c.translate(column * cell, row * cell);
+    c.fillStyle = 'rgba(70,66,60,.35)'; c.fillRect(0, 61, cell, 2);
+    c.fillStyle = '#f2f1ec'; c.fillRect(14, 13, 36, 34);
+    const glass = c.createLinearGradient(0, 16, 0, 44);
+    glass.addColorStop(0, ['#7d93a6', '#5f7486', '#8ba0b0'][Math.floor(random() * 3)]); glass.addColorStop(1, '#27323b');
+    c.fillStyle = glass; c.fillRect(17, 16, 30, 28);
+    if (random() < 0.45) { c.fillStyle = `rgba(226,214,190,${0.4 + random() * 0.4})`; c.fillRect(17, 16, random() < 0.5 ? 13 : 30, 8 + random() * 18); }
+    c.fillStyle = '#d8d6cf'; c.fillRect(31, 16, 2, 28);
+    c.fillStyle = 'rgba(40,38,36,.5)'; c.fillRect(14, 47, 36, 2);
+    if (random() < 0.25) { c.fillStyle = '#d5d7d8'; c.fillRect(22, 50, 15, 9); c.fillStyle = '#6d7276'; c.fillRect(24, 52, 7, 5); }
+    c.restore();
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
   return texture;
 }
 
-/** Todos os prédios em duas malhas: paredes e telhados. */
+/** Chapa ondulada dos galpões. Uma repetição vale 8 metros. */
+function sheetTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 128;
+  const c = canvas.getContext('2d')!, random = createRandom(12);
+  c.fillStyle = '#dfe2e3'; c.fillRect(0, 0, 256, 128);
+  for (let x = 0; x < 256; x += 8) { c.fillStyle = 'rgba(60,68,74,.28)'; c.fillRect(x, 0, 3, 128); }
+  c.fillStyle = 'rgba(50,56,60,.4)'; c.fillRect(0, 62, 256, 2); c.fillRect(0, 126, 256, 2);
+  for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(112,82,58,${random() * 0.1})`; c.fillRect(random() * 256, random() * 128, 3 + random() * 9, 20 + random() * 60); }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** Todos os prédios em três malhas: paredes com janelas, galpões e telhados. */
 export function addCity(scene: THREE.Scene, ground: Ground, blocks: Block[]) {
   const random = createRandom(23);
   const wallColors = [0xe3ddd0, 0xd2c3ab, 0xc58f6d, 0xb7785a, 0xcfd2d3, 0xe9e7e1, 0xb9b1a4].map((c) => new THREE.Color(c));
   const roofColors = [0xa4583b, 0xb06a49, 0x8f8d88, 0xa9a7a1, 0x7e4a38].map((c) => new THREE.Color(c));
   const walls = { position: [] as number[], uv: [] as number[], color: [] as number[], index: [] as number[] };
+  const sheds = { position: [] as number[], uv: [] as number[], color: [] as number[], index: [] as number[] };
   const roofs = { position: [] as number[], color: [] as number[], index: [] as number[] };
   for (const { x, z, width, depth, angle, height } of blocks) {
     const c = Math.cos(angle), s = Math.sin(angle);
@@ -239,15 +276,19 @@ export function addCity(scene: THREE.Scene, ground: Ground, blocks: Block[]) {
     const wall = wallColors[Math.floor(random() * wallColors.length)];
     const roof = height > 14 ? roofColors[3] : roofColors[Math.floor(random() * roofColors.length)];
     const shade = 0.85 + random() * 0.15;
+    const large = width * depth > 1500, target = large ? sheds : walls;
     corners.forEach((from, i) => {
-      const to = corners[(i + 1) % 4], n = walls.position.length / 3;
-      const windows = Math.max(1, Math.round((i % 2 ? depth : width) / 3.4)), floors = (top - bottom) / 3;
-      walls.position.push(from.x, bottom, from.z, to.x, bottom, to.z, to.x, top, to.z, from.x, top, from.z);
-      // Galpões grandes não têm janelas: a textura fica parada num ponto branco.
-      if (width * depth > 1500) walls.uv.push(0, 0, 0, 0, 0, 0, 0, 0);
-      else walls.uv.push(0, -floors, windows, -floors, windows, 0, 0, 0);
-      for (let k = 0; k < 4; k++) walls.color.push(wall.r * shade, wall.g * shade, wall.b * shade);
-      walls.index.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      const to = corners[(i + 1) % 4], n = target.position.length / 3, wide = i % 2 ? depth : width;
+      const u = large ? wide / 8 : Math.max(1, Math.round(wide / 3.4)) / WINDOWS;
+      const v = (top - bottom) / (large ? 8 : 3 * WINDOWS);
+      target.position.push(from.x, bottom, from.z, to.x, bottom, to.z, to.x, top, to.z, from.x, top, from.z);
+      target.uv.push(0, -v, u, -v, u, 0, 0, 0);
+      for (let k = 0; k < 4; k++) {
+        // Mais escuro junto ao chão.
+        const light = shade * (k < 2 ? 0.72 : 1);
+        target.color.push(wall.r * light, wall.g * light, wall.b * light);
+      }
+      target.index.push(n, n + 1, n + 2, n, n + 2, n + 3);
     });
     const n = roofs.position.length / 3;
     for (const corner of corners) {
@@ -266,25 +307,48 @@ export function addCity(scene: THREE.Scene, ground: Ground, blocks: Block[]) {
     scene.add(new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, map })));
   };
   build(walls, windowTexture());
+  build(sheds, sheetTexture());
   build(roofs, null);
 }
 
+const GARAGES = 4;
+
+/** Quatro boxes: vidro e sacada em cima, testeira numerada e garagem iluminada embaixo. */
 function garageTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 256; canvas.height = 256;
-  const context = canvas.getContext('2d')!;
-  // Andar de cima: vidro e sacada. Embaixo: porta da garagem e testeira.
-  context.fillStyle = '#e9ebee'; context.fillRect(0, 0, 256, 256);
-  context.fillStyle = '#40576a'; context.fillRect(0, 18, 256, 70);
-  context.fillStyle = '#e9ebee'; for (const x of [60, 124, 188, 252]) context.fillRect(x, 18, 5, 70);
-  context.fillStyle = '#aab2ba'; context.fillRect(0, 98, 256, 6);
-  context.fillStyle = '#1f5c3b'; context.fillRect(0, 116, 256, 18);
-  context.fillStyle = '#1b2026'; context.fillRect(18, 142, 220, 114);
-  context.fillStyle = '#39424b'; context.fillRect(18, 142, 220, 14);
+  canvas.width = 2048; canvas.height = 512;
+  const c = canvas.getContext('2d')!, random = createRandom(70), bay = canvas.width / GARAGES;
+  c.fillStyle = '#e9ebee'; c.fillRect(0, 0, canvas.width, 512);
+  const glass = c.createLinearGradient(0, 36, 0, 176);
+  glass.addColorStop(0, '#9fbad0'); glass.addColorStop(0.45, '#4d6b83'); glass.addColorStop(1, '#22323f');
+  c.fillStyle = glass; c.fillRect(0, 36, canvas.width, 140);
+  for (let x = 0; x < canvas.width; x += bay / 6) { c.fillStyle = '#dfe3e6'; c.fillRect(x, 36, 6, 140); }
+  // Guarda-corpo da sacada.
+  c.fillStyle = '#aab2ba'; c.fillRect(0, 192, canvas.width, 10);
+  c.fillStyle = 'rgba(70,80,90,.55)'; for (let x = 0; x < canvas.width; x += 16) c.fillRect(x, 160, 3, 34);
+  c.fillStyle = '#d6dade'; c.fillRect(0, 156, canvas.width, 5);
+  c.fillStyle = '#1f5c3b'; c.fillRect(0, 226, canvas.width, 44);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let i = 0; i < GARAGES; i++) {
+    const x = i * bay;
+    c.fillStyle = '#f3f1ea'; c.font = 'italic 900 32px -apple-system, "Helvetica Neue", Arial, sans-serif';
+    c.fillText(i % 2 ? 'INTERLAB' : 'RACING LAB', x + bay / 2, 249);
+    const inside = c.createLinearGradient(0, 286, 0, 512);
+    inside.addColorStop(0, '#59626b'); inside.addColorStop(0.3, '#39424b'); inside.addColorStop(1, '#14181c');
+    c.fillStyle = inside; c.fillRect(x + 36, 284, bay - 72, 228);
+    // Lâmpadas, armários e pneus no fundo da garagem.
+    c.fillStyle = '#fff6da'; for (const k of [0.25, 0.5, 0.75]) c.fillRect(x + 36 + (bay - 72) * k - 38, 296, 76, 6);
+    const team = ['#e4520f', '#2f6fb0', '#d9b32a', '#b9342c'][i];
+    c.fillStyle = team; c.fillRect(x + 60, 350, bay - 120, 12);
+    for (let k = 0; k < 7; k++) { c.fillStyle = k % 2 ? '#b9c0c6' : '#8b949c'; c.fillRect(x + 66 + k * 56, 400 + random() * 16, 46, 112); }
+    c.fillStyle = '#0c0d0f'; for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(x + 90 + k * 26, 492, 15, 20, 0, 0, 7); c.fill(); }
+    c.fillStyle = team; c.fillRect(x + 6, 300, 22, 90);
+    c.fillStyle = '#ffffff'; c.font = '800 24px -apple-system, Arial, sans-serif'; c.fillText(String(i + 1), x + 17, 345);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   return texture;
 }
 
@@ -302,7 +366,7 @@ export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.
         const point = offsetPoint(node, node.wallLeft + lateral);
         position.push(point.x, node.y + y, point.z);
         if (inMeters) uv.push(point.x, point.z);
-        else uv.push(((i - first) * track.spacing) / 7, k);
+        else uv.push(((i - first) * track.spacing) / (7 * GARAGES), k);
       }
       const n = position.length / 3 - 2;
       if (i + 2 <= last) index.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
@@ -317,7 +381,7 @@ export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.
     mesh.castShadow = !inMeters;
     scene.add(mesh);
   };
-  const white = new THREE.MeshLambertMaterial({ color: 0xe4e7ea, side: THREE.DoubleSide });
+  const white = new THREE.MeshLambertMaterial({ color: 0xe4e7f0, emissive: 0x20262e, side: THREE.DoubleSide });
   strip({ lateral: 0.7, y: 0.02 }, { lateral: setback, y: 0.02 }, asphalt, true);
   strip({ lateral: setback, y: 0 }, { lateral: setback, y: height },
     new THREE.MeshLambertMaterial({ map: garageTexture(), side: THREE.DoubleSide }));

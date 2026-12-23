@@ -1,3 +1,17 @@
+## [0.17.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Visual novo, etapa 2: a beira da pista.
+- Muros de concreto com faixas pintadas de marcas fictícias, alambrado nas arquibancadas e nas saídas das freadas fortes, e barreiras de pneus.
+- Arquibancadas refeitas, com torcida, assentos, estrutura de aço e cobertura. Boxes numerados, com o interior das garagens.
+- Tufos de grama na beira da pista, desenhados só perto do carro.
+- Prédios com janelas variadas e galpões de chapa.
+- Os muros continuam no mesmo lugar. A fileira de pneus é só visual e fica 30 cm à frente do muro.
+
+### Validação
+- Build e pilotagem simulada em navegador (844×390, câmeras externa e interna, carro novo e antigo): sem erros.
+- FPS real só no aparelho. Teste no iPhone: pendente.
+
 ## [0.16.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
