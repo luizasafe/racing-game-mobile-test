@@ -1,3 +1,19 @@
+## [0.16.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Ajudas de pilotagem opcionais, a pedido do Asafe, cada uma com sua chave na engrenagem. Começam desligadas e a escolha fica salva no aparelho.
+- "Ajuda de freio": alivia o acelerador e freia sozinha antes das curvas, pelas mesmas velocidades da linha de frenagem, com 8% de folga. O piloto pode frear mais quando quiser.
+- "Ajuda de direção": puxa o carro para o traçado. Sozinha, segura as curvas abertas e vira no máximo 30% do volante; nas fechadas o piloto ainda precisa virar. Funciona com toque, volante na tela e giroscópio.
+- As ajudas não entram em manobra (abaixo de 15 km/h) nem na contramão. Aderência, freios e motor não mudaram.
+- O relatório da volta informa as ajudas usadas, e a coluna de freio inclui a frenagem automática.
+
+### Validação
+- Voltas completas com pilotos simulados que só tocam nas setas e nunca freiam, com atraso de 0,15 a 0,25 s: com as duas ajudas, cerca de 1min55s e no máximo 0,7 s fora da pista por volta. Sem ajuda nenhuma, esses pilotos não fecham a volta em 2min30s.
+- Sem tocar na direção, com as duas ajudas, o carro sai da pista nas curvas fechadas, como esperado.
+- Com as ajudas desligadas, física idêntica à versão anterior em 6.000 quadros de comandos aleatórios (diferença 0).
+- Menu, escolha salva e relatório em navegador simulado (844×390): ok.
+- Teste no iPhone: pendente.
+
 ## [0.15.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

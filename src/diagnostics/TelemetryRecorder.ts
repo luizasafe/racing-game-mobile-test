@@ -18,6 +18,8 @@ export interface FrameInfo {
   input: DrivingInput;
   lap: LapSnapshot;
   steeringMode: 'toque' | 'volante' | 'giroscópio';
+  /** Ajudas de pilotagem ligadas agora. */
+  assists: string[];
 }
 
 /** Trecho de pista de cada linha do relatório, em metros. */
@@ -52,11 +54,13 @@ interface Attempt {
   offMs: number;
   hits: number;
   steeringMode: FrameInfo['steeringMode'];
+  /** Toda ajuda ligada em algum momento da volta. */
+  assists: Set<string>;
 }
 
 const emptyAttempt = (): Attempt => ({
   bins: [], frameTimes: [], ms: 0, meterKmhMs: 0, maxKmh: 0, splits: [],
-  offCount: 0, offMs: 0, hits: 0, steeringMode: 'toque',
+  offCount: 0, offMs: 0, hits: 0, steeringMode: 'toque', assists: new Set(),
 });
 
 export class TelemetryRecorder {
@@ -85,7 +89,7 @@ export class TelemetryRecorder {
     this.speedWindow = [];
   }
 
-  frame({ frameMs, state, input, lap, steeringMode }: FrameInfo) {
+  frame({ frameMs, state, input, lap, steeringMode, assists }: FrameInfo) {
     // Voltar do aparelho bloqueado ou de outro app não é travada do jogo.
     if (frameMs <= 0 || frameMs > 1000) return;
     if (lap.lap !== this.lap) {
@@ -116,6 +120,7 @@ export class TelemetryRecorder {
     attempt.meterKmhMs += kmh * frameMs;
     attempt.maxKmh = Math.max(attempt.maxKmh, kmh);
     attempt.steeringMode = steeringMode;
+    assists.forEach((name) => attempt.assists.add(name));
     while (attempt.splits.length < lap.checkpoint) attempt.splits.push(lap.elapsedMs);
 
     const off = Math.abs(side) > 100;
@@ -144,8 +149,10 @@ export class TelemetryRecorder {
     bin.ms += frameMs;
     bin.frames++;
     bin.minKmh = Math.min(bin.minKmh, kmh);
-    if (input.accelerate) bin.gasMs += frameMs;
-    if (input.brake) bin.brakeMs += frameMs;
+    // O freio conta tanto o pedal do piloto quanto o da ajuda.
+    const braking = input.brake || (input.assist?.brake ?? 0) > 0.1;
+    if (input.accelerate && !braking) bin.gasMs += frameMs;
+    if (braking) bin.brakeMs += frameMs;
     bin.steerSum += (input.steering ?? Number(input.right) - Number(input.left)) * frameMs;
     if (Math.abs(side) > Math.abs(bin.side)) bin.side = side;
   }
@@ -193,7 +200,7 @@ export class TelemetryRecorder {
         ? `Volta ${this.finished.lap} completa: ${formatLapTime(this.finished.lapMs)} · setores ${splits.join(' / ')} s`
         : `Volta INCOMPLETA: ${seconds(attempt.ms)} s gravados`,
       `FPS: média ${Math.round((attempt.frameTimes.length * 1000) / attempt.ms)} · 1% pior ${Math.round(1000 / worst1)} · quadro mais lento ${Math.round(sorted.at(-1)!)} ms · acima de 33 ms: ${attempt.frameTimes.filter((t) => t > 33.4).length}`,
-      `km/h: média ${Math.round(attempt.meterKmhMs / attempt.ms)} · máx ${Math.round(attempt.maxKmh)} · saídas da pista ${attempt.offCount} (${seconds(attempt.offMs)} s) · batidas ${attempt.hits} · direção ${attempt.steeringMode}`,
+      `km/h: média ${Math.round(attempt.meterKmhMs / attempt.ms)} · máx ${Math.round(attempt.maxKmh)} · saídas da pista ${attempt.offCount} (${seconds(attempt.offMs)} s) · batidas ${attempt.hits} · direção ${attempt.steeringMode} · ajudas: ${[...attempt.assists].join(' e ') || 'nenhuma'}`,
       `A cada ${BIN_METERS} m: metro,km/h entrada,km/h mín,marcha,%acel,%freio,volante(-esq +dir),lado(±100=borda, +esq),fps`,
       ...attempt.bins.map((b) => [
         b.meters,

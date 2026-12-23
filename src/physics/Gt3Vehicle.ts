@@ -53,13 +53,21 @@ export const GT3 = {
  */
 const ARROWS = { slowRate: 12, fastRate: 2.8, slowKmh: 60, fastKmh: 220, releaseRate: 10 };
 
+/**
+ * Ajuda de direção. `alone`: o máximo que ela vira sem o piloto, o bastante para
+ * curvas abertas e correções. `together`: quanto vira quando o piloto vira para o
+ * mesmo lado, e a parte do volante que deixa de ser dele. `against`: quanto da
+ * força sobra quando o piloto quer ir para o outro lado.
+ */
+const STEERING_HELP = { alone: 0.3, together: 0.5, against: 0.5 };
+
 const WHEELS = [
   { x: -0.82, y: -0.25, z: -1.35, front: true },
   { x: 0.82, y: -0.25, z: -1.35, front: true },
   { x: -0.82, y: -0.25, z: 1.35, front: false },
   { x: 0.82, y: -0.25, z: 1.35, front: false },
 ];
-const WHEELBASE = 2.7;
+export const WHEELBASE = 2.7;
 const STATIC_LOAD = (GT3.mass * GRAVITY) / 4;
 /** Curso com o carro parado: referência para o desenho das rodas. */
 const STATIC_COMPRESSION = STATIC_LOAD / GT3.suspension.spring;
@@ -89,6 +97,21 @@ function torqueAt(rpm: number) {
   while (i < curve.length - 1 && curve[i][0] < rpm) i++;
   const [r0, t0] = curve[i - 1], [r1, t1] = curve[i];
   return peakTorque * (t0 + (t1 - t0) * clamp((rpm - r0) / (r1 - r0), 0, 1));
+}
+
+/** Fim de curso do volante em cada velocidade: leva os pneus da frente pouco além do limite. */
+export function steerLimitAt(speed: number) {
+  const available = GT3.tyre.front * (GRAVITY + (GT3.aero.downforce * speed * speed) / GT3.mass);
+  return Math.min(GT3.maxSteer, (WHEELBASE * available) / Math.max(speed * speed, 1) + GT3.tyre.peakSlip * 0.95);
+}
+
+/** Soma a ajuda de direção ao volante do piloto. */
+function helpSteering(wheel: number, help: number) {
+  const { alone, together, against } = STEERING_HELP;
+  const agrees = wheel * help > 0;
+  const most = agrees ? alone + (together - alone) * Math.abs(wheel) : alone;
+  const pull = clamp(help, -most, most);
+  return wheel * (1 - together) + (wheel * help < 0 ? pull * against : pull);
 }
 
 /** Radianos do motor por metro percorrido, em cada marcha. */
@@ -127,7 +150,9 @@ export class Gt3Vehicle extends VehicleBody {
 
   override update(frameDelta: number, input: DrivingInput): VehicleState {
     const state = super.update(frameDelta, input);
-    return { ...state, drivetrain: { ...this.drivetrain }, wheelTravel: this.wheelTravel, wheels: this.wheels };
+    return {
+      ...state, steering: this.steering, drivetrain: { ...this.drivetrain }, wheelTravel: this.wheelTravel, wheels: this.wheels,
+    };
   }
 
   override reset() {
@@ -161,7 +186,7 @@ export class Gt3Vehicle extends VehicleBody {
   private updateDrivetrain(input: DrivingInput, forwardSpeed: number) {
     const { engine, shiftSeconds } = GT3, state = this.drivetrain;
     const wantsThrottle = input.accelerate && !input.brake && !input.reverse;
-    state.throttle = approach(state.throttle, wantsThrottle ? 1 : 0, FIXED_DT / (wantsThrottle ? 0.22 : 0.1));
+    state.throttle = approach(state.throttle, wantsThrottle ? input.assist?.throttle ?? 1 : 0, FIXED_DT / (wantsThrottle ? 0.22 : 0.1));
     if (input.reverse && forwardSpeed <= 1.2) {
       state.gear = -1;
       state.rpm += (2500 + Math.abs(forwardSpeed) * 350 - state.rpm) * FIXED_DT * 8;
@@ -217,20 +242,19 @@ export class Gt3Vehicle extends VehicleBody {
     const speed = Math.hypot(velocity.x, velocity.y, velocity.z);
     const forwardSpeed = velocity.x * forward.x + velocity.y * forward.y + velocity.z * forward.z;
 
-    // Volante: o fim do curso leva os pneus da frente pouco além do limite.
     // O giroscópio já é analógico; só as setas precisam da entrada progressiva.
-    const wheel = clamp(input.steering ?? this.updateArrows(input, speed), -1, 1);
+    const pilot = clamp(input.steering ?? this.updateArrows(input, speed), -1, 1);
+    const help = input.assist?.steering;
+    const wheel = help === undefined ? pilot : helpSteering(pilot, help);
     this.steering += (wheel - this.steering) * Math.min(1, FIXED_DT * 7);
-    const available = tyre.front * (GRAVITY + (aero.downforce * speed * speed) / GT3.mass);
-    const steerLimit = Math.min(GT3.maxSteer, (WHEELBASE * available) / Math.max(speed * speed, 1) + tyre.peakSlip * 0.95);
-    const steerAngle = this.steering * steerLimit;
+    const steerAngle = this.steering * steerLimitAt(speed);
 
     const engineForce = this.updateDrivetrain(input, forwardSpeed);
     const opposing = (input.reverse && forwardSpeed > 1.2) || (input.accelerate && !input.reverse && forwardSpeed < -1.2);
     // Parado e sem pedal, o freio segura o carro na rampa.
     const holding = !input.accelerate && !input.reverse && Math.abs(forwardSpeed) < 0.6;
     const braking = input.brake || opposing || holding;
-    this.brakePedal = approach(this.brakePedal, braking ? 1 : 0, FIXED_DT / 0.12);
+    this.brakePedal = approach(this.brakePedal, braking ? 1 : input.assist?.brake ?? 0, FIXED_DT / 0.12);
 
     // Aerodinâmica: arrasto e pressão que cresce com o quadrado da velocidade.
     const lift = -aero.downforce * forwardSpeed * forwardSpeed, drag = -aero.drag * speed;

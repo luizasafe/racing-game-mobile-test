@@ -62,3 +62,23 @@ export function settingsRow(label: string, control: HTMLElement) {
   row.append(text, control);
   return row;
 }
+
+/** Chave liga/desliga que começa desligada e guarda a escolha no aparelho. */
+export function savedSwitch(storageKey: string, onChange: (on: boolean) => void) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  let on = false;
+  try { on = localStorage.getItem(storageKey) === 'on'; } catch { /* armazenamento bloqueado */ }
+  const apply = () => {
+    button.textContent = on ? 'LIGADA' : 'DESLIGADA';
+    button.setAttribute('aria-pressed', String(on));
+    onChange(on);
+  };
+  button.addEventListener('click', () => {
+    on = !on;
+    try { localStorage.setItem(storageKey, on ? 'on' : 'off'); } catch { /* sem salvar */ }
+    apply();
+  });
+  apply();
+  return button;
+}
