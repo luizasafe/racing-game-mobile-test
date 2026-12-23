@@ -4,6 +4,23 @@ type Command = Exclude<keyof DrivingInput, 'steering'>;
 
 const MODE_KEY = 'racing-lab-controls-v1';
 
+const svg = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
+const chevron = (path: string) =>
+  svg(`<path d="${path}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`);
+/** Sapata de pedal com ranhuras; a haste fica em cima. */
+const pedal = (x: number, width: number) => svg(`<path d="M24 3v8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  <rect x="${x}" y="11" width="${width}" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
+  <path d="M${x + 6} 20h${width - 12}M${x + 6} 28h${width - 12}M${x + 6} 36h${width - 12}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`);
+
+/** Desenhos próprios dos botões. */
+const ICONS: Record<Command, string> = {
+  left: chevron('M29 11 16 24l13 13'),
+  right: chevron('M19 11l13 13-13 13'),
+  brake: pedal(8, 32),
+  accelerate: pedal(14, 20),
+  reverse: '<b>R</b>',
+};
+
 export class TouchControls {
   readonly element: HTMLDivElement;
   private readonly state: DrivingInput = {
@@ -31,28 +48,26 @@ export class TouchControls {
     // Automático: cada metade da tela vira para o seu lado.
     const zones = document.createElement('div');
     zones.className = 'steer-zones';
-    zones.dataset.steering = 'true';
-    this.addButton(zones, 'left', '◀', 'Virar à esquerda', 'steer-zone');
-    this.addButton(zones, 'right', '▶', 'Virar à direita', 'steer-zone');
+    this.addButton(zones, 'left', 'Virar à esquerda', 'steer-zone');
+    this.addButton(zones, 'right', 'Virar à direita', 'steer-zone');
 
     const steering = document.createElement('div');
     steering.className = 'control-cluster steering-cluster';
-    steering.dataset.steering = 'true';
     const pedals = document.createElement('div');
     pedals.className = 'control-cluster pedal-cluster';
 
-    this.addButton(steering, 'left', '◀', 'Virar à esquerda');
-    this.addButton(steering, 'right', '▶', 'Virar à direita');
-    this.addButton(pedals, 'brake', 'FREIO', 'Frear');
-    this.addButton(pedals, 'accelerate', 'ACELERAR', 'Acelerar');
-    this.addButton(pedals, 'reverse', 'RÉ', 'Marcha à ré');
+    this.addButton(steering, 'left', 'Virar à esquerda');
+    this.addButton(steering, 'right', 'Virar à direita');
+    this.addButton(pedals, 'brake', 'Frear');
+    this.addButton(pedals, 'accelerate', 'Acelerar');
+    this.addButton(pedals, 'reverse', 'Marcha à ré');
 
     // No automático há um freio em cada canto: um polegar vira, o outro freia.
     const corners = document.createElement('div');
     corners.className = 'corner-pedals';
-    this.addButton(corners, 'brake', 'FREIO', 'Frear');
-    this.addButton(corners, 'reverse', 'RÉ', 'Marcha à ré');
-    this.addButton(corners, 'brake', 'FREIO', 'Frear');
+    this.addButton(corners, 'brake', 'Frear');
+    this.addButton(corners, 'reverse', 'Marcha à ré');
+    this.addButton(corners, 'brake', 'Frear');
     this.element.append(zones, steering, pedals, corners);
 
     try {
@@ -91,16 +106,15 @@ export class TouchControls {
   private addButton(
     parent: HTMLElement,
     key: Command,
-    label: string,
     accessibleName: string,
     className = 'drive-button',
   ) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `${className} drive-${key}`;
-    const caption = document.createElement('span');
-    caption.textContent = label;
-    button.appendChild(caption);
+    const face = document.createElement('span');
+    face.innerHTML = ICONS[key];
+    button.appendChild(face);
     button.setAttribute('aria-label', accessibleName);
     button.setAttribute('aria-pressed', 'false');
     button.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -145,9 +159,8 @@ export class TouchControls {
   }
 
   setTiltMode(enabled: boolean) {
-    this.element.querySelectorAll<HTMLElement>('[data-steering]').forEach((steering) => {
-      steering.hidden = enabled;
-    });
+    this.element.querySelector<HTMLElement>('.steering-cluster')!.hidden = enabled;
+    this.element.classList.toggle('is-tilt', enabled);
     this.state.left = false;
     this.state.right = false;
   }
