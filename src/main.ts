@@ -12,6 +12,7 @@ import { EngineAudio } from './audio/EngineAudio';
 import { ChaseCamera } from './camera/ChaseCamera';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { createSky } from './tracks/Surroundings';
+import { SettingsMenu, settingsRow } from './ui/SettingsMenu';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -34,6 +35,8 @@ document.addEventListener('touchstart', (event) => {
     return;
   }
   if (event.touches.length !== 1) return;
+  // No menu de opções, toques rápidos em sequência precisam funcionar.
+  if ((event.target as Element).closest('.gear-button, .settings-overlay')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -86,7 +89,7 @@ async function startGame() {
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
-  sceneElement.append(controls.element, tiltSteering.element, tiltSteering.toggleButton);
+  sceneElement.append(controls.element);
   const engineAudio = new EngineAudio(sceneElement);
 
   const resetButton = document.createElement('button');
@@ -140,10 +143,8 @@ async function startGame() {
   resizeObserver.observe(sceneElement);
 
   const diagnosticsButton = document.createElement('button');
-  diagnosticsButton.className = 'diagnostics-toggle';
   diagnosticsButton.type = 'button';
-  diagnosticsButton.textContent = 'FPS';
-  diagnosticsButton.setAttribute('aria-expanded', 'false');
+  diagnosticsButton.className = 'diagnostics-toggle';
   const diagnosticsPanel = document.createElement('section');
   diagnosticsPanel.className = 'diagnostics-panel';
   diagnosticsPanel.hidden = true;
@@ -153,7 +154,7 @@ async function startGame() {
     <div><span>RESOLUÇÃO</span><strong data-m="resolution">—</strong></div><div><span>PIXEL RATIO</span><strong data-m="ratio">—</strong></div>
     <div><span>CHAMADAS</span><strong data-m="calls">—</strong></div><div><span>TRIÂNGULOS</span><strong data-m="triangles">—</strong></div></div>
     <p class="diagnostics-note" data-m="device"></p>`;
-  sceneElement.append(diagnosticsButton, diagnosticsPanel);
+  sceneElement.append(diagnosticsPanel);
   const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId });
   const telemetryControls = document.createElement('div');
   telemetryControls.className = 'telemetry-controls';
@@ -166,7 +167,6 @@ async function startGame() {
     </div>
     <button class="telemetry-new" type="button" data-telemetry-new hidden>INICIAR NOVA SESSÃO</button>
   `;
-  diagnosticsPanel.appendChild(telemetryControls);
   const telemetryStatus = telemetryControls.querySelector<HTMLElement>('[data-telemetry-status]')!;
   const telemetrySummary = telemetryControls.querySelector<HTMLElement>('[data-telemetry-summary]')!;
   const telemetryToggle = telemetryControls.querySelector<HTMLButtonElement>('[data-telemetry-toggle]')!;
@@ -209,17 +209,30 @@ async function startGame() {
   window.setInterval(() => {
     if (recorder.isRecording()) refreshTelemetryPanel();
   }, 2000);
+  // Menu da engrenagem. Enquanto ele está aberto, o carro e o cronômetro param.
+  let paused = false;
+  const menu = new SettingsMenu(sceneElement, (open) => {
+    paused = open;
+    controls.releaseAll();
+    if (!open) refreshUpdateNotice();
+  });
+  engineAudio.toggleButton.style.cssText = '';
   diagnosticsButton.addEventListener('click', () => {
     diagnosticsPanel.hidden = !diagnosticsPanel.hidden;
-    if (!diagnosticsPanel.hidden) tiltSteering.setPanelOpen(false);
-    diagnosticsButton.setAttribute('aria-expanded', String(!diagnosticsPanel.hidden));
-    diagnosticsButton.textContent = diagnosticsPanel.hidden ? 'FPS' : 'FECHAR';
+    refreshDiagnosticsButton();
   });
+  function refreshDiagnosticsButton() {
+    diagnosticsButton.setAttribute('aria-pressed', String(!diagnosticsPanel.hidden));
+    diagnosticsButton.textContent = diagnosticsPanel.hidden ? 'MOSTRAR' : 'ESCONDER';
+  }
+  refreshDiagnosticsButton();
+  menu.add(0, settingsRow('Som', engineAudio.toggleButton), tiltSteering.element);
+  menu.add(1, settingsRow('FPS na pista', diagnosticsButton), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   const speedElement = speedDisplay.querySelector<HTMLElement>('[data-speed]')!;
   let currentSpeedKmh = 0;
-  let wasAccelerating = false;
+  let state: ReturnType<typeof vehicle.update> | undefined;
   let pendingCommitId: string | null = null;
 
   function refreshUpdateNotice() {
@@ -272,11 +285,12 @@ async function startGame() {
     const delta = Math.min(clock.getDelta(), .1);
     const input = controls.getInput();
     input.steering = tiltSteering.getSteering(delta);
-    if (input.accelerate && !wasAccelerating) tiltSteering.setPanelOpen(false);
-    wasAccelerating = input.accelerate;
-    const state = vehicle.update(delta, input);
-    engineAudio.update(delta, state, input);
-    recorder.sample(delta, state, input);
+    const running = !paused || !state;
+    if (running) state = vehicle.update(delta, input);
+    state = state!;
+    // Pausado: o motor fica em marcha lenta.
+    engineAudio.update(delta, paused ? { ...state, speedKmh: 0 } : state, paused ? { ...input, accelerate: false } : input);
+    if (running) recorder.sample(delta, state, input);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.position.copy(visualPosition);
@@ -291,7 +305,7 @@ async function startGame() {
     sun.position.copy(sun.target.position).add(sunOffset);
     currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
-    const lapState = lapTimer.update(state.position, delta);
+    const lapState = lapTimer.update(state.position, running ? delta : 0);
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
       lapNumberElement.textContent = lapState.lap === 0 ? '—' : String(lapState.lap);

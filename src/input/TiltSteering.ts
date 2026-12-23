@@ -4,7 +4,6 @@ type OrientationPermission = 'granted' | 'denied';
 
 export class TiltSteering {
   readonly element: HTMLDivElement;
-  readonly toggleButton: HTMLButtonElement;
   private enabled = false;
   private listening = false;
   private calibrateOnNextReading = false;
@@ -37,13 +36,6 @@ export class TiltSteering {
     this.controls = controls;
     this.element = document.createElement('div');
     this.element.className = 'tilt-controls';
-    this.element.hidden = true;
-    this.toggleButton = document.createElement('button');
-    this.toggleButton.type = 'button';
-    this.toggleButton.className = 'tilt-toggle';
-    this.toggleButton.textContent = 'DIREÇÃO';
-    this.toggleButton.setAttribute('aria-expanded', 'false');
-    this.toggleButton.addEventListener('click', () => this.setPanelOpen(this.element.hidden));
     this.element.innerHTML = `
       <div class="tilt-heading"><strong>DIREÇÃO</strong><span data-tilt-status>TOQUE ATIVO</span></div>
       <div class="tilt-actions">
@@ -99,13 +91,6 @@ export class TiltSteering {
     this.refresh();
   }
 
-  setPanelOpen(open: boolean) {
-    if (this.element.hidden === !open) return;
-    this.element.hidden = !open;
-    this.toggleButton.textContent = open ? 'FECHAR' : 'DIREÇÃO';
-    this.toggleButton.setAttribute('aria-expanded', String(open));
-  }
-
   private setEnabled(enabled: boolean) {
     this.enabled = enabled && this.listening;
     this.steering = 0;
@@ -136,7 +121,6 @@ export class TiltSteering {
 
   dispose() {
     window.removeEventListener('deviceorientation', this.onOrientation, true);
-    this.toggleButton.remove();
     this.element.remove();
   }
 }

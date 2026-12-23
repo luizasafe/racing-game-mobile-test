@@ -1,3 +1,37 @@
+## [0.8.4] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Botão de engrenagem no canto da tela, a pedido do Asafe, como no Caçador de Dragão.
+- O menu reúne som, direção (toque ou giroscópio), FPS na pista e gravador de pilotagem. Na pista ficam só o que se usa pilotando e o REINICIAR.
+- Com o menu aberto, o carro e o cronômetro ficam pausados.
+- Corrige o botão SOM sobreposto ao botão DIREÇÃO.
+
+### Validação
+- Build e telas simuladas de iPhone deitado (568×320, 667×375, 844×390): ok.
+- Teste no iPhone: pendente.
+
+## [0.8.3] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Novo ícone para a tela inicial: imagem realista do GT3 do jogo em uma pista ao entardecer, renderizada a partir do modelo 3D dele. Sem marca real.
+- O ícone anterior era SVG, formato que o iPhone não usa na tela inicial, e nem chegava ao site publicado. Agora há PNGs próprios.
+- O manifesto do aplicativo também passa a ser publicado; antes o endereço dele não existia no site.
+- Nome sob o ícone: Racing Lab.
+- Jogo, física e pista inalterados.
+
+### Validação
+- Teste no iPhone: pendente.
+
+## [0.8.2] — 2026-12-23
+**Status: correção implementada e verificada em simulação — teste no iPhone pendente**
+
+- Corrigido: o primeiro toque no botão SOM desligava o som logo depois de ligar. Agora ele liga.
+- O áudio pede ao Safari a sessão de reprodução, para tocar mesmo com a chave de silêncio ligada.
+- Depois de uma interrupção (ligação, troca de app), o som retoma sozinho.
+
+### Validação
+- Teste no iPhone: pendente.
+
 ## [0.8.1] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
