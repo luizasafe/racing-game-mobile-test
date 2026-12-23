@@ -100,15 +100,14 @@ export class TiltSteering {
     this.sensitivityInput.disabled = !this.listening;
   }
 
-  getSteering(delta: number): number {
+  getSteering(delta: number): number | undefined {
+    if (!this.enabled) return undefined;
     const difference = this.raw - this.neutral;
     const deadZone = 2.2;
     const adjusted = Math.abs(difference) <= deadZone
       ? 0
       : Math.sign(difference) * (Math.abs(difference) - deadZone);
-    const target = this.enabled
-      ? Math.max(-1, Math.min(1, adjusted / Math.max(1, this.sensitivity - deadZone)))
-      : 0;
+    const target = Math.max(-1, Math.min(1, adjusted / Math.max(1, this.sensitivity - deadZone)));
     this.steering += (target - this.steering) * (1 - Math.exp(-12 * Math.max(0, delta)));
     return this.steering;
   }
