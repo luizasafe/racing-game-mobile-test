@@ -1,3 +1,15 @@
+## [0.10.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Som novo de motor V8 aspirado no estilo GT3, gerado no próprio aparelho (sem gravações): ronco irregular de virabrequim cruzado, com timbres diferentes acelerando e desacelerando.
+- Corte e estouro nas subidas de marcha, acelerada e pipocos nas reduções e ao tirar o pé, limitador de giro.
+- Assobio do câmbio, ruído de vento e canto dos pneus ligado ao limite de aderência.
+- O som volta depois de sair e voltar ao jogo, com um toque na tela (correção que estava em espera no PR #10).
+
+### Validação
+- Build, gravação da mixagem em navegador e partida simulada: ok.
+- Audição no iPhone: pendente.
+
 ## [0.9.1] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
