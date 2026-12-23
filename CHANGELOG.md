@@ -1,18 +1,9 @@
 ## [0.8.2] — 2026-12-23
-<<<<<<< HEAD
 **Status: correção implementada e verificada em simulação — teste no iPhone pendente**
 
 - Corrigido: o primeiro toque no botão SOM desligava o som logo depois de ligar. Agora ele liga.
 - O áudio pede ao Safari a sessão de reprodução, para tocar mesmo com a chave de silêncio ligada.
 - Depois de uma interrupção (ligação, troca de app), o som retoma sozinho.
-=======
-**Status: implementada e verificada em simulação — teste no iPhone pendente**
-
-- Câmera de perseguição mais baixa e próxima do carro, a pedido do Asafe.
-- A distância até o carro não aumenta mais com a velocidade; o campo de visão abre aos poucos para dar sensação de velocidade.
-- Nas curvas, a câmera acompanha com um pequeno atraso e mostra a lateral do carro.
-- Nas subidas e descidas, a câmera acompanha a inclinação da pista de forma suave.
->>>>>>> origin/main
 
 ### Validação
 - Teste no iPhone: pendente.
