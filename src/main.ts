@@ -10,6 +10,12 @@ const sceneElement: HTMLDivElement = mount;
 sceneElement.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('selectstart', (e) => e.preventDefault());
 const statusElement: HTMLSpanElement = status;
+const loadedVersion = __APP_VERSION__;
+const loadedCommitId = __COMMIT_ID__;
+const buildInfo = document.querySelector<HTMLDivElement>('#build-info');
+const updateNotice = document.querySelector<HTMLDivElement>('#update-notice');
+const updateButton = document.querySelector<HTMLButtonElement>('#update-now');
+if (buildInfo) buildInfo.textContent = `v${loadedVersion} · commit ${loadedCommitId}`;
 
 async function startGame() {
   const scene = new THREE.Scene();
@@ -197,6 +203,52 @@ async function startGame() {
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   const speedElement = speedDisplay.querySelector<HTMLElement>('[data-speed]')!;
+  let currentSpeedKmh = 0;
+  let pendingCommitId: string | null = null;
+
+  function refreshUpdateNotice() {
+    if (!updateNotice || !updateButton) return;
+    const canUpdate = pendingCommitId !== null && currentSpeedKmh < 1;
+    updateNotice.hidden = !canUpdate;
+    if (canUpdate) updateButton.textContent = 'Atualizar agora';
+  }
+
+  async function checkForUpdate() {
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, {
+        cache: 'no-store',
+      });
+      if (!response.ok) return;
+      const remoteVersion: unknown = await response.json();
+      if (
+        typeof remoteVersion !== 'object' ||
+        remoteVersion === null ||
+        !('commitId' in remoteVersion) ||
+        typeof remoteVersion.commitId !== 'string' ||
+        remoteVersion.commitId.length === 0
+      ) return;
+      if (remoteVersion.commitId !== loadedCommitId) {
+        pendingCommitId = remoteVersion.commitId;
+        refreshUpdateNotice();
+      }
+    } catch {
+      // Offline ou falha temporária: não interromper a pilotagem.
+    }
+  }
+
+  updateButton?.addEventListener('click', () => {
+    if (!pendingCommitId || currentSpeedKmh >= 1) return;
+    const target = new URL(window.location.href);
+    target.search = '';
+    target.searchParams.set('v', pendingCommitId);
+    window.location.replace(target.toString());
+  });
+
+  void checkForUpdate();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void checkForUpdate();
+  });
+  window.setInterval(() => void checkForUpdate(), 5 * 60 * 1000);
 
   statusElement.textContent = 'Pronto para pilotar';
   renderer.setAnimationLoop(() => {
@@ -206,7 +258,9 @@ async function startGame() {
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.position.copy(visualPosition);
     car.quaternion.copy(visualQuaternion);
+    currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
+    refreshUpdateNotice();
 
     const followOffset = offset.clone().applyQuaternion(visualQuaternion);
     desiredCamera.copy(visualPosition).add(followOffset);
