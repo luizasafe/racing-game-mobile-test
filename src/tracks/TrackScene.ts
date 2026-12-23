@@ -1,39 +1,10 @@
 import * as THREE from 'three';
 import { offsetPoint, WALL_THICKNESS, type Track, type TrackNode } from './Track';
+import { createRandom, noiseTexture } from './sceneTools';
+import { addCity, addPitBuilding, addTerrain, createCity, type Block, type Ground } from './Surroundings';
 
 type Offset = (node: TrackNode) => number;
 const CORNER = 1 / 130;
-
-/** Gerador com semente: o cenário é igual em toda carga. */
-function createRandom(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function noiseTexture(base: string, spread: number, repeat: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const context = canvas.getContext('2d')!;
-  context.fillStyle = base;
-  context.fillRect(0, 0, 128, 128);
-  const image = context.getImageData(0, 0, 128, 128);
-  const random = createRandom(7);
-  for (let i = 0; i < image.data.length; i += 4) {
-    const shift = (random() - 0.5) * spread;
-    for (let c = 0; c < 3; c++) image.data[i + c] += shift;
-  }
-  context.putImageData(image, 0, 0);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(repeat, repeat);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
 
 /** Faixa que acompanha a pista entre dois afastamentos laterais. */
 function ribbon(
@@ -50,7 +21,7 @@ function ribbon(
     const base = positions.length / 3;
     for (const node of [from, to]) for (const [offset, height] of [[inner(node), y], [outer(node), yOuter]]) {
       const point = offsetPoint(node, offset);
-      positions.push(point.x, height, point.z);
+      positions.push(point.x, node.y + height, point.z);
       uvs.push(point.x / 4, point.z / 4);
       if (color) { const c = color(i); colors.push(c.r, c.g, c.b); }
     }
@@ -94,7 +65,7 @@ export function findBrakingZones(track: Track) {
 }
 
 export function addTrackScene(scene: THREE.Scene, track: Track) {
-  const { nodes, bounds } = track;
+  const { nodes } = track;
   const double = { side: THREE.DoubleSide };
   const add = (geometry: THREE.BufferGeometry, material: THREE.Material, receiveShadow = true) => {
     const mesh = new THREE.Mesh(geometry, material);
@@ -103,12 +74,10 @@ export function addTrackScene(scene: THREE.Scene, track: Track) {
     return mesh;
   };
 
-  const ground = add(
-    new THREE.PlaneGeometry(bounds.halfX * 2, bounds.halfZ * 2),
-    new THREE.MeshLambertMaterial({ map: noiseTexture('#55703f', 34, bounds.halfX / 5) }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(bounds.centerX, -0.05, bounds.centerZ);
+  const ground = addTerrain(scene, track);
+  const verge = new THREE.MeshLambertMaterial({ map: noiseTexture('#5f7a45', 34, 0.16), ...double });
+  add(ribbon(track, (node) => node.wallLeft, (node) => node.left, -0.05), verge);
+  add(ribbon(track, (node) => -node.right, (node) => -node.wallRight, -0.05), verge);
 
   // Brita no lado de fora das curvas.
   const gravel = new THREE.MeshLambertMaterial({ map: noiseTexture('#b7a47e', 46, 1), ...double });
@@ -144,7 +113,7 @@ export function addTrackScene(scene: THREE.Scene, track: Track) {
   // Linha de largada quadriculada e colchetes do grid.
   const place = (object: THREE.Object3D, node: TrackNode, lateral: number, y: number) => {
     const point = offsetPoint(node, lateral);
-    object.position.set(point.x, y, point.z);
+    object.position.set(point.x, node.y + y, point.z);
     object.rotation.y = Math.atan2(-node.tx, -node.tz);
   };
   const start = nodes[0], squares = 16, size = (start.left + start.right) / squares;
@@ -173,11 +142,11 @@ export function addTrackScene(scene: THREE.Scene, track: Track) {
   const steel = new THREE.MeshLambertMaterial({ color: 0x2a3442 });
   const gantryLeft = start.wallLeft + 0.8, gantryRight = start.wallRight + 0.8;
   const beam = new THREE.Mesh(new THREE.BoxGeometry(gantryLeft + gantryRight, 1.1, 0.6), steel);
-  place(beam, start, (gantryLeft - gantryRight) / 2, 7);
+  place(beam, start, (gantryLeft - gantryRight) / 2, 11);
   scene.add(beam);
   for (const lateral of [gantryLeft, -gantryRight]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7.5, 0.5), steel);
-    place(post, start, lateral, 3.75);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 11.5, 0.5), steel);
+    place(post, start, lateral, 5.75);
     scene.add(post);
   }
 
@@ -194,36 +163,75 @@ export function addTrackScene(scene: THREE.Scene, track: Track) {
     scene.add(board);
   }
 
+  addRubber(track, add);
+  addPitBuilding(scene, track);
   addGrandstands(scene, track, place);
-  addTrees(scene, track);
+  const city = createCity(ground);
+  addCity(scene, ground, city);
+  addTrees(scene, ground, track, city);
 }
 
-function distanceToTrack(track: Track, x: number, z: number) {
-  let best = Infinity;
-  for (let i = 0; i < track.nodes.length; i += 4) {
-    const node = track.nodes[i];
-    best = Math.min(best, Math.hypot(node.x - x, node.z - z) - Math.max(node.wallLeft, node.wallRight));
+/** Asfalto emborrachado: trilho escuro por onde os carros passam e marcas de freada. */
+function addRubber(track: Track, add: (geometry: THREE.BufferGeometry, material: THREE.Material) => THREE.Mesh) {
+  const { nodes } = track, count = nodes.length, reach = Math.round(36 / track.spacing);
+  const line = nodes.map((node, i) => {
+    let sum = 0;
+    for (let k = -reach; k <= reach; k++) sum += nodes[(i + k + count) % count].curvature;
+    const room = (sum > 0 ? node.left : node.right) - 2.4;
+    return room * Math.tanh((sum / (reach * 2 + 1)) * 90);
+  });
+  const layer = (opacity: number, order: number) => new THREE.MeshLambertMaterial({
+    color: 0x16181b, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order,
+  });
+  const shifted = (extra: number) => {
+    const offsets = new Map(nodes.map((node, i) => [node, line[i] + extra]));
+    return (node: TrackNode) => offsets.get(node)!;
+  };
+  add(ribbon(track, shifted(2.1), shifted(-2.1), 0.024), layer(0.2, 1));
+  add(ribbon(track, shifted(1.2), shifted(-1.2), 0.027), layer(0.24, 2));
+  const braking = new Set<number>(), length = Math.round(85 / track.spacing);
+  for (const zone of findBrakingZones(track)) {
+    for (let k = 0; k <= length; k++) braking.add((zone - k + count) % count);
   }
-  return best;
+  for (const lateral of [-0.95, 0.65]) {
+    add(ribbon(track, shifted(lateral + 0.3), shifted(lateral), 0.03, (_, i) => braking.has(i)), layer(0.4, 3));
+  }
+}
+
+/** Público visto de longe: pontos coloridos sobre fundo escuro. */
+function crowdTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 16;
+  const context = canvas.getContext('2d')!, random = createRandom(77);
+  context.fillStyle = '#3a4048'; context.fillRect(0, 0, 256, 16);
+  const shirts = ['#e8c33a', '#2f8a4c', '#e9e9e4', '#c23a30', '#2f5fa8', '#e8c33a', '#1c1f24'];
+  for (let x = 0; x < 256; x += 8) {
+    if (random() < 0.18) continue;
+    context.fillStyle = shirts[Math.floor(random() * shirts.length)]; context.fillRect(x + 1, 5, 6, 11);
+    context.fillStyle = ['#8a5a3c', '#c99872', '#5a3a28'][Math.floor(random() * 3)]; context.fillRect(x + 2, 0, 4, 5);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 function addGrandstands(
   scene: THREE.Scene, track: Track,
   place: (object: THREE.Object3D, node: TrackNode, lateral: number, y: number) => void,
 ) {
-  const rows = 7, length = 26, depth = 1.5;
+  const rows = 10, length = 26, depth = 1.5;
   const concrete = new THREE.MeshLambertMaterial({ color: 0x8b929b });
-  const crowd = new THREE.MeshLambertMaterial({ map: noiseTexture('#7d7f86', 230, 1) });
+  const crowd = new THREE.MeshLambertMaterial({ map: crowdTexture() });
   const roof = new THREE.MeshLambertMaterial({ color: 0xe8eaed });
-  const step = new THREE.BoxGeometry(depth, 0.8, length);
+  const step = new THREE.BoxGeometry(depth, 4, length);
   const people = new THREE.BoxGeometry(0.5, 0.7, length - 1);
   const cover = new THREE.BoxGeometry(rows * depth + 1, 0.25, length);
-  const stations = [-150, -120, -90, -60, 20, 50, 80, 110, 140, 640, 670];
-  const spots = stations.flatMap((meters) => {
+  // Arquibancadas da reta, na posição real, e as da Reta Oposta.
+  const stations = [-56, -28, 0, 28, 62, 90, 118, 146, 174, 202, 230, 258, 760, 788, 816, 844];
+  const spots = stations.map((meters) => {
     const node = track.nodes[(Math.round(meters / track.spacing) + track.nodes.length) % track.nodes.length];
-    const base = node.wallRight + 5;
-    const back = offsetPoint(node, -(base + rows * depth));
-    return distanceToTrack(track, back.x, back.z) > 5 ? [{ node, base }] : [];
+    return { node, base: node.wallRight + 5 };
   });
   const steps = new THREE.InstancedMesh(step, concrete, spots.length * rows);
   const seats = new THREE.InstancedMesh(people, crowd, spots.length * rows);
@@ -237,30 +245,35 @@ function addGrandstands(
   spots.forEach(({ node, base }, s) => {
     for (let r = 0; r < rows; r++) {
       const lateral = -(base + r * depth);
-      put(steps, s * rows + r, node, lateral, 0.8 + r * 0.8);
+      put(steps, s * rows + r, node, lateral, r * 0.8 - 0.8);
       put(seats, s * rows + r, node, lateral, 1.5 + r * 0.8);
     }
-    put(covers, s, node, -(base + (rows - 1) * depth / 2), 10);
+    put(covers, s, node, -(base + (rows - 1) * depth / 2), 12.5);
   });
   scene.add(steps, seats, covers);
 }
 
-function addTrees(scene: THREE.Scene, track: Track) {
-  const random = createRandom(1940), { bounds } = track;
+function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city: Block[]) {
+  const random = createRandom(1940), { nodes } = track;
   const spots: Array<{ x: number; z: number; scale: number }> = [];
-  for (let attempt = 0; attempt < 1500 && spots.length < 420; attempt++) {
-    const x = bounds.centerX + (random() * 2 - 1) * (bounds.halfX - 60);
-    const z = bounds.centerZ + (random() * 2 - 1) * (bounds.halfZ - 60);
-    const gap = distanceToTrack(track, x, z);
-    if (gap > 22 && gap < 170) spots.push({ x, z, scale: 0.8 + random() * 0.9 });
+  for (let attempt = 0; attempt < 2400 && spots.length < 420; attempt++) {
+    const node = nodes[Math.floor(random() * nodes.length)];
+    const x = node.x + (random() * 2 - 1) * 190, z = node.z + (random() * 2 - 1) * 190;
+    const gap = ground.gap(x, z);
+    if (gap < 20 || gap > 170) continue;
+    // A área dos boxes e das arquibancadas fica livre.
+    if (nodes.slice(0, 150).some((other) => Math.hypot(other.x - x, other.z - z) < 75)) continue;
+    if (city.some((block) => Math.hypot(block.x - x, block.z - z) < Math.max(block.width, block.depth) / 2 + 4)) continue;
+    spots.push({ x, z, scale: 0.8 + random() * 0.9 });
   }
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 2.6, 5), new THREE.MeshLambertMaterial({ color: 0x5b4632 }), spots.length);
   const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.3, 1), new THREE.MeshLambertMaterial(), spots.length);
   const dummy = new THREE.Object3D(), color = new THREE.Color();
   spots.forEach(({ x, z, scale }, i) => {
     dummy.scale.setScalar(scale);
-    dummy.position.set(x, 1.3 * scale, z); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = 4.2 * scale; dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
+    const base = ground.height(x, z) - 0.2;
+    dummy.position.set(x, base + 1.3 * scale, z); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = base + 4.2 * scale; dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
     crowns.setColorAt(i, color.setHSL(0.27 + random() * 0.06, 0.3 + random() * 0.12, 0.2 + random() * 0.09));
   });
   scene.add(trunks, crowns);
