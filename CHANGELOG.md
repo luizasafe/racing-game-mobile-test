@@ -1,3 +1,13 @@
+## [0.12.1] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Visual novo dos controles na tela, a pedido do Asafe: botões redondos e transparentes, com desenhos próprios de setas e pedais (aro vermelho no freio, verde no acelerador).
+- No giroscópio, um toque em qualquer lugar da tela também dá a largada no modo automático.
+
+### Validação
+- Build e toque simulado em navegador (844×390): ok.
+- Teste no iPhone: pendente.
+
 ## [0.12.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

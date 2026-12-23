@@ -451,29 +451,31 @@ body, #app, #scene, #scene canvas {
 .drive-button {
   display: grid;
   place-items: center;
-  min-width: 58px;
-  min-height: 58px;
-  padding: 10px;
-  border: 1px solid rgba(230, 237, 245, .45);
-  border-radius: 18px;
-  background: rgba(8, 13, 22, .72);
-  color: #f4f6fa;
+  width: var(--size, 70px);
+  height: var(--size, 70px);
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, .55);
+  border-radius: 50%;
+  background: rgba(10, 14, 22, .32);
+  color: rgba(255, 255, 255, .92);
   font: inherit;
-  font-size: 15px;
-  font-weight: 800;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  backdrop-filter: blur(8px);
 }
+.drive-button span, .steer-zone span { display: grid; place-items: center; pointer-events: none; }
+.drive-button svg, .steer-zone svg { width: 58%; height: 58%; }
+.drive-button span { width: 100%; height: 100%; }
+.drive-button b { font-size: 17px; font-weight: 800; }
 .drive-button.is-active {
-  background: rgba(201, 155, 69, .92);
-  border-color: #f3d28e;
+  background: rgba(255, 255, 255, .88);
+  border-color: #fff;
   color: #111722;
-  transform: scale(.96);
+  transform: scale(.95);
 }
-.drive-left, .drive-right { width: 64px; height: 64px; border-radius: 50%; font-size: 24px; }
-.drive-accelerate { min-width: 94px; min-height: 76px; border-radius: 22px; background: rgba(39, 111, 78, .82); }
-.drive-brake { min-width: 76px; min-height: 64px; border-radius: 20px; background: rgba(139, 55, 52, .82); font-size: 12px; }
+.drive-left, .drive-right { --size: 76px; }
+.drive-brake { --size: 82px; border-color: rgba(255, 112, 100, .85); }
+.drive-accelerate { --size: 90px; border-color: rgba(100, 225, 165, .85); }
+.drive-reverse { --size: 46px; }
 .reset-button {
   position: absolute;
   z-index: 7;
@@ -524,9 +526,6 @@ body, #app, #scene, #scene canvas {
 .speed-display span { color: #aab7c7; font-size: 9px; font-weight: 800; }
 @media (orientation: landscape) and (max-height: 600px) {
   .touch-controls { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
-  .drive-left, .drive-right { width: 56px; height: 56px; }
-  .drive-accelerate { min-width: 84px; min-height: 64px; }
-  .drive-brake { min-width: 68px; min-height: 56px; }
 }
 @media (orientation: portrait) and (max-width: 900px) {
   .touch-controls, .reset-button, .speed-display { display: none; }
@@ -713,28 +712,24 @@ html, body, body *, body *::before, body *::after {
 .steer-zone {
   display: flex;
   align-items: flex-end;
-  padding: 0 14px 92px;
+  padding: 0 18px 112px;
   border: 0;
   background: transparent;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
-/* Desfaz o tamanho das setas redondas do modo manual. */
-.steer-zone.drive-left, .steer-zone.drive-right { width: auto; height: auto; border-radius: 0; }
 .steer-zone.drive-right { justify-content: flex-end; }
 /* Só a seta é desenhada; a área de toque é a metade inteira. */
 .steer-zone span {
-  display: grid;
-  width: 56px;
-  height: 56px;
-  place-items: center;
-  border: 1px solid rgba(230, 237, 245, .35);
+  width: 76px;
+  height: 76px;
+  border: 2px solid rgba(255, 255, 255, .55);
   border-radius: 50%;
-  background: rgba(8, 13, 22, .45);
-  color: #f4f6fa;
-  font-size: 22px;
+  background: rgba(10, 14, 22, .32);
+  color: rgba(255, 255, 255, .92);
 }
-.steer-zone.is-active span { background: rgba(201, 155, 69, .92); border-color: #f3d28e; color: #111722; }
+.steer-zone.is-active span { background: rgba(255, 255, 255, .88); border-color: #fff; color: #111722; }
+.is-tilt .steer-zone span { visibility: hidden; }
 .is-automatic .corner-pedals {
   position: relative;
   display: flex;
@@ -743,8 +738,7 @@ html, body, body *, body *::before, body *::after {
   justify-content: space-between;
 }
 .corner-pedals button { pointer-events: auto; }
-.corner-pedals .drive-brake { min-width: 104px; min-height: 68px; }
-.corner-pedals .drive-reverse { min-width: 52px; min-height: 40px; margin-bottom: 14px; font-size: 12px; border-radius: 12px; }
+.corner-pedals .drive-reverse { margin-bottom: 14px; }
 
 /* Com o jogo pronto, a pista ocupa a tela inteira na horizontal. */
 @media (orientation: landscape) and (max-height: 600px) {
