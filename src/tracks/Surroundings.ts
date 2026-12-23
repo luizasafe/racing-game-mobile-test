@@ -361,5 +361,7 @@ export function createSky(horizon: THREE.ColorRepresentation) {
   }));
   sky.renderOrder = -1;
   sky.frustumCulled = false;
+  // A cúpula acompanha a câmera: parada na largada, saía do alcance de visão no resto da volta.
+  sky.onBeforeRender = (_renderer, _scene, camera) => sky.matrixWorld.copyPosition(camera.matrixWorld);
   return sky;
 }

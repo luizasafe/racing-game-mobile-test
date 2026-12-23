@@ -57,6 +57,7 @@ document.title = `Racing Lab v${loadedVersion}`;
 async function startGame() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#a9bccb', 220, 900);
+  scene.background = new THREE.Color('#a9bccb');
   const sky = createSky('#a9bccb');
   scene.add(sky);
   const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 960);
