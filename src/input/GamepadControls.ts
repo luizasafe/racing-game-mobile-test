@@ -7,7 +7,7 @@ const STICK_DEAD_ZONE = 0.08;
 const STICK_CURVE = 1.6;
 const TRIGGER_DEAD_ZONE = 0.04;
 /** Numeração do mapeamento "standard" (Xbox, PlayStation e MFi). */
-const BUTTON = { reverse: 1, camera: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15 };
+const BUTTON = { reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15 };
 
 export interface GamepadActions {
   camera(): void;
@@ -28,6 +28,8 @@ export class GamepadControls {
   private enabled = true;
   private isActive = false;
   private pressed: boolean[] = [];
+  /** Retrovisor: vale só enquanto o botão está apertado. */
+  lookBack = false;
   private wakeLock: WakeLockSentinel | null = null;
   private readonly onVisibility = () => {
     // O sistema solta o bloqueio de tela quando o jogo sai da frente.
@@ -69,6 +71,7 @@ export class GamepadControls {
     this.describe(pad);
     if (!pad || !this.enabled) {
       this.pressed = [];
+      this.lookBack = false;
       return undefined;
     }
 
@@ -76,6 +79,7 @@ export class GamepadControls {
     const tapped = (index: number) => down[index] && this.pressed[index] === false;
     const camera = tapped(BUTTON.camera), reset = tapped(BUTTON.reset), menu = tapped(BUTTON.menu);
     this.pressed = down;
+    this.lookBack = down[BUTTON.lookBack] ?? false;
     if (camera) this.actions.camera();
     if (reset) this.actions.reset();
     if (menu) this.actions.menu();
@@ -105,7 +109,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. Analógico vira, gatilhos aceleram e freiam, Y/△ troca a câmera, B/○ é ré, Select reinicia, Start abre este menu.'
+        ? 'Conectado. Analógico vira, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start abre este menu.'
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.toggleButton.textContent !== button) this.toggleButton.textContent = button;
     if (this.status.textContent !== status) this.status.textContent = status;

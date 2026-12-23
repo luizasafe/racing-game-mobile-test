@@ -26,7 +26,7 @@ export class ChaseCamera {
 
   constructor(private readonly camera: THREE.PerspectiveCamera) {}
 
-  update(delta: number, position: THREE.Vector3, rotation: THREE.Quaternion, speedKmh: number) {
+  update(delta: number, position: THREE.Vector3, rotation: THREE.Quaternion, speedKmh: number, lookBack = false) {
     this.forward.set(0, 0, -1).applyQuaternion(rotation);
     const yaw = Math.atan2(-this.forward.x, -this.forward.z);
     const pitch = Math.asin(THREE.MathUtils.clamp(this.forward.y, -0.5, 0.5));
@@ -42,9 +42,11 @@ export class ChaseCamera {
 
     const level = Math.cos(this.pitch);
     this.forward.set(-Math.sin(this.yaw) * level, Math.sin(this.pitch), -Math.cos(this.yaw) * level);
-    this.camera.position.copy(position).addScaledVector(this.forward, -DISTANCE);
+    // No retrovisor a câmera passa para a frente do carro e olha para trás.
+    const facing = lookBack ? -1 : 1;
+    this.camera.position.copy(position).addScaledVector(this.forward, -DISTANCE * facing);
     this.camera.position.y += HEIGHT;
-    this.target.copy(position).addScaledVector(this.forward, LOOK_AHEAD);
+    this.target.copy(position).addScaledVector(this.forward, LOOK_AHEAD * facing);
     this.target.y += LOOK_HEIGHT;
     this.camera.lookAt(this.target);
 

@@ -328,7 +328,8 @@ async function startGame() {
       steering,
       braking: input.brake || (input.assist?.brake ?? 0) > 0.1,
       wheelTravel: state.wheelTravel,
-      cockpit: cameraSwitch.inside
+      // No retrovisor o carro é visto por fora, sem o interior.
+      cockpit: cameraSwitch.inside && !gamepad.lookBack
         ? { rpm: state.drivetrain?.rpm, gear: state.drivetrain?.gear, redline: GT3.engine.redline, lapMs: lapState.elapsedMs }
         : undefined,
     });
@@ -358,8 +359,8 @@ async function startGame() {
     }
     refreshUpdateNotice();
 
-    if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering);
-    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh);
+    if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, gamepad.lookBack);
+    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack);
 
     rival?.render(running ? delta : 0, camera);
 
