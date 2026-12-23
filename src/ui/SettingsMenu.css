@@ -131,3 +131,7 @@
 }
 .fps-badge[hidden] { display: none; }
 .fps-badge strong { color: #f4f6fa; font-size: 13px; }
+
+.volume-control { display: flex; align-items: center; gap: 4px; }
+.volume-control output { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.settings-panel .settings-row .volume-control button { min-width: 34px; padding: 4px; font-size: 18px; line-height: 1; }

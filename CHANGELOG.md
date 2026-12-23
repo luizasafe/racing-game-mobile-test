@@ -1,3 +1,16 @@
+## [0.20.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Volume do som na engrenagem, a pedido do Asafe: botões − e +, de 0 a 100% em passos de 10. A escolha fica salva no aparelho.
+- O padrão (80%) é o volume de antes; 100% é um pouco mais alto.
+- No controle de videogame, com o menu aberto, o direcional para os lados muda o volume.
+- Marcha manual no controle, opcional: "Marcha manual (LB/RB)" na engrenagem. RB/R1 sobe e LB/L1 desce. Começa desligada (câmbio automático).
+- No manual, a redução é recusada se o giro fosse passar do limite, e o carro reduz sozinho só quando o motor morreria, como ao parar.
+- Sem controle conectado, o câmbio continua automático. Carro antigo não muda.
+
+### Validação
+- Build e navegador simulado, com toque e controle simulado: ok. Teste no iPhone: pendente.
+
 ## [0.19.0] — 2026-12-23
 **Status: implementada e verificada com controle simulado — teste com controle de verdade pendente**
 
