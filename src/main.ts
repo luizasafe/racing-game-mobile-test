@@ -10,6 +10,10 @@ import { createInterlagos } from './tracks/Track';
 import { addTrackScene } from './tracks/TrackScene';
 import { EngineAudio } from './audio/EngineAudio';
 import { ChaseCamera } from './camera/ChaseCamera';
+import { CockpitCamera } from './camera/CockpitCamera';
+import { CameraSwitch } from './camera/CameraSwitch';
+import { TyreMarks } from './effects/TyreMarks';
+import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { createSky } from './tracks/Surroundings';
 import { SettingsMenu, settingsRow } from './ui/SettingsMenu';
@@ -109,6 +113,8 @@ async function startGame() {
     recorder.restart();
     controls.releaseAll();
     controls.stop();
+    tyreMarks.lift();
+    tyreSmoke.clear();
     statusElement.textContent = 'Veículo reiniciado';
   });
 
@@ -132,6 +138,10 @@ async function startGame() {
   sceneElement.appendChild(speedDisplay);
 
   const chaseCamera = new ChaseCamera(camera);
+  const cockpitCamera = new CockpitCamera(camera);
+  const cameraSwitch = new CameraSwitch(sceneElement, camera);
+  const tyreMarks = new TyreMarks(scene);
+  const tyreSmoke = new TyreSmoke(scene);
   const visualPosition = new THREE.Vector3();
   const visualQuaternion = new THREE.Quaternion();
   const clock = new THREE.Clock();
@@ -174,7 +184,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
-      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas`,
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}`,
     ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
@@ -203,7 +213,7 @@ async function startGame() {
     diagnosticsButton.textContent = diagnosticsPanel.hidden ? 'MOSTRAR' : 'ESCONDER';
   }
   refreshDiagnosticsButton();
-  menu.add(0, settingsRow('Som', engineAudio.toggleButton));
+  menu.add(0, settingsRow('Câmera', cameraSwitch.menuButton), settingsRow('Som', engineAudio.toggleButton));
   if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
   menu.add(0, settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
   menu.add(1, settingsRow('FPS na pista', diagnosticsButton), telemetryControls);
@@ -277,12 +287,21 @@ async function startGame() {
     car.quaternion.copy(visualQuaternion);
     // O modelo desce no eixo do próprio carro: em rampa ele assenta no chão e, tombado, não some debaixo da pista.
     car.position.set(0, -.72, 0).applyQuaternion(visualQuaternion).add(state.position as THREE.Vector3);
-    carVisual.update(delta, {
+    const steering = input.steering ?? (Number(input.right) - Number(input.left));
+    const lapState = lapTimer.update(state.position, running ? delta : 0);
+    carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
-      steering: input.steering ?? (Number(input.right) - Number(input.left)),
+      steering,
       braking: input.brake,
       wheelTravel: state.wheelTravel,
+      cockpit: cameraSwitch.inside
+        ? { rpm: state.drivetrain?.rpm, gear: state.drivetrain?.gear, redline: GT3.engine.redline, lapMs: lapState.elapsedMs }
+        : undefined,
     });
+    if (running && state.wheels) {
+      tyreMarks.update(state.wheels);
+      tyreSmoke.update(delta, state.wheels);
+    }
     // A sombra acompanha o carro, em passos fixos para não tremer.
     sun.target.position.set(Math.round(visualPosition.x / 4) * 4, Math.round(visualPosition.y / 4) * 4, Math.round(visualPosition.z / 4) * 4);
     sun.position.copy(sun.target.position).add(sunOffset);
@@ -296,7 +315,6 @@ async function startGame() {
       revsElement.style.transform = `scaleX(${revs.toFixed(3)})`;
       revsElement.classList.toggle('is-high', revs > 0.93);
     }
-    const lapState = lapTimer.update(state.position, running ? delta : 0);
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
       lapNumberElement.textContent = lapState.lap === 0 ? '—' : String(lapState.lap);
@@ -307,7 +325,8 @@ async function startGame() {
     }
     refreshUpdateNotice();
 
-    chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh);
+    if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering);
+    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh);
 
     const now = performance.now();
     const frameMs = now - lastFrame;
@@ -334,6 +353,8 @@ async function startGame() {
     engineAudio.dispose();
     vehicle.dispose();
     carVisual.dispose();
+    tyreMarks.dispose();
+    tyreSmoke.dispose();
     brakingGuide?.dispose();
     resizeObserver.disconnect();
     renderer.dispose();

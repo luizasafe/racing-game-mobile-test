@@ -1,6 +1,9 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { interpolateTable, loft, loftCap, smoothCurve, type LoftStation, type SectionPoint } from './bodyLoft';
+import { interpolateTable, loft, loftCap, type LoftStation } from './bodyLoft';
+import {
+  ARCH_RADIUS, AXLE, bodyStation, bodyStations, box, CABIN, cabinStations, GROUND, HUB_Y, merge, tint, TRACK, WHEEL_RADIUS, WHEEL_WIDTH,
+} from './carShape';
+import { Gt3Cockpit, type CockpitReadout } from './Gt3Cockpit';
 import { createLiveryTexture, createReflections, liveryUv, TEAM } from './gt3Livery';
 
 export interface CarVisualInput {
@@ -8,107 +11,13 @@ export interface CarVisualInput {
   /** De -1 (esquerda) a 1 (direita). */
   steering: number;
   braking: boolean;
+  /** Só com a câmera dentro do carro: o que o painel mostra. */
+  cockpit?: CockpitReadout;
   /** Quanto cada roda subiu: dianteiras e depois traseiras, esquerda primeiro. */
   wheelTravel?: readonly number[];
 }
 
-const WHEEL_RADIUS = 0.35;
-const WHEEL_WIDTH = 0.3;
-const AXLE = 1.35;
-const TRACK = 0.835;
-/** O asfalto fica nesta altura do modelo com a suspensão em repouso. */
-const GROUND = 0.037;
-const HUB_Y = GROUND + WHEEL_RADIUS;
-const ARCH_RADIUS = 0.405;
 const MAX_STEER = 0.42;
-
-// z, meia largura, borda inferior, quina, capô a meia largura, capô no eixo.
-const BODY = [
-  [-2.26, 0.78, 0.2, 0.5, 0.55, 0.56],
-  [-2.17, 0.9, 0.17, 0.62, 0.62, 0.62],
-  [-1.9, 0.98, 0.15, 0.79, 0.7, 0.68],
-  [-1.35, 1.0, 0.15, 0.905, 0.815, 0.765],
-  [-0.95, 0.98, 0.14, 0.88, 0.845, 0.835],
-  [-0.45, 0.93, 0.13, 0.83, 0.87, 0.89],
-  [0.25, 0.925, 0.13, 0.84, 0.885, 0.91],
-  [0.85, 0.985, 0.13, 0.92, 0.91, 0.93],
-  [1.35, 1.02, 0.15, 0.965, 0.925, 0.93],
-  [1.85, 1.0, 0.24, 0.945, 0.93, 0.93],
-  [2.18, 0.95, 0.36, 0.905, 0.935, 0.94],
-];
-
-// z, meia largura na base, altura da base, altura do teto.
-const CABIN = [
-  [-1.0, 0.52, 0.76, 0.83],
-  [-0.8, 0.7, 0.78, 0.97],
-  [-0.5, 0.78, 0.8, 1.13],
-  [-0.14, 0.81, 0.82, 1.235],
-  [0.25, 0.81, 0.84, 1.255],
-  [0.7, 0.77, 0.86, 1.19],
-  [1.2, 0.66, 0.87, 1.06],
-  [1.62, 0.5, 0.87, 0.94],
-];
-
-function range(from: number, to: number, count: number) {
-  return Array.from({ length: count + 1 }, (_, i) => from + ((to - from) * i) / count);
-}
-
-function bodyStation(z: number, archHeight: number): LoftStation {
-  const [w, bottom, shoulder, deck, centre] = interpolateTable(BODY, z);
-  const h = shoulder - bottom;
-  const line = smoothCurve([
-    [w * 0.965, bottom], [w, bottom + h * 0.32], [w * 0.985, bottom + h * 0.74],
-    [w * 0.9, shoulder], [w * 0.58, deck], [0, centre],
-  ], 100);
-  // A quina é o ponto de controle 3 de 5; o recorte da roda apara a parte de baixo.
-  const side = line.slice(0, 61);
-  const cut = side.findIndex(([, y]) => y >= archHeight);
-  if (cut > 0) {
-    const [a, b] = [side[cut - 1], side[cut]], t = (archHeight - a[1]) / (b[1] - a[1]);
-    side.splice(0, cut, [a[0] + (b[0] - a[0]) * t, archHeight]);
-  }
-  return { z, side, top: line.slice(60) };
-}
-
-function bodyStations() {
-  const stations: LoftStation[] = [];
-  const plain = (from: number, to: number, count: number) =>
-    range(from, to, count).forEach((z) => stations.push(bodyStation(z, -1)));
-  const arch = (axle: number) => {
-    for (let i = 0; i <= 18; i++) {
-      const angle = Math.PI * (1 - i / 18), dz = Math.cos(angle) * ARCH_RADIUS;
-      stations.push(bodyStation(axle + dz * 0.9995, HUB_Y + Math.sin(angle) * ARCH_RADIUS));
-    }
-  };
-  plain(-2.26, -AXLE - ARCH_RADIUS, 8);
-  arch(-AXLE);
-  plain(-AXLE + ARCH_RADIUS, AXLE - ARCH_RADIUS, 16);
-  arch(AXLE);
-  plain(AXLE + ARCH_RADIUS, 2.18, 6);
-  return stations;
-}
-
-function cabinStations() {
-  return range(-1.0, 1.62, 30).map((z): LoftStation => {
-    const [w, base, roof] = interpolateTable(CABIN, z);
-    const h = roof - base;
-    const line = smoothCurve([
-      [w, base - 0.06], [w * 0.95, base + h * 0.35], [w * 0.8, base + h * 0.8], [w * 0.5, base + h * 0.985], [0, roof],
-    ] as SectionPoint[], 80);
-    return { z, side: line.slice(0, 41), top: line.slice(40) };
-  });
-}
-
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) =>
-  new THREE.BoxGeometry(w, h, d).applyMatrix4(
-    new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z));
-
-/** Junta peças do mesmo material em uma malha só, para poupar chamadas de desenho. */
-function merge(parts: THREE.BufferGeometry[]) {
-  const merged = mergeGeometries(parts.map((part) => (part.index ? part.toNonIndexed() : part)));
-  parts.forEach((part) => part.dispose());
-  return merged;
-}
 
 /** Chapa com contorno livre no plano lateral (z, y) e espessura em x. */
 function sidePlate(points: Array<[number, number]>, thickness: number, x: number) {
@@ -218,11 +127,17 @@ function surfacePatch(inner: Array<[number, number]>, outer: Array<[number, numb
   return geometry;
 }
 
-function tint(geometry: THREE.BufferGeometry, color: THREE.ColorRepresentation) {
-  const { r, g, b } = new THREE.Color(color), count = geometry.attributes.position.count;
-  const colors = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3);
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+/** Abre a carroceria por baixo da cabine: de fora não se vê, e por dentro fica livre para o interior. */
+function openCabinFloor(geometry: THREE.BufferGeometry) {
+  const { position } = geometry.attributes, source = geometry.index!.array, kept: number[] = [];
+  for (let i = 0; i < source.length; i += 3) {
+    const corners = [source[i], source[i + 1], source[i + 2]];
+    const average = (axis: 0 | 1 | 2) => corners.reduce((sum, v) => sum + position.getComponent(v, axis), 0) / 3;
+    const x = Math.abs(average(0)), z = average(2);
+    const covered = z > -0.86 && z < 1.4 && average(1) > 0.78 && x < interpolateTable(CABIN, z)[0] - 0.05;
+    if (!covered) kept.push(...corners);
+  }
+  geometry.setIndex(kept);
   return geometry;
 }
 
@@ -307,6 +222,7 @@ export class Gt3Car {
   private spin = 0;
   private readonly brakeLight: THREE.MeshStandardMaterial;
   private readonly reflections: THREE.WebGLRenderTarget;
+  private readonly cockpit: Gt3Cockpit;
   private steering = 0;
 
   constructor(renderer: THREE.WebGLRenderer) {
@@ -314,8 +230,8 @@ export class Gt3Car {
     const envMap = this.reflections.texture;
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const glossy = { envMap, metalness: 0.25, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.06 };
-    const paint = new THREE.MeshPhysicalMaterial({ ...glossy, map: createLiveryTexture(anisotropy) });
-    const plainPaint = new THREE.MeshPhysicalMaterial({ ...glossy, vertexColors: true });
+    const paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: createLiveryTexture(anisotropy) });
+    const plainPaint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, vertexColors: true });
     const glass = new THREE.MeshStandardMaterial({ envMap, color: 0x0b1016, metalness: 0.85, roughness: 0.07, envMapIntensity: 0.8 });
     const carbon = new THREE.MeshStandardMaterial({ envMap, color: 0x17191d, metalness: 0.3, roughness: 0.42, envMapIntensity: 0.6, side: THREE.DoubleSide });
     const black = new THREE.MeshStandardMaterial({ envMap, color: 0x08090b, roughness: 0.8, envMapIntensity: 0.4, side: THREE.DoubleSide });
@@ -339,7 +255,7 @@ export class Gt3Car {
       group: (z, ring) => {
         if (ring < 5) return z > -0.68 && z < 0.72 && !(z > 0.22 && z < 0.3) ? 1 : 0;
         if (ring < 6) return 0;
-        return z < -0.2 || z > 0.78 ? 1 : 0;
+        return z < -0.12 || z > 0.78 ? 1 : 0;
       },
     });
     add(carbonParts(), carbon, true);
@@ -358,7 +274,11 @@ export class Gt3Car {
       tails.push(box(0.035, 0.17, 0.03, side * 0.86, 0.72, 2.19));
     }
     tails.push(box(0.1, 0.05, 0.03, 0, 0.3, 2.35));
-    add(merge([body, extractGroup(cabin, 0)]), paint, true);
+    const shell = merge([openCabinFloor(body), extractGroup(cabin, 0)]);
+    add(shell, paint, true);
+    // De dentro, os vidros não aparecem (só têm face externa) e a chapa ganha forro escuro.
+    this.cockpit = new Gt3Cockpit(shell, envMap);
+    this.object.add(this.cockpit.object);
     add(merge([extractGroup(cabin, 1), ...lenses]), glass, true);
     add(merge(lamps), lamp);
     add(merge(tails), this.brakeLight);
@@ -380,6 +300,8 @@ export class Gt3Car {
     this.steering += (input.steering * MAX_STEER - this.steering) * (1 - Math.exp(-9 * deltaSeconds));
     this.spin = (this.spin + (input.speedKmh / 3.6 / WHEEL_RADIUS) * deltaSeconds) % (Math.PI * 2);
     this.placeWheels(input.wheelTravel);
+    this.cockpit.object.visible = input.cockpit !== undefined;
+    if (input.cockpit) this.cockpit.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : 0.55;
   }
 
@@ -399,5 +321,6 @@ export class Gt3Car {
 
   dispose() {
     this.reflections.dispose();
+    this.cockpit.dispose();
   }
 }
