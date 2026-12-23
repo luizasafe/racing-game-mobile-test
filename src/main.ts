@@ -158,7 +158,6 @@ async function startGame() {
   const lookTarget = new THREE.Vector3();
   const visualPosition = new THREE.Vector3();
   const visualQuaternion = new THREE.Quaternion();
-  const cameraQuaternion = new THREE.Quaternion();
   const clock = new THREE.Clock();
 
   function resize() {
