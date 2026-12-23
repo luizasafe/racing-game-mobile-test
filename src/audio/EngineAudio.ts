@@ -1,4 +1,4 @@
-import type { DrivingInput, VehicleState } from '../physics/VehiclePhysics';
+import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 
 // Som do motor, das marcas e dos pneus, todo sintetizado pelo Web Audio.
 // Lê apenas o estado que o veículo já expõe (velocidade, posição, rotação)

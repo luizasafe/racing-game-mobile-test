@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
-import { VehiclePhysics } from './physics/VehiclePhysics';
+import { ClassicVehicle } from './physics/ClassicVehicle';
+import { Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
@@ -81,7 +82,8 @@ async function startGame() {
   scene.add(car);
 
   statusElement.textContent = 'Preparando física Rapier…';
-  const vehicle = await VehiclePhysics.create(track);
+  const classicCar = new URLSearchParams(window.location.search).get('carro') === 'antigo';
+  const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
   sceneElement.append(controls.element, tiltSteering.element, tiltSteering.toggleButton);

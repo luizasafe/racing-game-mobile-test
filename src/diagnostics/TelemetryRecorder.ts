@@ -1,4 +1,4 @@
-import type { DrivingInput, VehicleState } from '../physics/VehiclePhysics';
+import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 
 export interface TelemetryMetadata {
   version: string;
