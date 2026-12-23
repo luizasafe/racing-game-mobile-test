@@ -83,6 +83,11 @@ export class Rival {
     return this.enabled;
   }
 
+  /** Estado do carro do adversário, ou `null` quando ele não está na pista. */
+  read(): VehicleState | null {
+    return this.enabled && this.vehicle ? this.vehicle.read() : null;
+  }
+
   setEnabled(enabled: boolean) {
     if (enabled === this.enabled) return;
     this.enabled = enabled;

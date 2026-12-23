@@ -1,3 +1,11 @@
+## [0.20.2] — 2026-12-23
+**Status: implementada e compilada (tsc e build sem erro) — som não testado no iPhone pendente; quem ouve é o Asafe**
+
+- Som do adversário, a pedido do Asafe: antes ele não tinha motor. Agora tem o próprio motor, com um tom um pouco mais grave (92% do tom do jogador) e volume de 50%, que cai com a distância: cheio até 12 m, mudo a partir de 90 m.
+- Só o motor e os estouros ao tirar o pé. Sem assobio de câmbio, vento nem pneu para ele, e sem trocas de marcha.
+- Mudo quando o jogo está pausado ou com o adversário desligado.
+- Os laços do motor são gerados uma vez e reaproveitados pelos dois carros, então não há custo extra na abertura.
+
 ## [0.20.1] — 2026-12-23
 **Status: implementada e verificada no Chromium com duas versões publicadas em sequência — teste no PC e no iPhone pendente**
 
