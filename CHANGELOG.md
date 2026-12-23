@@ -1,3 +1,20 @@
+## [0.14.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Câmera de dentro do carro, a pedido do Asafe: botão embaixo da engrenagem (e "Câmera" no menu), com a escolha guardada. Funciona com setas, volante na tela e giroscópio, inclusive com um dedo já na direção.
+- Interior do GT3: painel, volante de corrida com as mãos do piloto, gaiola de proteção, console e painel digital com marcha, velocidade, giro, luzes de troca e tempo da volta. A cabeça cede alguns centímetros nas curvas e freadas. Os retrovisores são uma imagem fixa, para não desenhar a pista duas vezes.
+- Marcas de pneu: cada roda risca o asfalto conforme escorrega (forte de lado, leve na freada com ABS) e deixa sulcos na grama.
+- Fumaça quando o pneu passa do limite no asfalto e poeira fora da pista.
+- Pintura do carro menos estourada pelo sol.
+- A física informa o contato e o escorregamento de cada roda; o comportamento do carro não mudou.
+- O relatório da volta informa a câmera usada no momento da cópia.
+
+### Validação
+- Build e navegador simulado (844×390 e 667×375), nas duas câmeras: ok. Troca de câmera com outro dedo na direção: ok.
+- Física idêntica à 0.13.0 em 3.000 quadros de comandos aleatórios (diferença 0).
+- Peso na reta dos boxes, por dentro: cerca de 12 mil triângulos a mais (212 mil contra 200 mil).
+- Teste no iPhone (FPS, conforto da câmera interna, intensidade da fumaça): pendente.
+
 ## [0.13.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

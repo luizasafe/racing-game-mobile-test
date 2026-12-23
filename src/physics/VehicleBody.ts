@@ -18,6 +18,19 @@ export interface VehicleState {
   drivetrain?: DrivetrainState;
   /** Quanto cada roda subiu em relação à carroceria, em metros. */
   wheelTravel?: readonly number[];
+  /** Contato de cada roda com o chão, na mesma ordem de `wheelTravel`. */
+  wheels?: readonly WheelContact[];
+}
+
+/** Onde o pneu toca o chão e quanto ele escorrega: base das marcas e da fumaça. */
+export interface WheelContact {
+  x: number;
+  y: number;
+  z: number;
+  grounded: boolean;
+  surface: 'road' | 'kerb' | 'grass';
+  /** De 0 (rolando) a 1 (arrastando). */
+  slide: number;
 }
 
 export interface DrivetrainState {
