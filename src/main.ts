@@ -8,6 +8,7 @@ import { formatLapTime, LapTimer } from './racing/LapTimer';
 import { createInterlagos } from './tracks/Track';
 import { addTrackScene } from './tracks/TrackScene';
 import { EngineAudio } from './audio/EngineAudio';
+import { ChaseCamera } from './camera/ChaseCamera';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { createSky } from './tracks/Surroundings';
 
@@ -119,9 +120,7 @@ async function startGame() {
   speedDisplay.innerHTML = '<strong data-speed>0</strong><span>KM/H</span>';
   sceneElement.appendChild(speedDisplay);
 
-  const offset = new THREE.Vector3(0, 7.5, 12.5);
-  const desiredCamera = new THREE.Vector3();
-  const lookTarget = new THREE.Vector3();
+  const chaseCamera = new ChaseCamera(camera);
   const visualPosition = new THREE.Vector3();
   const visualQuaternion = new THREE.Quaternion();
   const clock = new THREE.Clock();
@@ -301,17 +300,7 @@ async function startGame() {
     }
     refreshUpdateNotice();
 
-    const speedRatio = Math.min(Math.abs(state.speedKmh) / 160, 1);
-    const dynamicOffset = offset.clone();
-    dynamicOffset.y += speedRatio * 1.1;
-    dynamicOffset.z += speedRatio * 2.0;
-    const steerLean = (input.steering ?? (Number(input.right) - Number(input.left))) * 0.35;
-    dynamicOffset.x += steerLean;
-    const followOffset = dynamicOffset.applyQuaternion(visualQuaternion);
-    desiredCamera.copy(visualPosition).add(followOffset);
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-4.5 * delta));
-    lookTarget.copy(visualPosition).add(new THREE.Vector3(0, .8, -2.2).applyQuaternion(visualQuaternion));
-    camera.lookAt(lookTarget);
+    chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh);
 
     const now = performance.now();
     frames++; total += now - lastFrame; lastFrame = now;

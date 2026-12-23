@@ -1,3 +1,14 @@
+## [0.8.1] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Câmera de perseguição mais baixa e próxima do carro, a pedido do Asafe.
+- A distância até o carro não aumenta mais com a velocidade; o campo de visão abre aos poucos para dar sensação de velocidade.
+- Nas curvas, a câmera acompanha com um pequeno atraso e mostra a lateral do carro.
+- Nas subidas e descidas, a câmera acompanha a inclinação da pista de forma suave.
+
+### Validação
+- Teste no iPhone: pendente.
+
 ## [0.8.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
