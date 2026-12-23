@@ -13,6 +13,8 @@ import { ChaseCamera } from './camera/ChaseCamera';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { createSky } from './tracks/Surroundings';
 import { SettingsMenu, settingsRow } from './ui/SettingsMenu';
+import { BrakingGuide } from './racing/BrakingGuide';
+import { GUIDE_LIMITS } from './racing/carLimits';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -88,6 +90,8 @@ async function startGame() {
   statusElement.textContent = 'Preparando física Rapier…';
   const classicCar = new URLSearchParams(window.location.search).get('carro') === 'antigo';
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
+  // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
+  const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, GUIDE_LIMITS);
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
   sceneElement.append(controls.element);
@@ -198,7 +202,9 @@ async function startGame() {
     diagnosticsButton.textContent = diagnosticsPanel.hidden ? 'MOSTRAR' : 'ESCONDER';
   }
   refreshDiagnosticsButton();
-  menu.add(0, settingsRow('Som', engineAudio.toggleButton), tiltSteering.element);
+  menu.add(0, settingsRow('Som', engineAudio.toggleButton));
+  if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
+  menu.add(0, tiltSteering.element);
   menu.add(1, settingsRow('FPS na pista', diagnosticsButton), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
@@ -278,6 +284,7 @@ async function startGame() {
     // A sombra acompanha o carro, em passos fixos para não tremer.
     sun.target.position.set(Math.round(visualPosition.x / 4) * 4, Math.round(visualPosition.y / 4) * 4, Math.round(visualPosition.z / 4) * 4);
     sun.position.copy(sun.target.position).add(sunOffset);
+    brakingGuide?.update(state.position, state.speedKmh);
     currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
     if (state.drivetrain) {
@@ -325,6 +332,7 @@ async function startGame() {
     engineAudio.dispose();
     vehicle.dispose();
     carVisual.dispose();
+    brakingGuide?.dispose();
     resizeObserver.disconnect();
     renderer.dispose();
   }, { once: true });
