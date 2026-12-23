@@ -126,11 +126,13 @@ export function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city:
   interface Spot { x: number; z: number; kind: number; scale: number }
   const regions = new Map<string, Spot[]>();
   let planted = 0;
+  const oppositeStands = [740, 865].map((meters) => Math.round(meters / track.spacing));
   const plant = (x: number, z: number, kind: number) => {
     const gap = ground.gap(x, z);
     if (gap < 13 || gap > 210) return;
     // A área dos boxes e das arquibancadas fica livre.
     if (nodes.slice(0, 150).some((other) => Math.hypot(other.x - x, other.z - z) < 75)) return;
+    if (nodes.slice(...oppositeStands).some((other) => Math.hypot(other.x - x, other.z - z) < 42)) return;
     if (city.some((block) => Math.hypot(block.x - x, block.z - z) < Math.max(block.width, block.depth) / 2 + 4)) return;
     const key = `${kind}:${Math.floor(x / REGION)}:${Math.floor(z / REGION)}`;
     const list = regions.get(key) ?? [];
