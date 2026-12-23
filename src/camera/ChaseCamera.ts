@@ -6,7 +6,7 @@ const LOOK_AHEAD = 5;
 const LOOK_HEIGHT = 0.95;
 const FOV_STOPPED = 52;
 const FOV_FAST = 64;
-const FAST_KMH = 200;
+const FAST_KMH = 240;
 /** Acima disto em um quadro, o carro foi reposicionado: a câmera corta direto. */
 const TELEPORT = 12;
 

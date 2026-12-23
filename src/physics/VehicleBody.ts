@@ -1,0 +1,203 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import { WALL_THICKNESS, type Track } from '../tracks/Track';
+
+export interface DrivingInput {
+  left: boolean;
+  right: boolean;
+  accelerate: boolean;
+  brake: boolean;
+  reverse: boolean;
+  steering?: number;
+}
+
+export interface VehicleState {
+  position: { x: number; y: number; z: number };
+  rotation: { x: number; y: number; z: number; w: number };
+  speedKmh: number;
+  /** Só nos carros com motor simulado. */
+  drivetrain?: DrivetrainState;
+  /** Quanto cada roda subiu em relação à carroceria, em metros. */
+  wheelTravel?: readonly number[];
+}
+
+export interface DrivetrainState {
+  rpm: number;
+  /** -1 ré, 0 neutro, 1 a 6. */
+  gear: number;
+  /** De 0 a 1. */
+  throttle: number;
+  /** Pneu mais exigido, de 0 a 1; 0,5 é o limite de aderência. */
+  tyreSlip: number;
+}
+
+export function rotateVector(
+  q: { x: number; y: number; z: number; w: number },
+  v: { x: number; y: number; z: number },
+) {
+  const ix = q.w * v.x + q.y * v.z - q.z * v.y;
+  const iy = q.w * v.y + q.z * v.x - q.x * v.z;
+  const iz = q.w * v.z + q.x * v.y - q.y * v.x;
+  const iw = -q.x * v.x - q.y * v.y - q.z * v.z;
+  return {
+    x: ix * q.w + iw * -q.x + iy * -q.z - iz * -q.y,
+    y: iy * q.w + iw * -q.y + iz * -q.x - ix * -q.z,
+    z: iz * q.w + iw * -q.z + ix * -q.y - iy * -q.x,
+  };
+}
+
+/** Rumo e inclinação da rampa no ponto de largada. */
+function spawnRotation({ yaw, pitch }: Track['spawn']) {
+  const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2);
+  return { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp };
+}
+
+/** Projeta uma direção no plano do chão e devolve o vetor unitário. */
+export function alongGround(v: { x: number; y: number; z: number }, n: { x: number; y: number; z: number }) {
+  const d = v.x * n.x + v.y * n.y + v.z * n.z;
+  const x = v.x - n.x * d, y = v.y - n.y * d, z = v.z - n.z * d;
+  const length = Math.hypot(x, y, z) || 1;
+  return { x: x / length, y: y / length, z: z / length };
+}
+
+export interface Surroundings {
+  world: RAPIER.World;
+  roadColliderHandle: number;
+}
+
+/** Mundo físico da pista: asfalto, laterais e muros. */
+export async function createSurroundings(track: Track, timestep: number): Promise<Surroundings> {
+  await RAPIER.init();
+  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  world.timestep = timestep;
+  world.numSolverIterations = 8;
+
+  const vergeBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  world.createCollider(
+    RAPIER.ColliderDesc.trimesh(new Float32Array(track.vergeVertices), new Uint32Array(track.vergeIndices)),
+    vergeBody,
+  );
+
+  const roadBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  const roadCollider = world.createCollider(
+    RAPIER.ColliderDesc.trimesh(new Float32Array(track.roadVertices), new Uint32Array(track.roadIndices))
+      .setFriction(1.15),
+    roadBody,
+  );
+
+  // Muros físicos, alinhados aos desenhados e mais altos, como a cerca de um autódromo.
+  const barrierBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  for (const wall of track.walls) {
+    world.createCollider(
+      RAPIER.ColliderDesc.cuboid(wall.halfLength, 3, WALL_THICKNESS / 2)
+        .setTranslation(wall.x, wall.y + 1.8, wall.z)
+        .setRotation({ x: 0, y: Math.sin(wall.angleY / 2), z: 0, w: Math.cos(wall.angleY / 2) })
+        .setFriction(0.9),
+      barrierBody,
+    );
+  }
+
+  return { world, roadColliderHandle: roadCollider.handle };
+}
+
+/** Partes comuns a qualquer carro: passo fixo, interpolação e reinício. */
+export abstract class VehicleBody {
+  protected readonly world: RAPIER.World;
+  protected readonly roadColliderHandle: number;
+  protected readonly chassis: RAPIER.RigidBody;
+  protected steering = 0;
+  private readonly spawn: Track['spawn'];
+  private readonly floor: number;
+  private accumulator = 0;
+  private previousPosition = { x: 0, y: 0, z: 0 };
+  private previousRotation = { x: 0, y: 0, z: 0, w: 1 };
+  private currentPosition = { ...this.previousPosition };
+  private currentRotation = { ...this.previousRotation };
+  private speed = 0;
+
+  protected constructor(
+    surroundings: Surroundings,
+    track: Track,
+    private readonly timestep: number,
+    body: RAPIER.RigidBodyDesc,
+    collider: RAPIER.ColliderDesc,
+  ) {
+    this.world = surroundings.world;
+    this.roadColliderHandle = surroundings.roadColliderHandle;
+    this.spawn = track.spawn;
+    this.floor = track.floor;
+    this.chassis = this.world.createRigidBody(
+      body.setTranslation(track.spawn.x, track.spawn.y + 0.78, track.spawn.z).setRotation(spawnRotation(track.spawn)),
+    );
+    this.world.createCollider(collider, this.chassis);
+    this.captureCurrent();
+    this.previousPosition = { ...this.currentPosition };
+    this.previousRotation = { ...this.currentRotation };
+  }
+
+  /** Aplica as forças de um passo; o mundo avança em seguida. */
+  protected abstract applyForces(input: DrivingInput): void;
+
+  private captureCurrent() {
+    const p = this.chassis.translation();
+    const q = this.chassis.rotation();
+    this.currentPosition = { x: p.x, y: p.y, z: p.z };
+    this.currentRotation = { x: q.x, y: q.y, z: q.z, w: q.w };
+    const v = this.chassis.linvel();
+    const forward = rotateVector(q, { x: 0, y: 0, z: -1 });
+    this.speed = (v.x * forward.x + v.y * forward.y + v.z * forward.z) * 3.6;
+  }
+
+  private simulateStep(input: DrivingInput) {
+    this.applyForces(input);
+    this.world.step();
+    if (this.chassis.translation().y < this.floor) this.reset();
+  }
+
+  update(frameDelta: number, input: DrivingInput): VehicleState {
+    this.accumulator += Math.min(frameDelta, 0.1);
+    const maxSteps = Math.round(0.1 / this.timestep);
+    let steps = 0;
+    while (this.accumulator >= this.timestep && steps < maxSteps) {
+      this.previousPosition = { ...this.currentPosition };
+      this.previousRotation = { ...this.currentRotation };
+      this.simulateStep(input);
+      this.captureCurrent();
+      this.accumulator -= this.timestep;
+      steps++;
+    }
+    if (steps === maxSteps && this.accumulator >= this.timestep) this.accumulator = 0;
+
+    const alpha = this.accumulator / this.timestep;
+    const position = {
+      x: this.previousPosition.x + (this.currentPosition.x - this.previousPosition.x) * alpha,
+      y: this.previousPosition.y + (this.currentPosition.y - this.previousPosition.y) * alpha,
+      z: this.previousPosition.z + (this.currentPosition.z - this.previousPosition.z) * alpha,
+    };
+    const rotation = {
+      x: this.previousRotation.x + (this.currentRotation.x - this.previousRotation.x) * alpha,
+      y: this.previousRotation.y + (this.currentRotation.y - this.previousRotation.y) * alpha,
+      z: this.previousRotation.z + (this.currentRotation.z - this.previousRotation.z) * alpha,
+      w: this.previousRotation.w + (this.currentRotation.w - this.previousRotation.w) * alpha,
+    };
+    const length = Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) || 1;
+    rotation.x /= length; rotation.y /= length; rotation.z /= length; rotation.w /= length;
+    return { position, rotation, speedKmh: this.speed };
+  }
+
+  reset() {
+    const { x, y, z } = this.spawn;
+    this.chassis.setTranslation({ x, y: y + 0.78, z }, true);
+    this.chassis.setRotation(spawnRotation(this.spawn), true);
+    this.chassis.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.chassis.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.steering = 0;
+    this.accumulator = 0;
+    this.captureCurrent();
+    this.previousPosition = { ...this.currentPosition };
+    this.previousRotation = { ...this.currentRotation };
+  }
+
+  dispose() {
+    this.world.free();
+  }
+}

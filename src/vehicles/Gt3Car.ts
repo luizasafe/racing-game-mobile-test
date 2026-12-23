@@ -8,6 +8,8 @@ export interface CarVisualInput {
   /** De -1 (esquerda) a 1 (direita). */
   steering: number;
   braking: boolean;
+  /** Quanto cada roda subiu: dianteiras e depois traseiras, esquerda primeiro. */
+  wheelTravel?: readonly number[];
 }
 
 const WHEEL_RADIUS = 0.35;
@@ -377,16 +379,16 @@ export class Gt3Car {
   update(deltaSeconds: number, input: CarVisualInput) {
     this.steering += (input.steering * MAX_STEER - this.steering) * (1 - Math.exp(-9 * deltaSeconds));
     this.spin = (this.spin + (input.speedKmh / 3.6 / WHEEL_RADIUS) * deltaSeconds) % (Math.PI * 2);
-    this.placeWheels();
+    this.placeWheels(input.wheelTravel);
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : 0.55;
   }
 
-  private placeWheels() {
+  private placeWheels(travel?: readonly number[]) {
     let index = 0;
-    for (const z of [-AXLE, AXLE]) for (const side of [1, -1]) {
+    for (const z of [-AXLE, AXLE]) for (const side of [-1, 1]) {
       // A roda é modelada para o lado direito; no esquerdo ela gira meia volta.
       const facing = side === 1 ? 0 : Math.PI;
-      this.wheel.position.set(side * TRACK, HUB_Y, z);
+      this.wheel.position.set(side * TRACK, HUB_Y + (travel?.[index] ?? 0), z);
       this.wheel.rotation.set(-this.spin * side, facing - (z < 0 ? this.steering : 0), 0, 'YXZ');
       this.wheel.updateMatrix();
       for (const mesh of this.wheelMeshes) mesh.setMatrixAt(index, this.wheel.matrix);

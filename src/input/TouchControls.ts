@@ -1,4 +1,4 @@
-import type { DrivingInput } from '../physics/VehiclePhysics';
+import type { DrivingInput } from '../physics/VehicleBody';
 
 export class TouchControls {
   readonly element: HTMLDivElement;
