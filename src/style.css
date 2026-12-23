@@ -786,3 +786,5 @@ html, body, body *, body *::before, body *::after {
     transform: translateX(-50%);
   }
 }
+
+.release-notes-content a { color: #e4bd70; }

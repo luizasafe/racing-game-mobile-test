@@ -8,6 +8,7 @@
 - O cronômetro começa ao cruzar a linha de largada, para a primeira volta ter a mesma distância das demais.
 - As paredes da física acompanham as barreiras desenhadas.
 - O gravador não registra mais um evento por quadro no modo inclinação; o relatório inclui o esterço e a ré.
+- Novidades da versão, em linguagem simples, na tela exibida com o iPhone na vertical.
 - Aceleração, frenagem e aderência inalteradas.
 
 ### Validação
