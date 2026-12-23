@@ -7,6 +7,8 @@ const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
 if (!mount || !status) throw new Error('Elementos principais não encontrados.');
 const sceneElement: HTMLDivElement = mount;
+sceneElement.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('selectstart', (e) => e.preventDefault());
 const statusElement: HTMLSpanElement = status;
 
 async function startGame() {
