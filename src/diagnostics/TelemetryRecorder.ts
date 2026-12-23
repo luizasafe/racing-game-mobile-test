@@ -1,263 +1,210 @@
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
+import type { LapSnapshot } from '../racing/LapTimer';
+import { formatLapTime } from '../racing/LapTimer';
+import type { Track } from '../tracks/Track';
+
+// Relatório curto de uma volta, para colar na conversa pelo celular.
+// Fica só na memória: nada de sessões antigas misturadas.
 
 export interface TelemetryMetadata {
   version: string;
   commitId: string;
 }
 
-interface TelemetrySample {
-  t: number;
-  speedKmh: number;
-  position: VehicleState['position'];
-  rotation: VehicleState['rotation'];
+export interface FrameInfo {
+  /** Tempo real desde o quadro anterior. */
+  frameMs: number;
+  state: VehicleState;
   input: DrivingInput;
+  lap: LapSnapshot;
 }
 
-interface TelemetryEvent {
-  t: number;
-  type: string;
-  details?: Record<string, unknown>;
+/** Trecho de pista de cada linha do relatório, em metros. */
+const BIN_METERS = 50;
+const MAX_BINS = 300;
+/** Perda de velocidade em 100 ms que só uma batida causa (mais que o dobro da freada). */
+const HIT_KMH = 15;
+
+interface Bin {
+  meters: number;
+  entryKmh: number;
+  /** Marcha na entrada: -1 é ré; 0 quando o carro não tem câmbio. */
+  gear: number;
+  minKmh: number;
+  ms: number;
+  frames: number;
+  gasMs: number;
+  brakeMs: number;
+  steerSum: number;
+  /** Maior afastamento do centro: ±100 é a borda do asfalto, positivo à esquerda. */
+  side: number;
 }
 
-interface StoredSession {
-  schema: 'racing-lab-telemetry-v1';
-  metadata: TelemetryMetadata;
-  startedAt: string;
-  samples: TelemetrySample[];
-  events: TelemetryEvent[];
+interface Attempt {
+  bins: Bin[];
+  frameTimes: number[];
+  ms: number;
+  meterKmhMs: number;
+  maxKmh: number;
+  splits: number[];
+  offCount: number;
+  offMs: number;
+  hits: number;
+  tilt: boolean;
 }
 
-const STORAGE_KEY = 'racing-lab-telemetry-v1';
-const SAMPLE_INTERVAL_MS = 100;
-const EXPORT_INTERVAL_MS = 500;
-const MAX_SAMPLES = 9000;
-const MAX_EVENTS = 2000;
-
-function steerPercent(input: DrivingInput): number | null {
-  return input.steering === undefined ? null : Math.round(input.steering * 100);
-}
+const emptyAttempt = (): Attempt => ({
+  bins: [], frameTimes: [], ms: 0, meterKmhMs: 0, maxKmh: 0, splits: [],
+  offCount: 0, offMs: 0, hits: 0, tilt: false,
+});
 
 export class TelemetryRecorder {
-  private session: StoredSession;
-  private elapsedMs = 0;
-  private sampleAccumulator = 0;
-  private persistAccumulator = 0;
-  private recording = true;
-  private lastInput: DrivingInput | null = null;
+  private current = emptyAttempt();
+  private finished: (Attempt & { lap: number; lapMs: number }) | null = null;
+  private lap = 0;
+  private node = 0;
+  private offTrack = false;
+  private speedWindow: { ms: number; kmh: number }[] = [];
+  private hitCooldownMs = 0;
 
-  constructor(metadata: TelemetryMetadata) {
-    let restored: StoredSession | null = null;
+  constructor(private readonly metadata: TelemetryMetadata, private readonly track: Track) {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed: unknown = JSON.parse(saved);
-        if (
-          typeof parsed === 'object' && parsed !== null &&
-          'schema' in parsed && parsed.schema === 'racing-lab-telemetry-v1' &&
-          'samples' in parsed && Array.isArray(parsed.samples) &&
-          'events' in parsed && Array.isArray(parsed.events)
-        ) restored = parsed as StoredSession;
-      }
+      // Sessão gravada pelas versões antigas: não é mais usada e ocupa espaço.
+      localStorage.removeItem('racing-lab-telemetry-v1');
     } catch {
-      // Armazenamento indisponível ou dados inválidos: iniciar uma sessão nova.
+      // Armazenamento indisponível.
     }
-
-    this.session = restored ?? {
-      schema: 'racing-lab-telemetry-v1',
-      metadata,
-      startedAt: new Date().toISOString(),
-      samples: [],
-      events: [],
-    };
-    this.session.metadata = metadata;
-    this.session.events = this.session.events.filter((event) => event.details?.control !== 'steering');
-    this.elapsedMs = this.session.samples.at(-1)?.t ?? 0;
-    this.recording = true;
-    this.addEvent('recording_resumed');
   }
 
-  sample(deltaSeconds: number, state: VehicleState, input: DrivingInput) {
-    if (!this.recording) return;
-    const deltaMs = Math.min(deltaSeconds * 1000, 250);
-    this.elapsedMs += deltaMs;
-    this.sampleAccumulator += deltaMs;
-    this.persistAccumulator += deltaMs;
+  /** Descarta a tentativa em andamento; a última volta completa continua guardada. */
+  restart() {
+    this.current = emptyAttempt();
+    this.lap = 0;
+    this.offTrack = false;
+    this.speedWindow = [];
+  }
 
-    if (this.lastInput) {
-      (Object.keys(input) as Array<keyof DrivingInput>).forEach((key) => {
-        // O esterço analógico muda a cada quadro; ele fica nas amostras, não nos eventos.
-        if (key === 'steering') return;
-        if (input[key] !== this.lastInput?.[key]) {
-          this.addEvent('input_changed', { control: key, pressed: input[key] });
-        }
-      });
-    }
-    this.lastInput = { ...input };
-
-    if (this.sampleAccumulator >= SAMPLE_INTERVAL_MS) {
-      this.sampleAccumulator %= SAMPLE_INTERVAL_MS;
-      this.session.samples.push({
-        t: Math.round(this.elapsedMs),
-        speedKmh: Number(state.speedKmh.toFixed(2)),
-        position: {
-          x: Number(state.position.x.toFixed(3)),
-          y: Number(state.position.y.toFixed(3)),
-          z: Number(state.position.z.toFixed(3)),
-        },
-        rotation: {
-          x: Number(state.rotation.x.toFixed(4)),
-          y: Number(state.rotation.y.toFixed(4)),
-          z: Number(state.rotation.z.toFixed(4)),
-          w: Number(state.rotation.w.toFixed(4)),
-        },
-        input: { ...input },
-      });
-      if (this.session.samples.length > MAX_SAMPLES) {
-        this.session.samples.splice(0, this.session.samples.length - MAX_SAMPLES);
+  frame({ frameMs, state, input, lap }: FrameInfo) {
+    // Voltar do aparelho bloqueado ou de outro app não é travada do jogo.
+    if (frameMs <= 0 || frameMs > 1000) return;
+    if (lap.lap !== this.lap) {
+      // Cruzou a linha: guarda a volta que terminou e começa outra do zero.
+      if (this.lap > 0 && lap.lap === this.lap + 1 && lap.lastLapMs !== null) {
+        this.finished = { ...this.current, lap: this.lap, lapMs: lap.lastLapMs };
       }
+      this.current = emptyAttempt();
+      this.speedWindow = [];
+      this.offTrack = false;
+      this.lap = lap.lap;
     }
 
-    if (this.persistAccumulator >= 5000) {
-      this.persistAccumulator = 0;
-      this.persist();
+    const attempt = this.current;
+    const kmh = Math.abs(state.speedKmh);
+    // Parado antes de sair não conta.
+    if (attempt.ms === 0 && this.lap === 0 && kmh < 1 && !input.accelerate) return;
+
+    const { nodes, spacing } = this.track;
+    const { x, z } = state.position;
+    this.node = this.nearestNode(x, z);
+    const node = nodes[this.node];
+    const lateral = (x - node.x) * node.tz - (z - node.z) * node.tx;
+    const side = (lateral / (lateral >= 0 ? node.left : node.right)) * 100;
+
+    attempt.ms += frameMs;
+    attempt.frameTimes.push(frameMs);
+    attempt.meterKmhMs += kmh * frameMs;
+    attempt.maxKmh = Math.max(attempt.maxKmh, kmh);
+    if (input.steering !== undefined) attempt.tilt = true;
+    while (attempt.splits.length < lap.checkpoint) attempt.splits.push(lap.elapsedMs);
+
+    const off = Math.abs(side) > 100;
+    if (off) {
+      attempt.offMs += frameMs;
+      if (!this.offTrack) attempt.offCount++;
     }
-  }
+    this.offTrack = off;
 
-  addEvent(type: string, details?: Record<string, unknown>) {
-    if (!this.recording) return;
-    this.session.events.push({
-      t: Math.round(this.elapsedMs),
-      type,
-      ...(details ? { details } : {}),
-    });
-    if (this.session.events.length > MAX_EVENTS) {
-      this.session.events.splice(0, this.session.events.length - MAX_EVENTS);
+    this.hitCooldownMs -= frameMs;
+    this.speedWindow.push({ ms: frameMs, kmh });
+    let span = this.speedWindow.reduce((sum, item) => sum + item.ms, 0);
+    while (this.speedWindow.length > 2 && span - this.speedWindow[0].ms >= 100) span -= this.speedWindow.shift()!.ms;
+    if (this.hitCooldownMs <= 0 && this.speedWindow[0].kmh - kmh > HIT_KMH) {
+      attempt.hits++;
+      this.hitCooldownMs = 1000;
     }
+
+    const meters = Math.floor((this.node * spacing) / BIN_METERS) * BIN_METERS;
+    let bin = attempt.bins.at(-1);
+    if (!bin || bin.meters !== meters) {
+      if (attempt.bins.length >= MAX_BINS) attempt.bins.shift();
+      bin = { meters, entryKmh: kmh, gear: state.drivetrain?.gear ?? 0, minKmh: kmh, ms: 0, frames: 0, gasMs: 0, brakeMs: 0, steerSum: 0, side };
+      attempt.bins.push(bin);
+    }
+    bin.ms += frameMs;
+    bin.frames++;
+    bin.minKmh = Math.min(bin.minKmh, kmh);
+    if (input.accelerate) bin.gasMs += frameMs;
+    if (input.brake) bin.brakeMs += frameMs;
+    bin.steerSum += (input.steering ?? Number(input.right) - Number(input.left)) * frameMs;
+    if (Math.abs(side) > Math.abs(bin.side)) bin.side = side;
   }
 
-  stop() {
-    this.recording = false;
-    this.persist();
+  /** Procura perto do nó anterior; só varre a pista toda se o carro saltou (reinício). */
+  private nearestNode(x: number, z: number) {
+    const { nodes } = this.track;
+    const search = (from: number, count: number) => {
+      let best = from, distance = Infinity;
+      for (let i = 0; i < count; i++) {
+        const index = (from + i + nodes.length) % nodes.length;
+        const d = Math.hypot(nodes[index].x - x, nodes[index].z - z);
+        if (d < distance) { distance = d; best = index; }
+      }
+      return { best, distance };
+    };
+    const near = search(this.node - 15, 31);
+    return near.distance < 30 ? near.best : search(0, nodes.length).best;
   }
 
-  resume() {
-    if (this.recording) return;
-    this.recording = true;
-    this.lastInput = null;
-    this.addEvent('recording_resumed');
-  }
-
-  isRecording() {
-    return this.recording;
-  }
-
+  /** Uma linha para a tela: o que o botão de copiar vai levar. */
   getSummary() {
-    return {
-      samples: this.session.samples.length,
-      events: this.session.events.length,
-      durationMs: this.elapsedMs,
-      recording: this.recording,
-    };
+    if (this.finished) return `Pronto: volta ${this.finished.lap} em ${formatLapTime(this.finished.lapMs)}.`;
+    return this.current.ms > 0
+      ? 'Volta em andamento. Complete-a para o relatório completo.'
+      : 'Dê uma volta completa e volte aqui para copiar.';
   }
 
-  export() {
-    this.addEvent('report_exported');
-    this.persist();
+  /** `device` são linhas sobre o aparelho, montadas por quem conhece a tela. */
+  export(device: string[]) {
+    const attempt = this.finished ?? this.current;
+    const seconds = (ms: number) => (ms / 1000).toFixed(1);
+    const header = [`RACING LAB v${this.metadata.version} (${this.metadata.commitId}) · relatório de volta`, ...device];
+    if (attempt.ms === 0) return [...header, 'Sem pilotagem gravada ainda.'].join('\n');
 
-    // Exporta uma amostra a cada 500 ms em tuplas compactas:
-    // [tempo_ms, velocidade_km_h, x, z, direção_rad, comandos_bitmask, esterço_%].
-    // esterço_% vai de -100 (esquerda) a 100 (direita); null no modo de toque.
-    const samples: Array<[number, number, number, number, number, number, number | null]> = [];
-    let lastExportedAt = -EXPORT_INTERVAL_MS;
-    for (const sample of this.session.samples) {
-      if (sample.t - lastExportedAt < EXPORT_INTERVAL_MS) continue;
-      const { x, y, z, w } = sample.rotation;
-      const heading = Math.atan2(2 * (w * y + x * z), 1 - 2 * (y * y + z * z));
-      const controls =
-        (sample.input.accelerate ? 1 : 0) |
-        (sample.input.brake ? 2 : 0) |
-        (sample.input.left ? 4 : 0) |
-        (sample.input.right ? 8 : 0) |
-        (sample.input.reverse ? 16 : 0);
-      samples.push([
-        sample.t,
-        Number(sample.speedKmh.toFixed(1)),
-        Number(sample.position.x.toFixed(1)),
-        Number(sample.position.z.toFixed(1)),
-        Number(heading.toFixed(2)),
-        controls,
-        steerPercent(sample.input),
-      ]);
-      lastExportedAt = sample.t;
-    }
+    const sorted = [...attempt.frameTimes].sort((a, b) => a - b);
+    const worst1 = sorted[Math.floor((sorted.length - 1) * 0.99)];
+    const splits = this.finished
+      ? [...attempt.splits, this.finished.lapMs].map((t, i, all) => seconds(t - (all[i - 1] ?? 0)))
+      : [];
 
-    const last = this.session.samples.at(-1);
-    if (last && samples.length && samples[samples.length - 1][0] !== last.t) {
-      const { x, y, z, w } = last.rotation;
-      const heading = Math.atan2(2 * (w * y + x * z), 1 - 2 * (y * y + z * z));
-      const controls =
-        (last.input.accelerate ? 1 : 0) |
-        (last.input.brake ? 2 : 0) |
-        (last.input.left ? 4 : 0) |
-        (last.input.right ? 8 : 0) |
-        (last.input.reverse ? 16 : 0);
-      samples.push([
-        last.t,
-        Number(last.speedKmh.toFixed(1)),
-        Number(last.position.x.toFixed(1)),
-        Number(last.position.z.toFixed(1)),
-        Number(heading.toFixed(2)),
-        controls,
-        steerPercent(last.input),
-      ]);
-    }
-
-    return JSON.stringify({
-      v: 3,
-      meta: this.session.metadata,
-      start: this.session.startedAt,
-      end: new Date().toISOString(),
-      duration_s: Math.round(this.elapsedMs / 1000),
-      sample_count: this.session.samples.length,
-      samples_exported: samples.length,
-      // Bitmask: 1=acelerar, 2=frear, 4=esquerda, 8=direita, 16=ré.
-      sample_format: ['t_ms', 'kmh', 'x', 'z', 'yaw_rad', 'input_mask', 'steer_pct'],
-      samples,
-      // Eventos de controles em tuplas curtas para evitar relatórios enormes.
-      events: this.session.events.map((event) => {
-        if (event.type === 'input_changed') {
-          const controlCodes: Record<string, number> = { accelerate: 1, brake: 2, left: 3, right: 4, reverse: 5 };
-          const control = String(event.details?.control ?? '');
-          return [event.t, 1, controlCodes[control] ?? 0, event.details?.pressed ? 1 : 0];
-        }
-        const eventCodes: Record<string, number> = { recording_resumed: 1, recording_started: 2, report_exported: 3, vehicle_reset: 4 };
-        return [event.t, 0, eventCodes[event.type] ?? 0];
-      }),
-    });
-  }
-
-  clearAndRestart() {
-    this.session = {
-      schema: 'racing-lab-telemetry-v1',
-      metadata: this.session.metadata,
-      startedAt: new Date().toISOString(),
-      samples: [],
-      events: [],
-    };
-    this.elapsedMs = 0;
-    this.sampleAccumulator = 0;
-    this.persistAccumulator = 0;
-    this.lastInput = null;
-    this.recording = true;
-    this.addEvent('recording_started');
-    this.persist();
-  }
-
-  persist() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.session));
-    } catch {
-      // A sessão continua na memória; o usuário ainda pode copiar o relatório.
-    }
+    return [
+      ...header,
+      this.finished
+        ? `Volta ${this.finished.lap} completa: ${formatLapTime(this.finished.lapMs)} · setores ${splits.join(' / ')} s`
+        : `Volta INCOMPLETA: ${seconds(attempt.ms)} s gravados`,
+      `FPS: média ${Math.round((attempt.frameTimes.length * 1000) / attempt.ms)} · 1% pior ${Math.round(1000 / worst1)} · quadro mais lento ${Math.round(sorted.at(-1)!)} ms · acima de 33 ms: ${attempt.frameTimes.filter((t) => t > 33.4).length}`,
+      `km/h: média ${Math.round(attempt.meterKmhMs / attempt.ms)} · máx ${Math.round(attempt.maxKmh)} · saídas da pista ${attempt.offCount} (${seconds(attempt.offMs)} s) · batidas ${attempt.hits} · direção ${attempt.tilt ? 'giroscópio' : 'toque'}`,
+      `A cada ${BIN_METERS} m: metro,km/h entrada,km/h mín,marcha,%acel,%freio,volante(-esq +dir),lado(±100=borda, +esq),fps`,
+      ...attempt.bins.map((b) => [
+        b.meters,
+        Math.round(b.entryKmh),
+        Math.round(b.minKmh),
+        b.gear,
+        Math.round((b.gasMs / b.ms) * 100),
+        Math.round((b.brakeMs / b.ms) * 100),
+        Math.round((b.steerSum / b.ms) * 100),
+        Math.round(b.side),
+        Math.round((b.frames * 1000) / b.ms),
+      ].join(',')),
+    ].join('\n');
   }
 }

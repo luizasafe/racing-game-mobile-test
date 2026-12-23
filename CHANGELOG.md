@@ -1,3 +1,14 @@
+## [0.9.1] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- O gravador de pilotagem virou "Relatório da volta", a pedido do Asafe: grava sozinho e um botão copia um texto curto (cerca de 3 mil caracteres) da última volta completa.
+- O relatório traz tempo e setores, FPS (média, 1% pior, quadro mais lento), saídas de pista, batidas e, a cada 50 m, velocidade, marcha, pedais, volante, posição na pista e FPS.
+- Fica só na memória: não mistura mais pilotagem de sessões antigas. Saíram os botões de pausar e de nova sessão.
+
+### Validação
+- Build e volta simulada: ok.
+- Teste no iPhone: pendente.
+
 ## [0.9.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

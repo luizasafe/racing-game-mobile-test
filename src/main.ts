@@ -102,7 +102,7 @@ async function startGame() {
   resetButton.addEventListener('click', () => {
     vehicle.reset();
     lapTimer.resetRun();
-    recorder.addEvent('vehicle_reset');
+    recorder.restart();
     controls.releaseAll();
     statusElement.textContent = 'Veículo reiniciado';
   });
@@ -156,64 +156,35 @@ async function startGame() {
     <div><span>CHAMADAS</span><strong data-m="calls">—</strong></div><div><span>TRIÂNGULOS</span><strong data-m="triangles">—</strong></div></div>
     <p class="diagnostics-note" data-m="device"></p>`;
   sceneElement.append(diagnosticsPanel);
-  const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId });
+  const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId }, track);
   const telemetryControls = document.createElement('div');
   telemetryControls.className = 'telemetry-controls';
   telemetryControls.innerHTML = `
-    <div class="telemetry-heading"><strong>GRAVADOR DE PILOTAGEM</strong><span data-telemetry-status>● GRAVANDO</span></div>
-    <p data-telemetry-summary>Registrando comandos e movimento do carro automaticamente.</p>
-    <div class="telemetry-actions">
-      <button type="button" data-telemetry-toggle>PAUSAR</button>
-      <button type="button" data-telemetry-copy>FINALIZAR E COPIAR</button>
-    </div>
-    <button class="telemetry-new" type="button" data-telemetry-new hidden>INICIAR NOVA SESSÃO</button>
+    <div class="telemetry-heading"><strong>RELATÓRIO DA VOLTA</strong></div>
+    <p data-telemetry-summary></p>
+    <div class="telemetry-actions"><button type="button" data-telemetry-copy>COPIAR RELATÓRIO</button></div>
   `;
-  const telemetryStatus = telemetryControls.querySelector<HTMLElement>('[data-telemetry-status]')!;
   const telemetrySummary = telemetryControls.querySelector<HTMLElement>('[data-telemetry-summary]')!;
-  const telemetryToggle = telemetryControls.querySelector<HTMLButtonElement>('[data-telemetry-toggle]')!;
-  const telemetryCopy = telemetryControls.querySelector<HTMLButtonElement>('[data-telemetry-copy]')!;
-  const telemetryNew = telemetryControls.querySelector<HTMLButtonElement>('[data-telemetry-new]')!;
-
-  function refreshTelemetryPanel(message?: string) {
-    const summary = recorder.getSummary();
-    telemetryStatus.textContent = summary.recording ? '● GRAVANDO' : 'Ⅱ PAUSADO';
-    telemetryStatus.classList.toggle('is-recording', summary.recording);
-    telemetrySummary.textContent = message ??
-      `${summary.samples.toLocaleString('pt-BR')} amostras · ${summary.events.toLocaleString('pt-BR')} eventos · ${Math.floor(summary.durationMs / 1000)} s`;
-    telemetryToggle.textContent = summary.recording ? 'PAUSAR' : 'RETOMAR';
-    telemetryCopy.textContent = summary.recording ? 'FINALIZAR E COPIAR' : 'COPIAR RELATÓRIO';
-    telemetryNew.hidden = summary.recording;
-  }
-
-  telemetryToggle.addEventListener('click', () => {
-    if (recorder.isRecording()) recorder.stop();
-    else recorder.resume();
-    refreshTelemetryPanel();
-  });
-  telemetryCopy.addEventListener('click', async () => {
-    recorder.stop();
-    refreshTelemetryPanel('Preparando relatório…');
-    const report = recorder.export();
+  telemetryControls.querySelector('[data-telemetry-copy]')!.addEventListener('click', async () => {
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
+    const report = recorder.export([
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas`,
+    ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
       await navigator.clipboard.writeText(report);
-      refreshTelemetryPanel('Relatório copiado! Agora é só colar aqui na conversa.');
+      telemetrySummary.textContent = 'Relatório copiado! Agora é só colar na conversa.';
     } catch {
-      refreshTelemetryPanel('Não foi possível copiar automaticamente. Tente novamente pelo Safari em uma conexão segura.');
+      telemetrySummary.textContent = 'Não foi possível copiar automaticamente. Tente novamente pelo Safari em uma conexão segura.';
     }
   });
-  telemetryNew.addEventListener('click', () => {
-    recorder.clearAndRestart();
-    refreshTelemetryPanel();
-  });
-  refreshTelemetryPanel();
-  window.setInterval(() => {
-    if (recorder.isRecording()) refreshTelemetryPanel();
-  }, 2000);
+
   // Menu da engrenagem. Enquanto ele está aberto, o carro e o cronômetro param.
   let paused = false;
   const menu = new SettingsMenu(sceneElement, (open) => {
     paused = open;
+    if (open) telemetrySummary.textContent = recorder.getSummary();
     controls.releaseAll();
     if (!open) refreshUpdateNotice();
   });
@@ -294,7 +265,6 @@ async function startGame() {
     state = state!;
     // Pausado: o motor fica em marcha lenta.
     engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);
-    if (running) recorder.sample(delta, state, input);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.position.copy(visualPosition);
@@ -331,7 +301,9 @@ async function startGame() {
     chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh);
 
     const now = performance.now();
-    frames++; total += now - lastFrame; lastFrame = now;
+    const frameMs = now - lastFrame;
+    frames++; total += frameMs; lastFrame = now;
+    if (running) recorder.frame({ frameMs, state, input, lap: lapState });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
       metric('fps')!.textContent = String(Math.round(frames * 1000 / duration));
@@ -348,7 +320,6 @@ async function startGame() {
 
   window.addEventListener('pagehide', () => {
     renderer.setAnimationLoop(null);
-    recorder.persist();
     controls.dispose();
     tiltSteering.dispose();
     engineAudio.dispose();
