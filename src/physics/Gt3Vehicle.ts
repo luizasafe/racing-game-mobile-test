@@ -144,6 +144,13 @@ export class Gt3Vehicle extends VehicleBody {
     return new Gt3Vehicle(await createSurroundings(track, FIXED_DT), track);
   }
 
+  /** Outro GT3 no mesmo mundo, com a mesma física. Ele avança no `update` deste. */
+  createCompanion(track: Track): Gt3Vehicle {
+    const other = new Gt3Vehicle(this.surroundings, track);
+    this.addCompanion(other);
+    return other;
+  }
+
   private constructor(surroundings: Awaited<ReturnType<typeof createSurroundings>>, track: Track) {
     const { mass, centreOfMass } = GT3;
     super(surroundings, track, FIXED_DT,
@@ -156,15 +163,19 @@ export class Gt3Vehicle extends VehicleBody {
     this.nodes = track.nodes;
   }
 
-  override update(frameDelta: number, input: DrivingInput): VehicleState {
-    const state = super.update(frameDelta, input);
+  /** O pedal do freio está pressionado. */
+  get braking() {
+    return this.brakePedal > 0.1;
+  }
+
+  override read(): VehicleState {
     return {
-      ...state, steering: this.steering, drivetrain: { ...this.drivetrain }, wheelTravel: this.wheelTravel, wheels: this.wheels,
+      ...super.read(), steering: this.steering, drivetrain: { ...this.drivetrain }, wheelTravel: this.wheelTravel, wheels: this.wheels,
     };
   }
 
-  override reset() {
-    super.reset();
+  override placeAt(place: Track['spawn'], speed: number) {
+    super.placeAt(place, speed);
     Object.assign(this.drivetrain, { rpm: GT3.engine.idle, gear: 1, throttle: 0, tyreSlip: 0 });
     this.brakePedal = 0;
     this.shiftTimer = 0;
@@ -307,7 +318,7 @@ export class Gt3Vehicle extends VehicleBody {
       const origin = { x: position.x + anchor.x, y: position.y + anchor.y, z: position.z + anchor.z };
       const ray = new RAPIER.Ray(origin, { x: 0, y: -1, z: 0 });
       const hit = this.world.castRayAndGetNormal(
-        ray, SUSPENSION_REST + suspension.travel + GT3.wheelRadius, true, undefined, undefined, undefined, chassis,
+        ray, SUSPENSION_REST + suspension.travel + GT3.wheelRadius, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, chassis,
       );
       const compression = hit
         ? clamp(SUSPENSION_REST - (hit.timeOfImpact - GT3.wheelRadius), -0.05, suspension.travel)

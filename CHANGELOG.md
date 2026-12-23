@@ -1,4 +1,4 @@
-## [0.20.0] — 2026-12-23
+## [0.21.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
 - Volume do som na engrenagem, a pedido do Asafe: botões − e +, de 0 a 100% em passos de 10. A escolha fica salva no aparelho.
@@ -10,6 +10,24 @@
 
 ### Validação
 - Build e navegador simulado, com toque e controle simulado: ok. Teste no iPhone: pendente.
+
+## [0.20.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Adversário na pista, a pedido do Asafe: um GT3 azul, número 72, com a mesma física do carro do jogador. Ele só mexe em volante, acelerador e freio.
+- O piloto tem três notas de 0 a 100: direção, frenagem e agressividade. Quanto menores, mais ele erra: freia tarde ou cedo demais, abre a curva e sai da pista. Erra mais nos trechos em que o jogador costuma sair.
+- Começa com o perfil medido nas três voltas que o Asafe mandou: direção 46, frenagem 56, agressividade 60 e volta de 1:50,9.
+- Cada volta completa do jogador refaz as notas e o ritmo dele, pela média das notas e o tempo do meio das últimas cinco voltas. Fica guardado só no aparelho.
+- Ele ultrapassa, dá espaço lado a lado e desvia do jogador parado. Preso em um muro, volta para a pista depois de alguns segundos.
+- O painel de tempos mostra a distância até o rival. Na engrenagem, "Adversário" liga e desliga (começa ligado) e mostra as notas. O relatório da volta diz se ele estava ligado.
+- Não aparece com ?carro=antigo.
+
+### Validação
+- Física do carro do jogador idêntica à da versão anterior em 6.000 quadros de comandos aleatórios, sozinho ou com o adversário longe (diferença 0).
+- Corridas simuladas: voltas do adversário entre 1:45 e 2:05, com mediana perto da volta do jogador, e notas e ritmo subindo quando o jogador simulado melhora.
+- Custo: cerca de 0,1 a 0,3 ms de processador por quadro no computador de teste, mais 10 chamadas e 15 mil triângulos com ele na tela. FPS real só no aparelho.
+- Limite conhecido: o ritmo dele para de subir perto de 1:44.
+- Teste no iPhone: pendente.
 
 ## [0.19.0] — 2026-12-23
 **Status: implementada e verificada com controle simulado — teste com controle de verdade pendente**

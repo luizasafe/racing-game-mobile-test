@@ -4,7 +4,7 @@ import {
   ARCH_RADIUS, AXLE, bodyStation, bodyStations, box, CABIN, cabinStations, GROUND, HUB_Y, merge, tint, TRACK, WHEEL_RADIUS, WHEEL_WIDTH,
 } from './carShape';
 import { Gt3Cockpit, type CockpitReadout } from './Gt3Cockpit';
-import { createLiveryTexture, liveryUv, TEAM } from './gt3Livery';
+import { createLiveryTexture, liveryUv, TEAM, type Team } from './gt3Livery';
 
 export interface CarVisualInput {
   speedKmh: number;
@@ -164,14 +164,14 @@ function rearPanel(rear: LoftStation) {
     .translate(0, 0, rear.z - 0.006);
 }
 
-function paintedParts(rear: LoftStation) {
+function paintedParts(rear: LoftStation, team: Team) {
   const parts: THREE.BufferGeometry[] = [
     box(0.05, 0.07, 0.02, 0.5, 0.3, -2.33), box(0.05, 0.07, 0.02, -0.5, 0.42, 2.2),
-  ].map((part) => tint(part, TEAM.accent));
-  const paint = (part: THREE.BufferGeometry) => parts.push(tint(part, TEAM.base));
+  ].map((part) => tint(part, team.accent));
+  const paint = (part: THREE.BufferGeometry) => parts.push(tint(part, team.base));
   paint(rearPanel(rear));
   for (const side of [1, -1]) {
-    parts.push(tint(box(0.016, 0.03, 0.4, side * 0.93, 1.385, 2.2, -0.05), TEAM.accent));
+    parts.push(tint(box(0.016, 0.03, 0.4, side * 0.93, 1.385, 2.2, -0.05), team.accent));
     paint(new THREE.SphereGeometry(0.1, 14, 10).scale(1, 0.62, 0.72).translate(side * 0.98, 0.98, -0.62));
     // Alargadores sobre as rodas.
     for (const axle of [-AXLE, AXLE]) {
@@ -182,7 +182,7 @@ function paintedParts(rear: LoftStation) {
   return merge(parts);
 }
 
-function wheelGeometries() {
+function wheelGeometries(team: Team) {
   const half = WHEEL_WIDTH / 2, r = WHEEL_RADIUS;
   const lathe = (points: Array<[number, number]>, segments: number) =>
     new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), segments).rotateZ(-Math.PI / 2);
@@ -204,7 +204,7 @@ function wheelGeometries() {
   const disc = new THREE.CylinderGeometry(0.19, 0.19, 0.03, 28).rotateZ(Math.PI / 2).translate(0.02, 0, 0);
   return {
     tyre,
-    metal: merge([...rim.map((part) => tint(part, 0x4a4e54)), tint(nut, TEAM.accent), tint(disc, 0x9a9fa4)]),
+    metal: merge([...rim.map((part) => tint(part, 0x4a4e54)), tint(nut, team.accent), tint(disc, 0x9a9fa4)]),
   };
 }
 
@@ -239,14 +239,15 @@ export class Gt3Car {
   private readonly wheel = new THREE.Object3D();
   private spin = 0;
   private readonly brakeLight: THREE.MeshStandardMaterial;
-  private readonly cockpit: Gt3Cockpit;
+  /** Só no carro do jogador; os outros são vistos sempre de fora. */
+  private readonly cockpit: Gt3Cockpit | null = null;
   private readonly contact = contactShadow();
   private steering = 0;
 
-  constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture) {
+  constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true } = {}) {
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const glossy = { envMap, metalness: 0.25, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.06 };
-    const paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: createLiveryTexture(anisotropy) });
+    const paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: createLiveryTexture(anisotropy, team, cockpit ? 1 : 0.5) });
     const plainPaint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, vertexColors: true });
     const glass = new THREE.MeshStandardMaterial({ envMap, color: 0x0b1016, metalness: 0.85, roughness: 0.07, envMapIntensity: 0.8 });
     const carbon = new THREE.MeshStandardMaterial({ envMap, color: 0x1b1d21, metalness: 0.2, roughness: 0.62, envMapIntensity: 0.9, side: THREE.DoubleSide });
@@ -278,7 +279,7 @@ export class Gt3Car {
     });
     add(carbonParts(), carbon, true);
     add(blackParts(stations[0], stations[stations.length - 1]), black, true);
-    add(paintedParts(stations[stations.length - 1]), plainPaint);
+    add(paintedParts(stations[stations.length - 1], team), plainPaint);
 
     const lamps: THREE.BufferGeometry[] = [], lenses: THREE.BufferGeometry[] = [], tails: THREE.BufferGeometry[] = [];
     for (const side of [1, -1]) {
@@ -295,14 +296,16 @@ export class Gt3Car {
     const shell = merge([openCabinFloor(body), extractGroup(cabin, 0)]);
     add(shell, paint, true);
     // De dentro, os vidros não aparecem (só têm face externa) e a chapa ganha forro escuro.
-    this.cockpit = new Gt3Cockpit(shell, envMap);
-    this.object.add(this.cockpit.object);
+    if (cockpit) {
+      this.cockpit = new Gt3Cockpit(shell, envMap);
+      this.object.add(this.cockpit.object);
+    }
     add(merge([extractGroup(cabin, 1), ...lenses]), glass, true);
     add(merge(lamps), lamp);
     add(merge(tails), this.brakeLight);
 
     // As quatro rodas saem em uma chamada por material.
-    const { tyre, metal } = wheelGeometries();
+    const { tyre, metal } = wheelGeometries(team);
     this.wheelMeshes = [new THREE.InstancedMesh(tyre, rubber, 4), new THREE.InstancedMesh(metal, alloy, 4)];
     this.wheelMeshes[0].castShadow = true;
     for (const mesh of this.wheelMeshes) {
@@ -318,8 +321,8 @@ export class Gt3Car {
     this.steering += (input.steering * MAX_STEER - this.steering) * (1 - Math.exp(-9 * deltaSeconds));
     this.spin = (this.spin + (input.speedKmh / 3.6 / WHEEL_RADIUS) * deltaSeconds) % (Math.PI * 2);
     this.placeWheels(input.wheelTravel);
-    this.cockpit.object.visible = input.cockpit !== undefined;
-    if (input.cockpit) this.cockpit.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
+    if (this.cockpit) this.cockpit.object.visible = input.cockpit !== undefined;
+    if (input.cockpit) this.cockpit?.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : 0.55;
   }
 
@@ -350,6 +353,6 @@ export class Gt3Car {
   }
 
   dispose() {
-    this.cockpit.dispose();
+    this.cockpit?.dispose();
   }
 }

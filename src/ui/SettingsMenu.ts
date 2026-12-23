@@ -67,14 +67,16 @@ export function settingsRow(label: string, control: HTMLElement) {
   return row;
 }
 
-/** Chave liga/desliga que começa desligada e guarda a escolha no aparelho. */
-export function savedSwitch(storageKey: string, onChange: (on: boolean) => void) {
+/** Chave liga/desliga que guarda a escolha no aparelho. */
+export function savedSwitch(
+  storageKey: string, onChange: (on: boolean) => void, { initial = false, labels = ['LIGADA', 'DESLIGADA'] } = {},
+) {
   const button = document.createElement('button');
   button.type = 'button';
-  let on = false;
-  try { on = localStorage.getItem(storageKey) === 'on'; } catch { /* armazenamento bloqueado */ }
+  let on = initial;
+  try { on = (localStorage.getItem(storageKey) ?? (initial ? 'on' : 'off')) === 'on'; } catch { /* armazenamento bloqueado */ }
   const apply = () => {
-    button.textContent = on ? 'LIGADA' : 'DESLIGADA';
+    button.textContent = on ? labels[0] : labels[1];
     button.setAttribute('aria-pressed', String(on));
     onChange(on);
   };
