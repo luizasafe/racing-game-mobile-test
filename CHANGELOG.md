@@ -1,3 +1,15 @@
+## [0.4.1] — 2026-12-23
+**Status: correção implementada — build, deploy e validação no iPhone pendentes**
+
+- Corrigida a versão fixa 0.3.4 exibida na tela de orientação: agora o número mostrado é injetado a partir da versão do build (`package.json`).
+- Removidas as notas de versão antigas embutidas no HTML; a tela agora direciona para o CHANGELOG oficial, evitando apresentar novidades desatualizadas em futuras versões.
+- Nenhuma alteração na física, nos controles ou na telemetria.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste no iPhone: confirmar que a tela de orientação mostra VERSÃO 0.4.1 e que o link de novidades abre o CHANGELOG.
+
 ## [0.4.0] — 2026-12-23
 **Status: implementação commitada — build, deploy e validação no iPhone pendentes**
 
