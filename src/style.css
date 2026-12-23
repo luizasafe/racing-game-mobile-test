@@ -740,6 +740,10 @@ html, body, body *, body *::before, body *::after {
 .corner-pedals button { pointer-events: auto; }
 .corner-pedals .drive-reverse { margin-bottom: 14px; }
 
+/* Controle de videogame no comando: os botões de pilotagem somem. */
+.is-gamepad .touch-controls { display: none; }
+.gamepad-settings p { margin: 6px 0 0; color: #aab7c7; font-size: 9px; line-height: 1.4; }
+
 /* Volante na tela, no canto de baixo à esquerda. */
 .steering-wheel { display: none; }
 .is-wheel:not(.is-tilt) .steering-wheel {

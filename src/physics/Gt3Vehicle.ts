@@ -189,7 +189,7 @@ export class Gt3Vehicle extends VehicleBody {
   private updateDrivetrain(input: DrivingInput, forwardSpeed: number) {
     const { engine, shiftSeconds } = GT3, state = this.drivetrain;
     const wantsThrottle = input.accelerate && !input.brake && !input.reverse;
-    state.throttle = approach(state.throttle, wantsThrottle ? input.assist?.throttle ?? 1 : 0, FIXED_DT / (wantsThrottle ? 0.22 : 0.1));
+    state.throttle = approach(state.throttle, wantsThrottle ? Math.min(input.throttle ?? 1, input.assist?.throttle ?? 1) : 0, FIXED_DT / (wantsThrottle ? 0.22 : 0.1));
     if (input.reverse && forwardSpeed <= 1.2) {
       state.gear = -1;
       state.rpm += (2500 + Math.abs(forwardSpeed) * 350 - state.rpm) * FIXED_DT * 8;
@@ -257,7 +257,9 @@ export class Gt3Vehicle extends VehicleBody {
     // Parado e sem pedal, o freio segura o carro na rampa.
     const holding = !input.accelerate && !input.reverse && Math.abs(forwardSpeed) < 0.6;
     const braking = input.brake || opposing || holding;
-    this.brakePedal = approach(this.brakePedal, braking ? 1 : input.assist?.brake ?? 0, FIXED_DT / 0.12);
+    // O gatilho dosa o freio; parar o carro e trocar de sentido usam o freio todo.
+    const pedal = !braking ? 0 : opposing || holding ? 1 : input.brakeAmount ?? 1;
+    this.brakePedal = approach(this.brakePedal, Math.max(pedal, input.assist?.brake ?? 0), FIXED_DT / 0.12);
     const flatOut = this.brakePedal > 0.98 && !holding;
     this.brakedFrom = flatOut ? Math.max(this.brakedFrom, speed) : 0;
     const { stop } = SLIDING;

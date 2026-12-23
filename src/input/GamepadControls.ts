@@ -1,0 +1,138 @@
+import type { DrivingInput } from '../physics/VehicleBody';
+
+const STORAGE_KEY = 'racing-lab-gamepad';
+/** Folga do analógico, que raramente volta exatamente ao centro. */
+const STICK_DEAD_ZONE = 0.08;
+/** Maior que 1: mais fino perto do centro, sem perder o fim do curso. */
+const STICK_CURVE = 1.6;
+const TRIGGER_DEAD_ZONE = 0.04;
+/** Numeração do mapeamento "standard" (Xbox, PlayStation e MFi). */
+const BUTTON = { reverse: 1, camera: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15 };
+
+export interface GamepadActions {
+  camera(): void;
+  reset(): void;
+  menu(): void;
+  /** O controle passou a comandar, ou deixou de comandar. */
+  activeChanged(active: boolean): void;
+}
+
+/**
+ * Controle de videogame (Bluetooth ou cabo). Os navegadores só mostram o
+ * controle depois do primeiro botão apertado.
+ */
+export class GamepadControls {
+  readonly element = document.createElement('div');
+  private readonly toggleButton: HTMLButtonElement;
+  private readonly status: HTMLElement;
+  private enabled = true;
+  private isActive = false;
+  private pressed: boolean[] = [];
+  private wakeLock: WakeLockSentinel | null = null;
+  private readonly onVisibility = () => {
+    // O sistema solta o bloqueio de tela quando o jogo sai da frente.
+    if (document.visibilityState === 'visible' && this.isActive) void this.keepScreenOn();
+  };
+
+  constructor(private readonly actions: GamepadActions) {
+    this.element.className = 'gamepad-settings';
+    this.element.innerHTML = `
+      <div class="settings-row"><span>Controle de videogame</span><button type="button"></button></div>
+      <p></p>`;
+    this.toggleButton = this.element.querySelector('button')!;
+    this.status = this.element.querySelector('p')!;
+    try {
+      this.enabled = localStorage.getItem(STORAGE_KEY) !== 'off';
+    } catch {
+      // Armazenamento indisponível: fica ligado.
+    }
+    this.toggleButton.addEventListener('click', () => {
+      this.enabled = !this.enabled;
+      try {
+        localStorage.setItem(STORAGE_KEY, this.enabled ? 'on' : 'off');
+      } catch {
+        // Sem armazenamento, a escolha vale só nesta visita.
+      }
+      this.poll();
+    });
+    document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  get active() {
+    return this.isActive;
+  }
+
+  /** Chamado a cada quadro; sem controle no comando, devolve `undefined`. */
+  poll(): DrivingInput | undefined {
+    const pad = navigator.getGamepads?.().find((item) => item?.connected) ?? null;
+    this.setActive(this.enabled && pad !== null);
+    this.describe(pad);
+    if (!pad || !this.enabled) {
+      this.pressed = [];
+      return undefined;
+    }
+
+    const down = pad.buttons.map((button) => button.pressed);
+    const tapped = (index: number) => down[index] && this.pressed[index] === false;
+    const camera = tapped(BUTTON.camera), reset = tapped(BUTTON.reset), menu = tapped(BUTTON.menu);
+    this.pressed = down;
+    if (camera) this.actions.camera();
+    if (reset) this.actions.reset();
+    if (menu) this.actions.menu();
+
+    const trigger = (index: number) => {
+      const value = pad.buttons[index]?.value ?? 0;
+      return value > TRIGGER_DEAD_ZONE ? value : 0;
+    };
+    const throttle = trigger(BUTTON.accelerate), brakeAmount = trigger(BUTTON.brake);
+    const x = pad.axes[0] ?? 0;
+    const tilt = Math.max(0, Math.abs(x) - STICK_DEAD_ZONE) / (1 - STICK_DEAD_ZONE);
+    return {
+      left: down[BUTTON.left] ?? false,
+      right: down[BUTTON.right] ?? false,
+      accelerate: throttle > 0,
+      brake: brakeAmount > 0,
+      reverse: down[BUTTON.reverse] ?? false,
+      // Analógico parado: valem as setas do direcional, com a entrada progressiva.
+      steering: tilt > 0 ? Math.sign(x) * Math.min(1, tilt) ** STICK_CURVE : undefined,
+      throttle,
+      brakeAmount,
+    };
+  }
+
+  private describe(pad: Gamepad | null) {
+    const button = this.enabled ? 'LIGADO' : 'DESLIGADO';
+    const status = !this.enabled
+      ? 'Os botões da tela continuam valendo.'
+      : pad
+        ? 'Conectado. Analógico vira, gatilhos aceleram e freiam, Y/△ troca a câmera, B/○ é ré, Select reinicia, Start abre este menu.'
+        : 'Pareie o controle por Bluetooth e aperte um botão dele.';
+    if (this.toggleButton.textContent !== button) this.toggleButton.textContent = button;
+    if (this.status.textContent !== status) this.status.textContent = status;
+  }
+
+  private setActive(active: boolean) {
+    if (active === this.isActive) return;
+    this.isActive = active;
+    if (active) void this.keepScreenOn();
+    else {
+      void this.wakeLock?.release().catch(() => {});
+      this.wakeLock = null;
+    }
+    this.actions.activeChanged(active);
+  }
+
+  /** Sem toques na tela o iPhone a apagaria no meio da volta. */
+  private async keepScreenOn() {
+    try {
+      this.wakeLock = (await navigator.wakeLock?.request('screen')) ?? null;
+    } catch {
+      // Não suportado ou recusado: vale o tempo de tela do aparelho.
+    }
+  }
+
+  dispose() {
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    void this.wakeLock?.release().catch(() => {});
+  }
+}
