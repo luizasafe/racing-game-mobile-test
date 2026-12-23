@@ -42,11 +42,26 @@ function rotateVector(
   };
 }
 
+/** Rumo e inclinação da rampa no ponto de largada. */
+function spawnRotation({ yaw, pitch }: Track['spawn']) {
+  const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2);
+  return { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp };
+}
+
+/** Projeta uma direção no plano do chão e devolve o vetor unitário. */
+function alongGround(v: { x: number; y: number; z: number }, n: { x: number; y: number; z: number }) {
+  const d = v.x * n.x + v.y * n.y + v.z * n.z;
+  const x = v.x - n.x * d, y = v.y - n.y * d, z = v.z - n.z * d;
+  const length = Math.hypot(x, y, z) || 1;
+  return { x: x / length, y: y / length, z: z / length };
+}
+
 export class VehiclePhysics {
   private readonly world: RAPIER.World;
   private readonly chassis: RAPIER.RigidBody;
   private readonly roadColliderHandle: number;
   private readonly spawn: Track['spawn'];
+  private readonly floor: number;
   private accumulator = 0;
   private previousPosition = { x: 0, y: 0.72, z: 0 };
   private previousRotation = { x: 0, y: 0, z: 0, w: 1 };
@@ -60,11 +75,13 @@ export class VehiclePhysics {
     chassis: RAPIER.RigidBody,
     roadColliderHandle: number,
     spawn: Track['spawn'],
+    floor: number,
   ) {
     this.world = world;
     this.chassis = chassis;
     this.roadColliderHandle = roadColliderHandle;
     this.spawn = spawn;
+    this.floor = floor;
     this.captureCurrent();
     this.previousPosition = { ...this.currentPosition };
     this.previousRotation = { ...this.currentRotation };
@@ -76,11 +93,10 @@ export class VehiclePhysics {
     world.timestep = FIXED_DT;
     world.numSolverIterations = 8;
 
-    const groundBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    const vergeBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     world.createCollider(
-      RAPIER.ColliderDesc.cuboid(track.bounds.halfX, 0.15, track.bounds.halfZ)
-        .setTranslation(track.bounds.centerX, -0.15, track.bounds.centerZ),
-      groundBody,
+      RAPIER.ColliderDesc.trimesh(new Float32Array(track.vergeVertices), new Uint32Array(track.vergeIndices)),
+      vergeBody,
     );
 
     const roadBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
@@ -94,20 +110,18 @@ export class VehiclePhysics {
     const barrierBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     for (const wall of track.walls) {
       world.createCollider(
-        RAPIER.ColliderDesc.cuboid(wall.halfLength, 0.6, WALL_THICKNESS / 2)
-          .setTranslation(wall.x, 0.6, wall.z)
+        RAPIER.ColliderDesc.cuboid(wall.halfLength, 1.3, WALL_THICKNESS / 2)
+          .setTranslation(wall.x, wall.y + 0.1, wall.z)
           .setRotation({ x: 0, y: Math.sin(wall.angleY / 2), z: 0, w: Math.cos(wall.angleY / 2) })
           .setFriction(0.9),
         barrierBody,
       );
     }
 
-    const { x: startX, z: startZ, yaw } = track.spawn;
-    const heading = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
     const chassis = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(startX, 0.78, startZ)
-        .setRotation(heading)
+        .setTranslation(track.spawn.x, track.spawn.y + 0.78, track.spawn.z)
+        .setRotation(spawnRotation(track.spawn))
         .setLinearDamping(0.08)
         .setAngularDamping(1.4)
         .setCanSleep(false),
@@ -120,7 +134,7 @@ export class VehiclePhysics {
       chassis,
     );
 
-    return new VehiclePhysics(world, chassis, roadCollider.handle, track.spawn);
+    return new VehiclePhysics(world, chassis, roadCollider.handle, track.spawn, track.floor);
   }
 
   private captureCurrent() {
@@ -130,7 +144,7 @@ export class VehiclePhysics {
     this.currentRotation = { x: q.x, y: q.y, z: q.z, w: q.w };
     const v = this.chassis.linvel();
     const forward = rotateVector(q, { x: 0, y: 0, z: -1 });
-    this.speed = (v.x * forward.x + v.z * forward.z) * 3.6;
+    this.speed = (v.x * forward.x + v.y * forward.y + v.z * forward.z) * 3.6;
   }
 
   private simulateStep(input: DrivingInput) {
@@ -148,8 +162,8 @@ export class VehiclePhysics {
 
     const steerTarget = (input.steering ?? (Number(input.right) - Number(input.left))) * 0.48;
     this.steering += (steerTarget - this.steering) * Math.min(1, FIXED_DT * 5.5);
-    const speedMs = Math.hypot(linearVelocity.x, linearVelocity.z);
-    const forwardSpeed = linearVelocity.x * forward.x + linearVelocity.z * forward.z;
+    const speedMs = Math.hypot(linearVelocity.x, linearVelocity.y, linearVelocity.z);
+    const forwardSpeed = linearVelocity.x * forward.x + linearVelocity.y * forward.y + linearVelocity.z * forward.z;
     const steerAngle = this.steering * Math.max(0.28, 1 - speedMs / 48);
 
     let groundedWheels = 0;
@@ -185,8 +199,15 @@ export class VehiclePhysics {
         y: linearVelocity.y + angularVelocity.z * rx - angularVelocity.x * rz,
         z: linearVelocity.z + angularVelocity.x * ry - angularVelocity.y * rx,
       };
-      const springForce = Math.max(0, compression * 24000 - pointVelocity.y * 3000);
-      this.chassis.addForceAtPoint({ x: 0, y: springForce, z: 0 }, contact, true);
+      // O apoio age na perpendicular do chão: em rampa, a gravidade puxa o carro morro abaixo.
+      const normal = hit.normal.y < 0
+        ? { x: -hit.normal.x, y: -hit.normal.y, z: -hit.normal.z }
+        : hit.normal;
+      const closingSpeed = pointVelocity.x * normal.x + pointVelocity.y * normal.y + pointVelocity.z * normal.z;
+      const springForce = Math.max(0, compression * 24000 - closingSpeed * 3000);
+      this.chassis.addForceAtPoint(
+        { x: normal.x * springForce, y: normal.y * springForce, z: normal.z * springForce }, contact, true,
+      );
 
       let wheelForward = forward;
       let wheelRight = right;
@@ -194,19 +215,21 @@ export class VehiclePhysics {
         const c = Math.cos(steerAngle), s = Math.sin(steerAngle);
         wheelForward = {
           x: forward.x * c + right.x * s,
-          y: 0,
+          y: forward.y * c + right.y * s,
           z: forward.z * c + right.z * s,
         };
         wheelRight = {
           x: right.x * c - forward.x * s,
-          y: 0,
+          y: right.y * c - forward.y * s,
           z: right.z * c - forward.z * s,
         };
       }
+      wheelForward = alongGround(wheelForward, normal);
+      wheelRight = alongGround(wheelRight, normal);
 
       const longitudinalSpeed =
-        pointVelocity.x * wheelForward.x + pointVelocity.z * wheelForward.z;
-      const lateralSpeed = pointVelocity.x * wheelRight.x + pointVelocity.z * wheelRight.z;
+        pointVelocity.x * wheelForward.x + pointVelocity.y * wheelForward.y + pointVelocity.z * wheelForward.z;
+      const lateralSpeed = pointVelocity.x * wheelRight.x + pointVelocity.y * wheelRight.y + pointVelocity.z * wheelRight.z;
       const normalLoad = springForce;
       const onRoad = hit.collider.handle === this.roadColliderHandle;
       const surfaceGrip = onRoad ? 1 : 0.38;
@@ -219,7 +242,9 @@ export class VehiclePhysics {
       const driveForce = input.brake ? 0 : wantsReverse
         ? (canDriveReverse && forwardSpeed <= 1.2 ? -1250 : 0)
         : (input.accelerate && canDriveForward ? 2100 : 0);
-      const brakeForce = input.brake || (wantsReverse && forwardSpeed > 1.2) || (!wantsReverse && input.accelerate && forwardSpeed < -1.2)
+      // Parado e sem pedal, o freio segura o carro na rampa.
+      const holding = !input.accelerate && !input.reverse && Math.abs(forwardSpeed) < 0.6;
+      const brakeForce = holding || input.brake || (wantsReverse && forwardSpeed > 1.2) || (!wantsReverse && input.accelerate && forwardSpeed < -1.2)
         ? -Math.sign(longitudinalSpeed || 1) * Math.min(6200, Math.abs(longitudinalSpeed) * 3200)
         : 0;
       const longitudinalForce = Math.max(
@@ -229,7 +254,7 @@ export class VehiclePhysics {
       this.chassis.addForceAtPoint(
         {
           x: wheelForward.x * longitudinalForce + wheelRight.x * lateralForce,
-          y: 0,
+          y: wheelForward.y * longitudinalForce + wheelRight.y * lateralForce,
           z: wheelForward.z * longitudinalForce + wheelRight.z * lateralForce,
         },
         contact,
@@ -242,6 +267,7 @@ export class VehiclePhysics {
     }
 
     this.world.step();
+    if (this.chassis.translation().y < this.floor) this.reset();
   }
 
   update(frameDelta: number, input: DrivingInput): VehicleState {
@@ -275,9 +301,9 @@ export class VehiclePhysics {
   }
 
   reset() {
-    const { x, z, yaw } = this.spawn;
-    this.chassis.setTranslation({ x, y: 0.78, z }, true);
-    this.chassis.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true);
+    const { x, y, z } = this.spawn;
+    this.chassis.setTranslation({ x, y: y + 0.78, z }, true);
+    this.chassis.setRotation(spawnRotation(this.spawn), true);
     this.chassis.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.chassis.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steering = 0;
