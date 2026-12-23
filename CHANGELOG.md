@@ -1,4 +1,4 @@
-## [0.8.2] — 2026-12-23
+## [0.8.3] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
 - Novo ícone para a tela inicial: imagem realista do GT3 do jogo em uma pista ao entardecer, renderizada a partir do modelo 3D dele. Sem marca real.
@@ -6,6 +6,16 @@
 - O manifesto do aplicativo também passa a ser publicado; antes o endereço dele não existia no site.
 - Nome sob o ícone: Racing Lab.
 - Jogo, física e pista inalterados.
+
+### Validação
+- Teste no iPhone: pendente.
+
+## [0.8.2] — 2026-12-23
+**Status: correção implementada e verificada em simulação — teste no iPhone pendente**
+
+- Corrigido: o primeiro toque no botão SOM desligava o som logo depois de ligar. Agora ele liga.
+- O áudio pede ao Safari a sessão de reprodução, para tocar mesmo com a chave de silêncio ligada.
+- Depois de uma interrupção (ligação, troca de app), o som retoma sozinho.
 
 ### Validação
 - Teste no iPhone: pendente.
