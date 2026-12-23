@@ -619,7 +619,6 @@ html, body, body *, body *::before, body *::after {
   color: #e5b45a;
   white-space: nowrap;
 }
-.telemetry-heading span.is-recording { color: #55d69e; }
 .telemetry-controls p {
   margin: 7px 0 9px;
   color: #aab7c7;
@@ -628,10 +627,10 @@ html, body, body *, body *::before, body *::after {
 }
 .telemetry-actions {
   display: grid;
-  grid-template-columns: 1fr 1.45fr;
+  grid-template-columns: 1fr;
   gap: 7px;
 }
-.telemetry-actions button, .telemetry-new {
+.telemetry-actions button {
   min-height: 34px;
   padding: 7px 8px;
   border: 1px solid #52647a;
@@ -648,12 +647,6 @@ html, body, body *, body *::before, body *::after {
   background: #c99b45;
   color: #111722;
 }
-.telemetry-new {
-  width: 100%;
-  margin-top: 7px;
-}
-.telemetry-new[hidden] { display: none; }
-
 /* Cronometragem de voltas */
 .lap-display {
   position: absolute;
