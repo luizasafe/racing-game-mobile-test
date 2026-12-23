@@ -103,8 +103,78 @@ try {
 
   statusElement.textContent = 'Motor 3D funcionando';
 
+  // Diagnóstico leve: atualização em intervalos para não pesar no loop de renderização.
+  const diagnosticsButton = document.createElement('button');
+  diagnosticsButton.className = 'diagnostics-toggle';
+  diagnosticsButton.type = 'button';
+  diagnosticsButton.textContent = 'FPS';
+  diagnosticsButton.setAttribute('aria-expanded', 'false');
+
+  const diagnosticsPanel = document.createElement('section');
+  diagnosticsPanel.className = 'diagnostics-panel';
+  diagnosticsPanel.hidden = true;
+  diagnosticsPanel.setAttribute('aria-live', 'polite');
+  diagnosticsPanel.innerHTML = `
+    <div class="diagnostics-heading">
+      <strong>DIAGNÓSTICO</strong>
+      <span class="diagnostics-live">AO VIVO</span>
+    </div>
+    <div class="diagnostics-grid">
+      <div><span>FPS</span><strong data-metric="fps">—</strong></div>
+      <div><span>QUADRO MÉDIO</span><strong data-metric="frame">—</strong></div>
+      <div><span>RESOLUÇÃO</span><strong data-metric="resolution">—</strong></div>
+      <div><span>PIXEL RATIO</span><strong data-metric="pixelRatio">—</strong></div>
+      <div><span>CHAMADAS</span><strong data-metric="calls">—</strong></div>
+      <div><span>TRIÂNGULOS</span><strong data-metric="triangles">—</strong></div>
+    </div>
+    <p class="diagnostics-note" data-metric="device"></p>
+  `;
+
+  sceneElement.append(diagnosticsButton, diagnosticsPanel);
+  diagnosticsButton.addEventListener('click', () => {
+    const isOpening = diagnosticsPanel.hidden;
+    diagnosticsPanel.hidden = !isOpening;
+    diagnosticsButton.setAttribute('aria-expanded', String(isOpening));
+    diagnosticsButton.textContent = isOpening ? 'Fechar diagnóstico' : 'FPS';
+  });
+
+  const metric = (name: string) =>
+    diagnosticsPanel.querySelector<HTMLElement>(`[data-metric="${name}"]`);
+
+  let frameCount = 0;
+  let lastSample = performance.now();
+  let frameTimeTotal = 0;
+  let lastFrame = lastSample;
+
+  const updateDiagnostics = (now: number) => {
+    frameCount += 1;
+    frameTimeTotal += now - lastFrame;
+    lastFrame = now;
+
+    const sampleDuration = now - lastSample;
+    if (sampleDuration < 500) return;
+
+    const fps = Math.round((frameCount * 1000) / sampleDuration);
+    const averageFrame = frameTimeTotal / Math.max(frameCount, 1);
+    const pixelRatio = renderer.getPixelRatio();
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+
+    metric('fps')!.textContent = String(fps);
+    metric('frame')!.textContent = `${averageFrame.toFixed(1)} ms`;
+    metric('resolution')!.textContent = `${Math.round(size.x)} × ${Math.round(size.y)}`;
+    metric('pixelRatio')!.textContent = pixelRatio.toFixed(2);
+    metric('calls')!.textContent = String(renderer.info.render.calls);
+    metric('triangles')!.textContent = renderer.info.render.triangles.toLocaleString('pt-BR');
+    metric('device')!.textContent = `Tela: ${window.innerWidth} × ${window.innerHeight} · WebGL ${renderer.capabilities.isWebGL2 ? '2' : '1'}`;
+
+    frameCount = 0;
+    frameTimeTotal = 0;
+    lastSample = now;
+  };
+
   renderer.setAnimationLoop(() => {
     const elapsed = clock.getElapsedTime();
+    updateDiagnostics(performance.now());
     carBody.rotation.y = Math.sin(elapsed * 0.55) * 0.16;
     cabin.rotation.y = carBody.rotation.y;
     wheels.forEach((wheel) => {
