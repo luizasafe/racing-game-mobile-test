@@ -5,6 +5,7 @@ export interface DrivingInput {
   right: boolean;
   accelerate: boolean;
   brake: boolean;
+  reverse: boolean;
 }
 
 export interface VehicleState {
@@ -42,6 +43,7 @@ function rotateVector(
 export class VehiclePhysics {
   private readonly world: RAPIER.World;
   private readonly chassis: RAPIER.RigidBody;
+  private readonly roadColliderHandle: number;
   private accumulator = 0;
   private previousPosition = { x: 0, y: 0.72, z: 0 };
   private previousRotation = { x: 0, y: 0, z: 0, w: 1 };
@@ -53,9 +55,11 @@ export class VehiclePhysics {
   private constructor(
     world: RAPIER.World,
     chassis: RAPIER.RigidBody,
+    roadColliderHandle: number,
   ) {
     this.world = world;
     this.chassis = chassis;
+    this.roadColliderHandle = roadColliderHandle;
     this.captureCurrent();
     this.previousPosition = { ...this.currentPosition };
     this.previousRotation = { ...this.currentRotation };
@@ -80,7 +84,7 @@ export class VehiclePhysics {
     );
 
     const roadBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    world.createCollider(
+    const roadCollider = world.createCollider(
       RAPIER.ColliderDesc.trimesh(new Float32Array(roadVertices), new Uint32Array(roadIndices))
         .setFriction(1.15),
       roadBody,
@@ -133,7 +137,7 @@ export class VehiclePhysics {
       chassis,
     );
 
-    return new VehiclePhysics(world, chassis);
+    return new VehiclePhysics(world, chassis, roadCollider.handle);
   }
 
   private captureCurrent() {
@@ -142,7 +146,8 @@ export class VehiclePhysics {
     this.currentPosition = { x: p.x, y: p.y, z: p.z };
     this.currentRotation = { x: q.x, y: q.y, z: q.z, w: q.w };
     const v = this.chassis.linvel();
-    this.speed = Math.hypot(v.x, v.z) * 3.6;
+    const forward = rotateVector(q, { x: 0, y: 0, z: -1 });
+    this.speed = (v.x * forward.x + v.z * forward.z) * 3.6;
   }
 
   private simulateStep(input: DrivingInput) {
@@ -161,6 +166,7 @@ export class VehiclePhysics {
     const steerTarget = (Number(input.right) - Number(input.left)) * 0.48;
     this.steering += (steerTarget - this.steering) * Math.min(1, FIXED_DT * 5.5);
     const speedMs = Math.hypot(linearVelocity.x, linearVelocity.z);
+    const forwardSpeed = linearVelocity.x * forward.x + linearVelocity.z * forward.z;
     const steerAngle = this.steering * Math.max(0.28, 1 - speedMs / 48);
 
     let groundedWheels = 0;
@@ -219,10 +225,18 @@ export class VehiclePhysics {
         pointVelocity.x * wheelForward.x + pointVelocity.z * wheelForward.z;
       const lateralSpeed = pointVelocity.x * wheelRight.x + pointVelocity.z * wheelRight.z;
       const normalLoad = springForce;
-      const frictionLimit = normalLoad * 1.05;
-      const lateralForce = Math.max(-frictionLimit, Math.min(frictionLimit, -lateralSpeed * 5200));
-      const driveForce = input.accelerate && !input.brake ? 2100 : 0;
-      const brakeForce = input.brake
+      const onRoad = hit.collider.handle === this.roadColliderHandle;
+      const surfaceGrip = onRoad ? 1 : 0.38;
+      const frictionLimit = normalLoad * 1.05 * surfaceGrip;
+      const lateralForce = Math.max(-frictionLimit, Math.min(frictionLimit, -lateralSpeed * 5200 * surfaceGrip));
+      const MAX_SPEED_MS = 160 / 3.6;
+      const wantsReverse = input.reverse;
+      const canDriveForward = forwardSpeed < MAX_SPEED_MS;
+      const canDriveReverse = forwardSpeed > -7.5;
+      const driveForce = input.brake ? 0 : wantsReverse
+        ? (canDriveReverse && forwardSpeed <= 1.2 ? -1250 : 0)
+        : (input.accelerate && canDriveForward ? 2100 : 0);
+      const brakeForce = input.brake || (wantsReverse && forwardSpeed > 1.2) || (!wantsReverse && input.accelerate && forwardSpeed < -1.2)
         ? -Math.sign(longitudinalSpeed || 1) * Math.min(6200, Math.abs(longitudinalSpeed) * 3200)
         : 0;
       const longitudinalForce = Math.max(
