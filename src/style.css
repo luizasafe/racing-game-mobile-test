@@ -99,22 +99,6 @@ h1 {
 
 
 /* Painel opcional de diagnóstico de desempenho */
-.diagnostics-toggle {
-  position: absolute;
-  z-index: 5;
-  right: 12px;
-  bottom: 12px;
-  padding: 9px 13px;
-  border: 1px solid #52647a;
-  border-radius: 999px;
-  background: rgba(8, 13, 22, .92);
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  -webkit-tap-highlight-color: transparent;
-}
-
 .diagnostics-panel {
   position: absolute;
   z-index: 4;
@@ -185,11 +169,6 @@ h1 {
   position: relative;
   min-width: 0;
   min-height: 0;
-}
-
-.diagnostics-toggle {
-  right: 10px;
-  bottom: 10px;
 }
 
 .diagnostics-panel {
@@ -498,8 +477,8 @@ body, #app, #scene, #scene canvas {
 .reset-button {
   position: absolute;
   z-index: 7;
-  top: 10px;
-  right: 10px;
+  top: 12px;
+  right: 62px;
   padding: 9px 12px;
   border: 1px solid #52647a;
   border-radius: 999px;
@@ -540,16 +519,9 @@ body, #app, #scene, #scene canvas {
 }
 
 
-/* Diagnóstico no topo, centralizado entre velocímetro e reinício. */
-.diagnostics-toggle {
-  top: 10px;
-  right: 50%;
-  bottom: auto;
-  transform: translateX(50%);
-}
-
+/* Diagnóstico no topo, centralizado. */
 .diagnostics-panel {
-  top: 54px;
+  top: 10px;
   right: 50%;
   bottom: auto;
   transform: translateX(50%);
@@ -698,40 +670,9 @@ html, body, body *, body *::before, body *::after {
   .lap-display { display: none; }
 }
 
-/* Seletor de direção por toque ou inclinação do iPhone. */
-.tilt-controls {
-  position: absolute;
-  z-index: 8;
-  left: 50%;
-  top: 58px;
-  width: min(270px, calc(100% - 150px));
-  padding: 9px 11px;
-  border: 1px solid rgba(82, 100, 122, .8);
-  border-radius: 12px;
-  background: rgba(8, 13, 22, .88);
-  color: #f4f6fa;
-  font-size: 9px;
-  transform: translateX(-50%);
-  backdrop-filter: blur(8px);
-}
-.tilt-controls[hidden], .control-cluster[hidden] { display: none; }
+/* Direção por toque ou inclinação do iPhone, dentro do menu de opções. */
+.control-cluster[hidden] { display: none; }
 .pedal-cluster { margin-left: auto; }
-.tilt-toggle {
-  position: absolute;
-  z-index: 7;
-  top: 10px;
-  right: 112px;
-  padding: 9px 12px;
-  border: 1px solid #52647a;
-  border-radius: 999px;
-  background: rgba(8, 13, 22, .88);
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  touch-action: manipulation;
-}
 .tilt-heading { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #e4bd70; letter-spacing: .08em; }
 .tilt-heading span { color: #55d69e; text-align: right; }
 .tilt-actions { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -752,13 +693,6 @@ html, body, body *, body *::before, body *::after {
 .tilt-sensitivity { display: flex; align-items: center; gap: 8px; margin-top: 7px; color: #aab7c7; }
 .tilt-sensitivity output { color: #e4bd70; }
 .tilt-sensitivity input { flex: 1; min-width: 50px; accent-color: #c99b45; }
-@media (orientation: landscape) and (max-height: 600px) {
-  .tilt-controls { top: 54px; width: min(270px, calc(100% - 150px)); }
-}
-@media (orientation: portrait) and (max-width: 900px) {
-  .tilt-controls, .tilt-toggle { display: none; }
-}
-
 /* Com o jogo pronto, a pista ocupa a tela inteira na horizontal. */
 @media (orientation: landscape) and (max-height: 600px) {
   #app.is-ready {
