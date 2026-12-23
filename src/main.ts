@@ -21,6 +21,7 @@ const updateButton = document.querySelector<HTMLButtonElement>('#update-now');
 if (buildInfo) buildInfo.textContent = `v${loadedVersion} · commit ${loadedCommitId}`;
 const releaseVersion = document.querySelector<HTMLElement>('#release-version-number');
 if (releaseVersion) releaseVersion.textContent = `VERSÃO ${loadedVersion}`;
+document.title = `Racing Lab v${loadedVersion}`;
 
 async function startGame() {
   const scene = new THREE.Scene();
