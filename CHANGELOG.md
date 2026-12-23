@@ -1,3 +1,15 @@
+## [0.4.3] — 2026-12-23
+**Status: correção implementada — build, deploy e validação no iPhone pendentes**
+
+- Ampliada a proteção contra a lupa do Safari iOS para cancelar a ação padrão quando um segundo dedo entra na tela durante a pilotagem.
+- Mantido o bloqueio de double-tap-and-hold com um dedo.
+- Os eventos continuam propagando para os controles touch; nenhuma alteração na física, forças, aderência, direção, câmera ou telemetria.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste no iPhone: manter acelerador pressionado e tocar/segurar a direção direita e esquerda; confirmar ausência da lupa e resposta contínua dos comandos.
+
 ## [0.4.2] — 2026-12-23
 **Status: correção implementada — build, deploy e validação no iPhone pendentes**
 
