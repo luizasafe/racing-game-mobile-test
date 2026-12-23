@@ -1,15 +1,10 @@
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
+import { Gt3Sound } from './Gt3Sound';
+import { Gearbox } from './gearbox';
 
-// Som do motor, das marcas e dos pneus, todo sintetizado pelo Web Audio.
-// Lê apenas o estado que o veículo já expõe (velocidade, posição, rotação)
-// e o acelerador. Não altera a física.
+// Liga o som ao jogo. Lê apenas o estado que o veículo expõe e o acelerador; não altera a física.
+// Com motor simulado (GT3), usa a rotação, a marcha, o acelerador e o escorregamento reais.
 
-const IDLE_RPM = 850;
-const LAUNCH_RPM = 2600;
-const REDLINE_RPM = 7200;
-// Velocidade (km/h) em que cada marcha chega ao limite. Só afeta o som.
-const GEAR_TOPS_KMH = [55, 95, 130, 165, 210];
-const SHIFT_DIP_SECONDS = 0.18;
 const MASTER_VOLUME = 0.8;
 
 // Chave de ativação: o iPhone só libera som após um toque do usuário.
@@ -19,45 +14,26 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-export function gearForSpeed(speedKmh: number) {
-  for (let i = 0; i < GEAR_TOPS_KMH.length; i++) {
-    if (speedKmh <= GEAR_TOPS_KMH[i]) return i + 1;
-  }
-  return GEAR_TOPS_KMH.length;
-}
-
-function rpmForSpeed(speedKmh: number, gear: number) {
-  const low = gear === 1 ? 0 : GEAR_TOPS_KMH[gear - 2];
-  const high = GEAR_TOPS_KMH[gear - 1];
-  const fraction = clamp((speedKmh - low) / (high - low), 0, 1);
-  return LAUNCH_RPM + fraction * (REDLINE_RPM - LAUNCH_RPM);
-}
-
 export class EngineAudio {
   readonly toggleButton: HTMLButtonElement;
 
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
-  private engineOsc: OscillatorNode | null = null;
-  private engineFilter: BiquadFilterNode | null = null;
-  private engineGain: GainNode | null = null;
-  private squealFilter: BiquadFilterNode | null = null;
-  private squealGain: GainNode | null = null;
-  private noiseBuffer: AudioBuffer | null = null;
-  private squealSource: AudioBufferSourceNode | null = null;
+  private sound: Gt3Sound | null = null;
+  private readonly gearbox = new Gearbox();
+  private lastGear = 1;
 
   private enabled = true;
   private unlocked = false;
-  private resuming = false;
-  private rpm = IDLE_RPM;
-  private gear = 1;
-  private previousGear = 0;
   private previousPosition: { x: number; z: number } | null = null;
 
-  private readonly unlockHandler = (event: Event) => {
+  // Fica ativo durante toda a partida: o iOS só deixa o áudio voltar a tocar
+  // dentro de um toque, então cada toque na tela retoma o contexto se ele parou.
+  private readonly gestureHandler = (event: Event) => {
     // O toque no próprio botão SOM é tratado pelo clique, para não desligar o som logo após ligar.
     if (event.target instanceof Node && this.toggleButton.contains(event.target)) return;
-    this.unlock();
+    if (this.unlocked) this.ensureRunning();
+    else this.unlock();
   };
 
   constructor(parent: HTMLElement) {
@@ -76,52 +52,32 @@ export class EngineAudio {
     this.refreshButton();
 
     for (const type of UNLOCK_EVENTS) {
-      document.addEventListener(type, this.unlockHandler, { capture: true });
+      document.addEventListener(type, this.gestureHandler, { capture: true });
     }
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
   update(delta: number, state: VehicleState, input: DrivingInput) {
-    if (!this.context || !this.engineOsc || !this.engineFilter || !this.engineGain || !this.squealGain || !this.squealFilter) return;
-    if (this.context.state !== 'running') {
-      // Após uma interrupção (ligação, troca de app) o iOS pode suspender o contexto.
-      if (!this.resuming && document.visibilityState === 'visible') {
-        this.resuming = true;
-        void this.context.resume().finally(() => { this.resuming = false; });
-      }
-      return;
-    }
+    if (!this.context || !this.sound) return;
+    if (this.context.state !== 'running') return;
 
     const speed = Math.abs(state.speedKmh);
     const drivetrain = state.drivetrain;
-    const throttle = drivetrain?.throttle ?? (input.accelerate ? 1 : 0);
-
-    // Rotações: sobem rápido com o acelerador e caem mais devagar.
-    const gear = drivetrain?.gear ?? gearForSpeed(speed);
-    let target: number;
-    if (speed < 3) target = throttle ? 3800 : IDLE_RPM;
-    else target = rpmForSpeed(speed, gear);
-    const rate = target > this.rpm ? 5 : 3;
-    this.rpm += (target - this.rpm) * (1 - Math.exp(-rate * delta));
-    // Com motor simulado, o som usa o giro real do carro.
-    if (drivetrain) this.rpm = drivetrain.rpm;
-
-    const now = this.context.currentTime;
-    // Quatro cilindros: dois pulsos de ignição por volta do motor.
-    const firingHz = (this.rpm / 60) * 2;
-    this.engineOsc.frequency.setTargetAtTime(firingHz, now, 0.02);
-    const rpmNorm = clamp((this.rpm - IDLE_RPM) / (REDLINE_RPM - IDLE_RPM), 0, 1);
-    this.engineFilter.frequency.setTargetAtTime(380 + rpmNorm * 1500 + throttle * 900, now, 0.05);
-    this.engineGain.gain.setTargetAtTime(0.08 + throttle * 0.1 + rpmNorm * 0.04, now, 0.05);
-
-    // Troca de marcha: uma pequena queda de potência e um estalo.
-    if (this.previousGear !== 0 && gear !== this.gear && speed > 5) {
-      this.playShift();
+    const throttle = drivetrain?.throttle ?? (input.accelerate || input.reverse ? 1 : 0);
+    let shift = this.gearbox.update(delta, speed, throttle);
+    if (drivetrain) {
+      shift = speed > 5 && drivetrain.gear > 0 && this.lastGear > 0 ? Math.sign(drivetrain.gear - this.lastGear) : 0;
+      this.lastGear = drivetrain.gear;
     }
-    this.gear = gear;
-    this.previousGear = gear;
-
-    this.updateSqueal(delta, state, speed, now);
+    const skid = this.measureSkid(delta, state, speed);
+    this.sound.update({
+      rpm: drivetrain?.rpm ?? this.gearbox.rpm,
+      throttle,
+      speedKmh: speed,
+      // 0,5 é o limite de aderência: o pneu canta a partir dali.
+      skid: drivetrain ? clamp((drivetrain.tyreSlip - 0.5) * 2.5, 0, 1) * clamp(speed / 25, 0, 1) : skid,
+      shift,
+    });
   }
 
   setEnabled(value: boolean) {
@@ -139,23 +95,27 @@ export class EngineAudio {
       this.setEnabled(true);
       return;
     }
+    this.ensureRunning();
     this.setEnabled(!this.enabled);
   }
 
   dispose() {
-    for (const type of UNLOCK_EVENTS) document.removeEventListener(type, this.unlockHandler, { capture: true });
+    for (const type of UNLOCK_EVENTS) document.removeEventListener(type, this.gestureHandler, { capture: true });
     document.removeEventListener('visibilitychange', this.onVisibility);
-    this.engineOsc?.stop();
-    this.squealSource?.stop();
+    this.sound?.dispose();
     void this.context?.close();
     this.toggleButton.remove();
   }
 
+  // Ao sair do jogo, suspende o som; ao voltar, espera o próximo toque para retomar.
   private readonly onVisibility = () => {
     if (!this.context) return;
-    if (document.visibilityState === 'visible') void this.context.resume();
-    else void this.context.suspend();
+    if (document.visibilityState === 'hidden') void this.context.suspend();
   };
+
+  private ensureRunning() {
+    if (this.context && this.context.state !== 'running') void this.context.resume();
+  }
 
   private unlock() {
     if (this.unlocked) return;
@@ -169,71 +129,22 @@ export class EngineAudio {
 
     this.context = new AudioContextClass();
     this.unlocked = true;
-    for (const type of UNLOCK_EVENTS) document.removeEventListener(type, this.unlockHandler, { capture: true });
     void this.context.resume();
-    this.buildGraph(this.context);
+    const master = this.context.createGain();
+    master.gain.value = this.enabled ? MASTER_VOLUME : 0;
+    master.connect(this.context.destination);
+    this.master = master;
+    this.sound = new Gt3Sound(this.context, master);
     this.refreshButton();
   }
 
-  private buildGraph(context: AudioContext) {
-    const master = context.createGain();
-    master.gain.value = this.enabled ? MASTER_VOLUME : 0;
-    master.connect(context.destination);
-    this.master = master;
-
-    // Motor: onda de dente de serra com harmônicos, filtrada para soar como motor.
-    const harmonics = 10;
-    const real = new Float32Array(harmonics + 1);
-    const imag = new Float32Array(harmonics + 1);
-    for (let n = 1; n <= harmonics; n++) imag[n] = 1 / n;
-    const wave = context.createPeriodicWave(real, imag);
-    const engineOsc = context.createOscillator();
-    engineOsc.setPeriodicWave(wave);
-    engineOsc.frequency.value = firingHzFor(IDLE_RPM);
-    const engineFilter = context.createBiquadFilter();
-    engineFilter.type = 'lowpass';
-    engineFilter.frequency.value = 400;
-    engineFilter.Q.value = 2.5;
-    const engineGain = context.createGain();
-    engineGain.gain.value = 0.08;
-    engineOsc.connect(engineFilter).connect(engineGain).connect(master);
-    engineOsc.start();
-    this.engineOsc = engineOsc;
-    this.engineFilter = engineFilter;
-    this.engineGain = engineGain;
-
-    // Ruído branco compartilhado: base do chiado dos pneus e das trocas de marcha.
-    const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    this.noiseBuffer = noiseBuffer;
-
-    const squealFilter = context.createBiquadFilter();
-    squealFilter.type = 'bandpass';
-    squealFilter.frequency.value = 2000;
-    squealFilter.Q.value = 6;
-    const squealGain = context.createGain();
-    squealGain.gain.value = 0;
-    const squealSource = context.createBufferSource();
-    squealSource.buffer = noiseBuffer;
-    squealSource.loop = true;
-    squealSource.connect(squealFilter).connect(squealGain).connect(master);
-    squealSource.start();
-    this.squealSource = squealSource;
-    this.squealFilter = squealFilter;
-    this.squealGain = squealGain;
-  }
-
-  private updateSqueal(delta: number, state: VehicleState, speed: number, now: number) {
-    if (!this.squealGain || !this.squealFilter) return;
+  /** Derrapagem estimada pela velocidade lateral: 0 a 1. */
+  private measureSkid(delta: number, state: VehicleState, speed: number) {
     const x = state.position.x;
     const z = state.position.z;
     const previous = this.previousPosition;
     this.previousPosition = { x, z };
-    if (!previous || delta < 0.001 || delta > 0.2) {
-      this.squealGain.gain.setTargetAtTime(0, now, 0.05);
-      return;
-    }
+    if (!previous || delta < 0.001 || delta > 0.2) return 0;
 
     // Velocidade no plano, em m/s.
     const vx = (x - previous.x) / delta;
@@ -248,38 +159,8 @@ export class EngineAudio {
     const forward = vx * fx + vz * fz;
     const lateral = Math.hypot(vx - fx * forward, vz - fz * forward);
     // Salto grande de posição (reinício do veículo) não conta como derrapagem.
-    if (lateral > 60) {
-      this.squealGain.gain.setTargetAtTime(0, now, 0.05);
-      return;
-    }
-
-    const slip = clamp((lateral - 1.2) / 4, 0, 1) * clamp(speed / 25, 0, 1);
-    this.squealGain.gain.setTargetAtTime(slip * 0.12, now, 0.08);
-    this.squealFilter.frequency.setTargetAtTime(1800 + slip * 700, now, 0.1);
-  }
-
-  private playShift() {
-    if (!this.context || !this.noiseBuffer || !this.engineGain || !this.master) return;
-    const now = this.context.currentTime;
-    // Corte breve no motor, como numa troca real.
-    this.engineGain.gain.cancelScheduledValues(now);
-    this.engineGain.gain.setValueAtTime(0.03, now);
-    this.engineGain.gain.linearRampToValueAtTime(0.14, now + SHIFT_DIP_SECONDS);
-
-    // Estalo da caixa: ruído curto e filtrado.
-    const source = this.context.createBufferSource();
-    source.buffer = this.noiseBuffer;
-    const filter = this.context.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 900;
-    filter.Q.value = 1.2;
-    const gain = this.context.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
-    source.connect(filter).connect(gain).connect(this.master);
-    source.start(now);
-    source.stop(now + 0.09);
+    if (lateral > 60) return 0;
+    return clamp((lateral - 1.2) / 4, 0, 1) * clamp(speed / 25, 0, 1);
   }
 
   private refreshButton() {
@@ -291,8 +172,4 @@ export class EngineAudio {
     this.toggleButton.textContent = this.enabled ? 'SOM ON' : 'SOM OFF';
     this.toggleButton.setAttribute('aria-label', this.enabled ? 'Desligar som' : 'Ligar som');
   }
-}
-
-function firingHzFor(rpm: number) {
-  return (rpm / 60) * 2;
 }
