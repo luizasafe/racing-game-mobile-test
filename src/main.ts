@@ -19,6 +19,8 @@ const buildInfo = document.querySelector<HTMLDivElement>('#build-info');
 const updateNotice = document.querySelector<HTMLDivElement>('#update-notice');
 const updateButton = document.querySelector<HTMLButtonElement>('#update-now');
 if (buildInfo) buildInfo.textContent = `v${loadedVersion} · commit ${loadedCommitId}`;
+const releaseVersion = document.querySelector<HTMLElement>('#release-version-number');
+if (releaseVersion) releaseVersion.textContent = `VERSÃO ${loadedVersion}`;
 
 async function startGame() {
   const scene = new THREE.Scene();
