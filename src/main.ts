@@ -5,6 +5,7 @@ import { GT3, Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
+import { FpsDisplay } from './diagnostics/FpsDisplay';
 import { formatLapTime, LapTimer } from './racing/LapTimer';
 import { createInterlagos } from './tracks/Track';
 import { addTrackScene } from './tracks/TrackScene';
@@ -147,9 +148,6 @@ async function startGame() {
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(sceneElement);
 
-  const diagnosticsButton = document.createElement('button');
-  diagnosticsButton.type = 'button';
-  diagnosticsButton.className = 'diagnostics-toggle';
   const diagnosticsPanel = document.createElement('section');
   diagnosticsPanel.className = 'diagnostics-panel';
   diagnosticsPanel.hidden = true;
@@ -159,7 +157,8 @@ async function startGame() {
     <div><span>RESOLUÇÃO</span><strong data-m="resolution">—</strong></div><div><span>PIXEL RATIO</span><strong data-m="ratio">—</strong></div>
     <div><span>CHAMADAS</span><strong data-m="calls">—</strong></div><div><span>TRIÂNGULOS</span><strong data-m="triangles">—</strong></div></div>
     <p class="diagnostics-note" data-m="device"></p>`;
-  sceneElement.append(diagnosticsPanel);
+  const fpsDisplay = new FpsDisplay(diagnosticsPanel);
+  sceneElement.append(diagnosticsPanel, fpsDisplay.badge);
   const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId }, track);
   const telemetryControls = document.createElement('div');
   telemetryControls.className = 'telemetry-controls';
@@ -193,15 +192,6 @@ async function startGame() {
     if (!open) refreshUpdateNotice();
   });
   engineAudio.toggleButton.style.cssText = '';
-  diagnosticsButton.addEventListener('click', () => {
-    diagnosticsPanel.hidden = !diagnosticsPanel.hidden;
-    refreshDiagnosticsButton();
-  });
-  function refreshDiagnosticsButton() {
-    diagnosticsButton.setAttribute('aria-pressed', String(!diagnosticsPanel.hidden));
-    diagnosticsButton.textContent = diagnosticsPanel.hidden ? 'MOSTRAR' : 'ESCONDER';
-  }
-  refreshDiagnosticsButton();
   menu.add(0, settingsRow('Câmera', cameraSwitch.menuButton), settingsRow('Som', engineAudio.toggleButton));
   if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
   if (assists) {
@@ -210,7 +200,7 @@ async function startGame() {
       settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
   }
   menu.add(0, settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
-  menu.add(1, settingsRow('FPS na pista', diagnosticsButton), telemetryControls);
+  menu.add(1, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   const speedElement = speedDisplay.querySelector<HTMLElement>('[data-speed]')!;
@@ -329,7 +319,9 @@ async function startGame() {
     if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [] });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
-      metric('fps')!.textContent = String(Math.round(frames * 1000 / duration));
+      const fps = String(Math.round(frames * 1000 / duration));
+      metric('fps')!.textContent = fps;
+      fpsDisplay.setFps(fps);
       metric('frame')!.textContent = `${(total / frames).toFixed(1)} ms`;
       metric('resolution')!.textContent = `${Math.round(size.x)} × ${Math.round(size.y)}`;
       metric('ratio')!.textContent = renderer.getPixelRatio().toFixed(2);

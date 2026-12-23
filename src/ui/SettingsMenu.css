@@ -109,3 +109,25 @@
   font-size: 9px;
 }
 .settings-panel .tilt-sensitivity input { touch-action: none; }
+
+.fps-options { display: flex; gap: 4px; }
+.settings-panel .settings-row .fps-options button { min-width: 0; padding: 6px 8px; white-space: nowrap; }
+.settings-panel .settings-row .fps-options button[aria-pressed="true"] { border-color: #c99b45; background: #c99b45; color: #111722; }
+.fps-badge {
+  position: absolute;
+  z-index: 4;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border: 1px solid rgba(230, 237, 245, .25);
+  border-radius: 999px;
+  background: rgba(8, 13, 22, .78);
+  color: #aab7c7;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.fps-badge[hidden] { display: none; }
+.fps-badge strong { color: #f4f6fa; font-size: 13px; }
