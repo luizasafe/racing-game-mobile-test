@@ -205,7 +205,7 @@ async function startGame() {
   refreshDiagnosticsButton();
   menu.add(0, settingsRow('Som', engineAudio.toggleButton));
   if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
-  menu.add(0, settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
+  menu.add(0, settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
   menu.add(1, settingsRow('FPS na pista', diagnosticsButton), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
@@ -266,7 +266,7 @@ async function startGame() {
   renderer.setAnimationLoop(() => {
     const delta = Math.min(clock.getDelta(), .1);
     const input = controls.getInput();
-    input.steering = tiltSteering.getSteering(delta);
+    input.steering = tiltSteering.getSteering(delta) ?? input.steering;
     const running = !paused || !state;
     if (running) state = vehicle.update(delta, input);
     state = state!;
@@ -312,7 +312,7 @@ async function startGame() {
     const now = performance.now();
     const frameMs = now - lastFrame;
     frames++; total += frameMs; lastFrame = now;
-    if (running) recorder.frame({ frameMs, state, input, lap: lapState });
+    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante' });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
       metric('fps')!.textContent = String(Math.round(frames * 1000 / duration));

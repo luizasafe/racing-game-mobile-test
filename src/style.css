@@ -740,6 +740,29 @@ html, body, body *, body *::before, body *::after {
 .corner-pedals button { pointer-events: auto; }
 .corner-pedals .drive-reverse { margin-bottom: 14px; }
 
+/* Volante na tela, no canto de baixo à esquerda. */
+.steering-wheel { display: none; }
+.is-wheel:not(.is-tilt) .steering-wheel {
+  position: absolute;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 18px;
+  display: block;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  background: rgba(10, 14, 22, .28);
+  color: rgba(255, 255, 255, .7);
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.steering-wheel span { display: block; width: 100%; height: 100%; padding: 10px; pointer-events: none; }
+.steering-wheel svg { width: 100%; height: 100%; }
+.steering-wheel.is-active { color: #fff; }
+.is-wheel .steering-cluster { display: none; }
+.is-wheel:not(.is-tilt) .steer-zones { display: none; }
+.is-wheel:not(.is-tilt) .left-brake { visibility: hidden; }
+
 /* Com o jogo pronto, a pista ocupa a tela inteira na horizontal. */
 @media (orientation: landscape) and (max-height: 600px) {
   #app.is-ready {

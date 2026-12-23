@@ -1,8 +1,10 @@
 import type { DrivingInput } from '../physics/VehicleBody';
+import { SteeringWheel } from './SteeringWheel';
 
 type Command = Exclude<keyof DrivingInput, 'steering'>;
 
 const MODE_KEY = 'racing-lab-controls-v1';
+const STEERING_KEY = 'racing-lab-steering-v1';
 
 const svg = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 const chevron = (path: string) =>
@@ -34,6 +36,11 @@ export class TouchControls {
   /** Botão do menu que troca entre acelerador automático e manual. */
   readonly toggleButton = document.createElement('button');
   private automatic = true;
+  /** Botão do menu que troca entre toque (setas) e volante. */
+  readonly wheelButton = document.createElement('button');
+  private useWheel = false;
+  private tilt = false;
+  private readonly wheel = new SteeringWheel(() => { this.started = true; });
   /** No automático, o carro só sai depois do primeiro toque do piloto. */
   private started = false;
   private readonly onVisibility = () => {
@@ -65,19 +72,35 @@ export class TouchControls {
     // No automático há um freio em cada canto: um polegar vira, o outro freia.
     const corners = document.createElement('div');
     corners.className = 'corner-pedals';
-    this.addButton(corners, 'brake', 'Frear');
+    this.addButton(corners, 'brake', 'Frear', 'drive-button left-brake');
     this.addButton(corners, 'reverse', 'Marcha à ré');
     this.addButton(corners, 'brake', 'Frear');
-    this.element.append(zones, steering, pedals, corners);
+    // No volante, o lado esquerdo é dele: o freio fica só à direita.
+    this.element.append(zones, steering, pedals, corners, this.wheel.element);
 
     try {
       this.automatic = localStorage.getItem(MODE_KEY) !== 'manual';
+      this.useWheel = localStorage.getItem(STEERING_KEY) === 'wheel';
     } catch {
       // Armazenamento indisponível: fica no automático.
     }
     this.toggleButton.type = 'button';
     this.toggleButton.addEventListener('click', () => this.setAutomatic(!this.automatic));
+    this.wheelButton.type = 'button';
+    this.wheelButton.addEventListener('click', () => this.setWheel(!this.useWheel));
     document.addEventListener('visibilitychange', this.onVisibility);
+    this.applyMode();
+  }
+
+  private setWheel(useWheel: boolean) {
+    this.useWheel = useWheel;
+    try {
+      localStorage.setItem(STEERING_KEY, useWheel ? 'wheel' : 'touch');
+    } catch {
+      // Sem armazenamento, a escolha vale só nesta visita.
+    }
+    this.releaseAll();
+    this.stop();
     this.applyMode();
   }
 
@@ -96,6 +119,8 @@ export class TouchControls {
   private applyMode() {
     this.element.classList.toggle('is-automatic', this.automatic);
     this.toggleButton.textContent = this.automatic ? 'AUTOMÁTICO' : 'MANUAL';
+    this.element.classList.toggle('is-wheel', this.useWheel);
+    this.wheelButton.textContent = this.useWheel ? 'VOLANTE' : 'TOQUE';
   }
 
   /** Tira o acelerador automático até o próximo toque. */
@@ -159,6 +184,8 @@ export class TouchControls {
   }
 
   setTiltMode(enabled: boolean) {
+    this.tilt = enabled;
+    this.wheel.reset();
     this.element.querySelector<HTMLElement>('.steering-cluster')!.hidden = enabled;
     this.element.classList.toggle('is-tilt', enabled);
     this.state.left = false;
@@ -168,10 +195,12 @@ export class TouchControls {
   getInput(): DrivingInput {
     const input = { ...this.state };
     if (this.automatic) input.accelerate = this.started && !input.brake && !input.reverse;
+    if (this.useWheel && !this.tilt) input.steering = this.wheel.read();
     return input;
   }
 
   releaseAll() {
+    this.wheel.reset();
     this.state.left = false;
     this.state.right = false;
     this.state.accelerate = false;
