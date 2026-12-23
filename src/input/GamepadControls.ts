@@ -7,7 +7,7 @@ const STICK_DEAD_ZONE = 0.08;
 const STICK_CURVE = 1.6;
 const TRIGGER_DEAD_ZONE = 0.04;
 /** Numeração do mapeamento "standard" (Xbox, PlayStation e MFi). */
-const BUTTON = { reverse: 1, camera: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15, shiftDown: 4, shiftUp: 5 };
+const BUTTON = { reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15, shiftDown: 4, shiftUp: 5 };
 
 export interface GamepadActions {
   camera(): void;
@@ -32,6 +32,8 @@ export class GamepadControls {
   private enabled = true;
   private isActive = false;
   private pressed: boolean[] = [];
+  /** Retrovisor: vale só enquanto o botão está apertado. */
+  lookBack = false;
   private wakeLock: WakeLockSentinel | null = null;
   private readonly onVisibility = () => {
     // O sistema solta o bloqueio de tela quando o jogo sai da frente.
@@ -73,6 +75,7 @@ export class GamepadControls {
     this.describe(pad);
     if (!pad || !this.enabled) {
       this.pressed = [];
+      this.lookBack = false;
       return undefined;
     }
 
@@ -82,6 +85,7 @@ export class GamepadControls {
     const quieter = tapped(BUTTON.left), louder = tapped(BUTTON.right);
     const gearDown = tapped(BUTTON.shiftDown), gearUp = tapped(BUTTON.shiftUp);
     this.pressed = down;
+    this.lookBack = down[BUTTON.lookBack] ?? false;
     if (camera) this.actions.camera();
     if (reset) this.actions.reset();
     if (menu) this.actions.menu();
@@ -115,7 +119,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. Analógico vira, gatilhos aceleram e freiam, Y/△ troca a câmera, B/○ é ré, Select reinicia, Start abre este menu; nele, o direcional para os lados muda o volume.'
+        ? 'Conectado. Analógico vira, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start abre este menu; nele, o direcional para os lados muda o volume.'
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.toggleButton.textContent !== button) this.toggleButton.textContent = button;
     if (this.status.textContent !== status) this.status.textContent = status;

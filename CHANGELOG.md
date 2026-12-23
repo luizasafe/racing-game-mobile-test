@@ -1,4 +1,4 @@
-## [0.21.0] — 2026-12-23
+## [0.22.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
 - Volume do som na engrenagem, a pedido do Asafe: botões − e +, de 0 a 100% em passos de 10. A escolha fica salva no aparelho.
@@ -10,6 +10,31 @@
 
 ### Validação
 - Build e navegador simulado, com toque e controle simulado: ok. Teste no iPhone: pendente.
+
+## [0.21.0] — 2026-12-23
+**Status: implementada e verificada com controle simulado — teste com controle de verdade pendente**
+
+- Retrovisor no controle, a pedido do Asafe: segurando Y/△ a imagem olha para trás, nas duas câmeras; soltou, volta.
+- A troca de câmera passou do Y/△ para o X/□.
+
+### Validação
+- Build e controle simulado em navegador, nas duas câmeras: ok.
+- Teste com controle: pendente.
+
+## [0.20.2] — 2026-12-23
+**Status: implementada e compilada (tsc e build sem erro) — som não testado no iPhone pendente; quem ouve é o Asafe**
+
+- Som do adversário, a pedido do Asafe: antes ele não tinha motor. Agora tem o próprio motor, com um tom um pouco mais grave (92% do tom do jogador) e volume de 50%, que cai com a distância: cheio até 12 m, mudo a partir de 90 m.
+- Só o motor e os estouros ao tirar o pé. Sem assobio de câmbio, vento nem pneu para ele, e sem trocas de marcha.
+- Mudo quando o jogo está pausado ou com o adversário desligado.
+- Os laços do motor são gerados uma vez e reaproveitados pelos dois carros, então não há custo extra na abertura.
+
+## [0.20.1] — 2026-12-23
+**Status: implementada e verificada no Chromium com duas versões publicadas em sequência — teste no PC e no iPhone pendente**
+
+- Corrigido, a pedido do Asafe: o app instalado no PC abriu como texto sem estilo e sem jogo depois de uma publicação.
+- O app agora sempre busca a página publicada na rede. Sem internet, abre a última versão completa que ficou guardada.
+- A versão nova entra sozinha ao abrir ou voltar ao jogo com o carro parado. Andando, continua o botão "Atualizar agora".
 
 ## [0.20.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**

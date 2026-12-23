@@ -64,6 +64,10 @@ if (buildInfo) buildInfo.textContent = `v${loadedVersion} · commit ${loadedComm
 const releaseVersion = document.querySelector<HTMLElement>('#release-version-number');
 if (releaseVersion) releaseVersion.textContent = `VERSÃO ${loadedVersion}`;
 document.title = `Racing Lab v${loadedVersion}`;
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
+    .catch(() => { /* Sem o serviço o jogo funciona igual. */ });
+}
 
 async function startGame() {
   const scene = new THREE.Scene();
@@ -250,7 +254,29 @@ async function startGame() {
     if (canUpdate) updateButton.textContent = 'Atualizar agora';
   }
 
-  async function checkForUpdate() {
+  // Ao abrir ou voltar ao jogo com o carro parado, a versão nova entra sozinha.
+  // Só tenta uma vez por versão, para nunca ficar recarregando.
+  function applyUpdate(): boolean {
+    if (!pendingCommitId || currentSpeedKmh >= 1) return false;
+    const target = new URL(window.location.href);
+    target.searchParams.set('v', pendingCommitId);
+    window.location.replace(target.toString());
+    return true;
+  }
+
+  function autoUpdate() {
+    if (!pendingCommitId) return;
+    try {
+      if (sessionStorage.getItem('racing-lab-auto-update') === pendingCommitId) return;
+      if (currentSpeedKmh >= 1) return;
+      sessionStorage.setItem('racing-lab-auto-update', pendingCommitId);
+    } catch {
+      return; // Sem como lembrar a tentativa: fica só o botão.
+    }
+    applyUpdate();
+  }
+
+  async function checkForUpdate(auto = false) {
     try {
       const response = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, {
         cache: 'no-store',
@@ -267,23 +293,18 @@ async function startGame() {
       if (remoteVersion.commitId !== loadedCommitId) {
         pendingCommitId = remoteVersion.commitId;
         refreshUpdateNotice();
+        if (auto) autoUpdate();
       }
     } catch {
       // Offline ou falha temporária: não interromper a pilotagem.
     }
   }
 
-  updateButton?.addEventListener('click', () => {
-    if (!pendingCommitId || currentSpeedKmh >= 1) return;
-    const target = new URL(window.location.href);
-    target.search = '';
-    target.searchParams.set('v', pendingCommitId);
-    window.location.replace(target.toString());
-  });
+  updateButton?.addEventListener('click', () => { applyUpdate(); });
 
-  void checkForUpdate();
+  void checkForUpdate(true);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void checkForUpdate();
+    if (document.visibilityState === 'visible') void checkForUpdate(true);
   });
   window.setInterval(() => void checkForUpdate(), 5 * 60 * 1000);
 
@@ -302,6 +323,7 @@ async function startGame() {
     state = state!;
     // Pausado: o motor fica em marcha lenta.
     engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);
+    engineAudio.updateRival(running ? rival?.read() ?? null : null, state);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.quaternion.copy(visualQuaternion);
@@ -315,7 +337,8 @@ async function startGame() {
       steering,
       braking: input.brake || (input.assist?.brake ?? 0) > 0.1,
       wheelTravel: state.wheelTravel,
-      cockpit: cameraSwitch.inside
+      // No retrovisor o carro é visto por fora, sem o interior.
+      cockpit: cameraSwitch.inside && !gamepad.lookBack
         ? { rpm: state.drivetrain?.rpm, gear: state.drivetrain?.gear, redline: GT3.engine.redline, lapMs: lapState.elapsedMs }
         : undefined,
     });
@@ -345,8 +368,8 @@ async function startGame() {
     }
     refreshUpdateNotice();
 
-    if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering);
-    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh);
+    if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, gamepad.lookBack);
+    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack);
 
     rival?.render(running ? delta : 0, camera);
 
