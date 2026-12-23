@@ -1,3 +1,15 @@
+## [0.6.1] — 2026-12-23
+**Status: correções de compilação commitadas — build, deploy e validação no iPhone pendentes**
+
+- Corrigido o tipo do elemento HTML do painel de direção por inclinação.
+- Restringido o tipo das chaves dos botões touch aos comandos booleanos, excluindo a entrada analógica opcional `steering`.
+- Nenhuma alteração na física, na sensibilidade ou no comportamento dos controles.
+
+### Validação
+- Build TypeScript/Vite: aguardando GitHub Actions.
+- Deploy: pendente.
+- Teste no iPhone: pendente.
+
 ## [0.6.0] — 2026-12-23
 **Status: implementação commitada — build, deploy e validação no iPhone pendentes**
 
