@@ -29,6 +29,7 @@ interface StoredSession {
 
 const STORAGE_KEY = 'racing-lab-telemetry-v1';
 const SAMPLE_INTERVAL_MS = 100;
+const EXPORT_INTERVAL_MS = 500;
 const MAX_SAMPLES = 9000;
 const MAX_EVENTS = 2000;
 
@@ -155,11 +156,66 @@ export class TelemetryRecorder {
   export() {
     this.addEvent('report_exported');
     this.persist();
+
+    // Exporta uma amostra a cada 500 ms em tuplas compactas:
+    // [tempo_ms, velocidade_km_h, x, z, direção_rad, comandos_bitmask].
+    const samples: Array<[number, number, number, number, number, number]> = [];
+    let lastExportedAt = -EXPORT_INTERVAL_MS;
+    for (const sample of this.session.samples) {
+      if (sample.t - lastExportedAt < EXPORT_INTERVAL_MS) continue;
+      const { x, y, z, w } = sample.rotation;
+      const heading = Math.atan2(2 * (w * y + x * z), 1 - 2 * (y * y + z * z));
+      const controls =
+        (sample.input.accelerate ? 1 : 0) |
+        (sample.input.brake ? 2 : 0) |
+        (sample.input.left ? 4 : 0) |
+        (sample.input.right ? 8 : 0);
+      samples.push([
+        sample.t,
+        Number(sample.speedKmh.toFixed(1)),
+        Number(sample.position.x.toFixed(1)),
+        Number(sample.position.z.toFixed(1)),
+        Number(heading.toFixed(2)),
+        controls,
+      ]);
+      lastExportedAt = sample.t;
+    }
+
+    const last = this.session.samples.at(-1);
+    if (last && samples.length && samples[samples.length - 1][0] !== last.t) {
+      const { x, y, z, w } = last.rotation;
+      const heading = Math.atan2(2 * (w * y + x * z), 1 - 2 * (y * y + z * z));
+      const controls =
+        (last.input.accelerate ? 1 : 0) |
+        (last.input.brake ? 2 : 0) |
+        (last.input.left ? 4 : 0) |
+        (last.input.right ? 8 : 0);
+      samples.push([
+        last.t,
+        Number(last.speedKmh.toFixed(1)),
+        Number(last.position.x.toFixed(1)),
+        Number(last.position.z.toFixed(1)),
+        Number(heading.toFixed(2)),
+        controls,
+      ]);
+    }
+
     return JSON.stringify({
-      ...this.session,
-      endedAt: new Date().toISOString(),
-      summary: this.getSummary(),
-      notes: 'Telemetria local de pilotagem. Posição em coordenadas do mundo; velocidade em km/h; amostras a cada ~100 ms.',
+      v: 2,
+      meta: this.session.metadata,
+      start: this.session.startedAt,
+      end: new Date().toISOString(),
+      duration_s: Math.round(this.elapsedMs / 1000),
+      sample_count: this.session.samples.length,
+      samples_exported: samples.length,
+      // Bitmask: 1=acelerar, 2=frear, 4=esquerda, 8=direita.
+      sample_format: ['t_ms', 'kmh', 'x', 'z', 'yaw_rad', 'input_mask'],
+      samples,
+      events: this.session.events.map((event) => ({
+        t: event.t,
+        type: event.type,
+        ...(event.details ? { d: event.details } : {}),
+      })),
     });
   }
 
