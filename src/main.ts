@@ -273,8 +273,9 @@ async function startGame() {
     engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
-    car.position.copy(visualPosition);
     car.quaternion.copy(visualQuaternion);
+    // O modelo desce no eixo do próprio carro: em rampa ele assenta no chão e, tombado, não some debaixo da pista.
+    car.position.set(0, -.72, 0).applyQuaternion(visualQuaternion).add(state.position as THREE.Vector3);
     carVisual.update(delta, {
       speedKmh: state.speedKmh,
       steering: input.steering ?? (Number(input.right) - Number(input.left)),

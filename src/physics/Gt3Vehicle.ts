@@ -84,6 +84,7 @@ export class Gt3Vehicle extends VehicleBody {
   private readonly nodes: TrackNode[];
   private readonly drivetrain: DrivetrainState = { rpm: GT3.engine.idle, gear: 1, throttle: 0, tyreSlip: 0 };
   private readonly wheelTravel = [0, 0, 0, 0];
+  private nearestNode = 0;
   private brakePedal = 0;
   private shiftTimer = 0;
 
@@ -117,11 +118,18 @@ export class Gt3Vehicle extends VehicleBody {
 
   /** Fora do asfalto: as zebras das curvas seguram quase como a pista. */
   private vergeGrip(x: number, z: number) {
-    let best = Infinity, nearest = this.nodes[0];
-    for (const node of this.nodes) {
-      const distance = (node.x - x) ** 2 + (node.z - z) ** 2;
-      if (distance < best) { best = distance; nearest = node; }
+    const { nodes } = this, count = nodes.length;
+    const distance = (index: number) => (nodes[index].x - x) ** 2 + (nodes[index].z - z) ** 2;
+    // O trecho mais próximo quase sempre é vizinho do anterior.
+    let index = this.nearestNode;
+    if (distance(index) > 40 * 40) {
+      for (let i = 0; i < count; i++) if (distance(i) < distance(index)) index = i;
     }
+    for (const step of [1, count - 1]) {
+      while (distance((index + step) % count) < distance(index)) index = (index + step) % count;
+    }
+    this.nearestNode = index;
+    const nearest = nodes[index];
     const lateral = (x - nearest.x) * nearest.tz - (z - nearest.z) * nearest.tx;
     const beyond = lateral > 0 ? lateral - nearest.left : -lateral - nearest.right;
     return beyond < KERB_WIDTH && Math.abs(nearest.curvature) > KERB_CURVATURE ? GT3.tyre.kerb : GT3.tyre.grass;
