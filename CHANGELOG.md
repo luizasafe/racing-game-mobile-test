@@ -1,3 +1,14 @@
+## [0.6.2] — 2026-12-23
+**Status: correção commitada — build, deploy e validação no iPhone pendentes**
+
+- Invertido o sinal do esterço calculado pelo sensor de inclinação para alinhar a inclinação física do iPhone com o sentido esperado do volante.
+- Mantidos os controles por toque e todos os parâmetros da física do veículo.
+
+### Validação
+- Build TypeScript/Vite: aguardando GitHub Actions.
+- Deploy: pendente.
+- Teste no iPhone: confirmar que inclinar para a direita vira à direita e inclinar para a esquerda vira à esquerda.
+
 ## [0.6.1] — 2026-12-23
 **Status: correções de compilação commitadas — build, deploy e validação no iPhone pendentes**
 
