@@ -1,3 +1,15 @@
+## [0.10.1] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Capotamento relatado pelo Asafe na v0.8.5: o carro antigo tinha o centro de massa alto, a cerca de 68 cm do chão, e tombava com volante e acelerador no máximo. O GT3, desde a v0.9.0, tem o centro de massa a cerca de 44 cm e não repetiu o problema.
+- O modelo do carro acompanha a inclinação ao ser posicionado: assenta melhor nas rampas e não some debaixo da pista se tombar.
+- Busca do trecho da pista mais leve quando o carro está fora do asfalto.
+
+### Validação
+- Simulação, volante no máximo em 36 pontos da pista: o carro antigo capotou em 17 de 1.152 casos; o GT3, em nenhum de 1.152.
+- Simulação, 64 minutos de comandos aleatórios com o GT3, incluindo grama e muros: nenhum capotamento.
+- Teste no iPhone: pendente.
+
 ## [0.10.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
