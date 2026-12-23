@@ -611,3 +611,58 @@ body, #app, #scene, #scene canvas {
   font-weight: 800;
   touch-action: manipulation;
 }
+
+
+/* Gravador de telemetria integrado ao painel de diagnóstico. */
+.telemetry-controls {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid #34465d;
+}
+.telemetry-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #e4bd70;
+  font-size: 9px;
+  letter-spacing: .06em;
+}
+.telemetry-heading span {
+  color: #e5b45a;
+  white-space: nowrap;
+}
+.telemetry-heading span.is-recording { color: #55d69e; }
+.telemetry-controls p {
+  margin: 7px 0 9px;
+  color: #aab7c7;
+  font-size: 9px;
+  line-height: 1.4;
+}
+.telemetry-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 7px;
+}
+.telemetry-actions button, .telemetry-new {
+  min-height: 34px;
+  padding: 7px 8px;
+  border: 1px solid #52647a;
+  border-radius: 8px;
+  background: #172538;
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.telemetry-actions [data-telemetry-copy] {
+  border-color: #c99b45;
+  background: #c99b45;
+  color: #111722;
+}
+.telemetry-new {
+  width: 100%;
+  margin-top: 7px;
+}
+.telemetry-new[hidden] { display: none; }
