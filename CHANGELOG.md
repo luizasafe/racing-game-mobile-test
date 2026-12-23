@@ -1,3 +1,15 @@
+## [0.4.2] — 2026-12-23
+**Status: correção implementada — build, deploy e validação no iPhone pendentes**
+
+- Adicionada proteção contra a lupa nativa do Safari iOS: somente o segundo toque rápido é cancelado, em vez de bloquear todos os toques.
+- Controles de direção e pedais agora também atualizam o estado diretamente pelos eventos touch, preservando a pressão contínua quando o Safari cancela o pointerdown do segundo toque.
+- Nenhuma alteração na física, forças, aderência, direção, câmera ou telemetria.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste no iPhone: confirmar que double-tap-and-hold não mostra a lupa e que acelerador, freio, direção, ré, reiniciar e FPS continuam respondendo.
+
 ## [0.4.1] — 2026-12-23
 **Status: correção implementada — build, deploy e validação no iPhone pendentes**
 
