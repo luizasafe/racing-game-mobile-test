@@ -1,4 +1,4 @@
-## [0.10.1] — 2026-12-23
+## [0.11.1] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
 - Capotamento relatado pelo Asafe na v0.8.5: o carro antigo tinha o centro de massa alto, a cerca de 68 cm do chão, e tombava com volante e acelerador no máximo. O GT3, desde a v0.9.0, tem o centro de massa a cerca de 44 cm e não repetiu o problema.
@@ -9,6 +9,18 @@
 - Simulação, volante no máximo em 36 pontos da pista: o carro antigo capotou em 17 de 1.152 casos; o GT3, em nenhum de 1.152.
 - Simulação, 64 minutos de comandos aleatórios com o GT3, incluindo grama e muros: nenhum capotamento.
 - Teste no iPhone: pendente.
+
+## [0.11.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Som novo de motor V8 aspirado no estilo GT3, gerado no próprio aparelho (sem gravações): ronco irregular de virabrequim cruzado, com timbres diferentes acelerando e desacelerando.
+- Corte e estouro nas subidas de marcha, acelerada e pipocos nas reduções e ao tirar o pé, limitador de giro.
+- Assobio do câmbio, ruído de vento e canto dos pneus ligado ao limite de aderência.
+- O som volta depois de sair e voltar ao jogo, com um toque na tela (correção que estava em espera no PR #10).
+
+### Validação
+- Build, gravação da mixagem em navegador e partida simulada: ok.
+- Audição no iPhone: pendente.
 
 ## [0.10.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
