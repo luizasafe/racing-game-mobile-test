@@ -1,7 +1,7 @@
 ## [0.7.2] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
-- Novo ícone para a tela inicial: carro de corrida dourado de frente, com aerofólio, zebras e pôr do sol. Desenho original, sem marca real.
+- Novo ícone para a tela inicial: imagem realista do GT3 do jogo em uma pista ao entardecer, renderizada a partir do modelo 3D dele. Sem marca real.
 - O ícone anterior era SVG, formato que o iPhone não usa na tela inicial, e nem chegava ao site publicado. Agora há PNGs próprios.
 - O manifesto do aplicativo também passa a ser publicado; antes o endereço dele não existia no site.
 - Nome sob o ícone: Racing Lab.
