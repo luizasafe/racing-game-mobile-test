@@ -21,6 +21,7 @@ import { Atmosphere } from './graphics/Atmosphere';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
+import { createRivalCar, Rival } from './racing/Rival';
 import { DrivingAssists } from './racing/DrivingAssists';
 import { GUIDE_LIMITS } from './racing/carLimits';
 
@@ -87,6 +88,9 @@ async function startGame() {
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, GUIDE_LIMITS);
   const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
+  const rival = brakingGuide && vehicle instanceof Gt3Vehicle
+    ? new Rival(scene, track, brakingGuide.line, vehicle, () => createRivalCar(renderer, atmosphere.reflections))
+    : null;
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
   sceneElement.append(controls.element);
@@ -100,6 +104,7 @@ async function startGame() {
   sceneElement.appendChild(resetButton);
   function restart() {
     vehicle.reset();
+    rival?.restart();
     lapTimer.resetRun();
     recorder.restart();
     controls.releaseAll();
@@ -117,6 +122,7 @@ async function startGame() {
     <div><span>TEMPO</span><strong data-lap-time>00:00.000</strong></div>
     <div><span>ÚLTIMA</span><strong data-last-lap>--:--.---</strong></div>
     <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>`;
+  if (rival) lapDisplay.append(rival.gapRow);
   sceneElement.appendChild(lapDisplay);
   const lapNumberElement = lapDisplay.querySelector<HTMLElement>('[data-lap]')!;
   const lapTimeElement = lapDisplay.querySelector<HTMLElement>('[data-lap-time]')!;
@@ -162,6 +168,7 @@ async function startGame() {
   const fpsDisplay = new FpsDisplay(diagnosticsPanel);
   sceneElement.append(diagnosticsPanel, fpsDisplay.badge);
   const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId }, track);
+  recorder.onLap = (lap) => rival?.learn(lap);
   const telemetryControls = document.createElement('div');
   telemetryControls.className = 'telemetry-controls';
   telemetryControls.innerHTML = `
@@ -174,7 +181,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
-      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}`,
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${rival.active ? 'ligado' : 'desligado'}` : ''}`,
     ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
@@ -213,6 +220,11 @@ async function startGame() {
     },
   });
   menu.add(0, gamepad.element, settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
+  if (rival) {
+    menu.add(1, settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => rival.setEnabled(on), {
+      initial: true, labels: ['LIGADO', 'DESLIGADO'],
+    })), rival.card);
+  }
   menu.add(1, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
@@ -277,6 +289,7 @@ async function startGame() {
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
     const running = !paused || !state;
     if (state) input.assist = assists?.update(state);
+    if (running && state) rival?.think(delta, state);
     if (running) state = vehicle.update(delta, input);
     state = state!;
     // Pausado: o motor fica em marcha lenta.
@@ -315,6 +328,7 @@ async function startGame() {
     }
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
+      rival?.showGap(currentSpeedKmh);
       lapNumberElement.textContent = lapState.lap === 0 ? '—' : String(lapState.lap);
       lapTimeElement.textContent = formatLapTime(lapState.elapsedMs);
       lastLapElement.textContent = formatLapTime(lapState.lastLapMs);
@@ -325,6 +339,8 @@ async function startGame() {
 
     if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering);
     else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh);
+
+    rival?.render(running ? delta : 0, camera);
 
     const now = performance.now();
     const frameMs = now - lastFrame;
@@ -354,6 +370,7 @@ async function startGame() {
     tiltSteering.dispose();
     engineAudio.dispose();
     vehicle.dispose();
+    rival?.dispose();
     carVisual.dispose();
     tyreMarks.dispose();
     tyreSmoke.dispose();

@@ -131,3 +131,8 @@
 }
 .fps-badge[hidden] { display: none; }
 .fps-badge strong { color: #f4f6fa; font-size: 13px; }
+
+.rival-card { margin: -4px 0 0; color: #8494a8; font-size: 9px; line-height: 1.4; }
+.lap-display .rival-gap { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lap-display .rival-gap[hidden] { display: none; }
+.lap-display .rival-gap strong { color: #6fb0ff; font-size: 11px; }

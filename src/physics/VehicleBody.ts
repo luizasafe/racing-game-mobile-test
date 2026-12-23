@@ -130,6 +130,7 @@ export async function createSurroundings(track: Track, timestep: number): Promis
 
 /** Partes comuns a qualquer carro: passo fixo, interpolação e reinício. */
 export abstract class VehicleBody {
+  protected readonly surroundings: Surroundings;
   protected readonly world: RAPIER.World;
   protected readonly roadColliderHandle: number;
   protected readonly chassis: RAPIER.RigidBody;
@@ -137,11 +138,16 @@ export abstract class VehicleBody {
   private readonly spawn: Track['spawn'];
   private readonly floor: number;
   private accumulator = 0;
+  /** Fração do passo já passada no quadro atual. */
+  private blend = 0;
   private previousPosition = { x: 0, y: 0, z: 0 };
   private previousRotation = { x: 0, y: 0, z: 0, w: 1 };
   private currentPosition = { ...this.previousPosition };
   private currentRotation = { ...this.previousRotation };
   private speed = 0;
+  /** Carros que dividem este mundo e avançam junto, no mesmo passo. */
+  private readonly companions: VehicleBody[] = [];
+  private command: DrivingInput = { left: false, right: false, accelerate: false, brake: false, reverse: false };
 
   protected constructor(
     surroundings: Surroundings,
@@ -150,6 +156,7 @@ export abstract class VehicleBody {
     body: RAPIER.RigidBodyDesc,
     collider: RAPIER.ColliderDesc,
   ) {
+    this.surroundings = surroundings;
     this.world = surroundings.world;
     this.roadColliderHandle = surroundings.roadColliderHandle;
     this.spawn = track.spawn;
@@ -176,27 +183,60 @@ export abstract class VehicleBody {
     this.speed = (v.x * forward.x + v.y * forward.y + v.z * forward.z) * 3.6;
   }
 
-  private simulateStep(input: DrivingInput) {
-    this.applyForces(input);
-    this.world.step();
+  private beginStep() {
+    this.previousPosition = { ...this.currentPosition };
+    this.previousRotation = { ...this.currentRotation };
+    this.applyForces(this.command);
+  }
+
+  private endStep() {
     if (this.chassis.translation().y < this.floor) this.reset();
+    this.captureCurrent();
+  }
+
+  /** Põe outro carro neste mundo; ele anda dentro do `update` deste. */
+  protected addCompanion(other: VehicleBody) {
+    this.companions.push(other);
+  }
+
+  /** Comandos que valem a partir do próximo passo. */
+  drive(input: DrivingInput) {
+    this.command = input;
+  }
+
+  /** Tira o carro da pista (sem colisão nem movimento) ou o devolve a ela. */
+  setPresent(present: boolean) {
+    this.chassis.setEnabled(present);
+  }
+
+  get present() {
+    return this.chassis.isEnabled();
   }
 
   update(frameDelta: number, input: DrivingInput): VehicleState {
+    this.drive(input);
+    const cars = [this, ...this.companions.filter((car) => car.present)];
     this.accumulator += Math.min(frameDelta, 0.1);
     const maxSteps = Math.round(0.1 / this.timestep);
     let steps = 0;
     while (this.accumulator >= this.timestep && steps < maxSteps) {
-      this.previousPosition = { ...this.currentPosition };
-      this.previousRotation = { ...this.currentRotation };
-      this.simulateStep(input);
-      this.captureCurrent();
+      for (const car of cars) car.beginStep();
+      this.world.step();
+      for (const car of cars) car.endStep();
       this.accumulator -= this.timestep;
       steps++;
     }
     if (steps === maxSteps && this.accumulator >= this.timestep) this.accumulator = 0;
 
     const alpha = this.accumulator / this.timestep;
+    for (const car of this.companions) car.blend = alpha;
+    this.blend = alpha;
+    return this.read();
+  }
+
+  /** Posição entre os dois últimos passos, para o desenho ficar suave. */
+  protected read(): VehicleState {
+    const alpha = this.blend;
     const position = {
       x: this.previousPosition.x + (this.currentPosition.x - this.previousPosition.x) * alpha,
       y: this.previousPosition.y + (this.currentPosition.y - this.previousPosition.y) * alpha,
@@ -214,10 +254,16 @@ export abstract class VehicleBody {
   }
 
   reset() {
-    const { x, y, z } = this.spawn;
+    this.placeAt(this.spawn, 0);
+  }
+
+  /** Coloca o carro em um ponto da pista, já andando a `speed` m/s. */
+  placeAt(place: Track['spawn'], speed: number) {
+    const { x, y, z } = place, rotation = spawnRotation(place);
+    const forward = rotateVector(rotation, { x: 0, y: 0, z: -1 });
     this.chassis.setTranslation({ x, y: y + 0.78, z }, true);
-    this.chassis.setRotation(spawnRotation(this.spawn), true);
-    this.chassis.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.chassis.setRotation(rotation, true);
+    this.chassis.setLinvel({ x: forward.x * speed, y: forward.y * speed, z: forward.z * speed }, true);
     this.chassis.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steering = 0;
     this.accumulator = 0;
