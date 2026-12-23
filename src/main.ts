@@ -7,6 +7,7 @@ import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { formatLapTime, LapTimer } from './racing/LapTimer';
 import { createInterlagos } from './tracks/Track';
 import { addTrackScene } from './tracks/TrackScene';
+import { Gt3Car } from './vehicles/Gt3Car';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -71,39 +72,8 @@ async function startGame() {
   const track = createInterlagos();
   addTrackScene(scene, track);
 
-  const car = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color: 0xc99b45, metalness: .7, roughness: .26 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x182536, metalness: .4, roughness: .22 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x8da9bd, metalness: .3, roughness: .18 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x111419, roughness: .95 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0xb9c0c5, metalness: .8, roughness: .25 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.05, .5, 4.2), paint);
-  body.position.y = .72; car.add(body);
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.95, .2, 1.3), paint);
-  hood.position.set(0, .98, -1.35); car.add(hood);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, .78, 1.9), dark);
-  cabin.position.set(0, 1.28, .12); car.add(cabin);
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.48, .56, .06), glass);
-  windshield.position.set(0, 1.34, -.84); windshield.rotation.x = -.18; car.add(windshield);
-  const rearGlass = windshield.clone(); rearGlass.position.z = 1.08; rearGlass.rotation.x = .18; car.add(rearGlass);
-  const wheels: THREE.Mesh[] = [];
-  for (const x of [-1.02, 1.02]) for (const z of [-1.35, 1.35]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.43, .43, .28, 20), rubber);
-    wheel.rotation.z = Math.PI / 2; wheel.position.set(x, .48, z); car.add(wheel); wheels.push(wheel);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .3, 16), metal);
-    hub.rotation.z = Math.PI / 2; hub.position.copy(wheel.position); car.add(hub);
-  }
-  const head = new THREE.MeshStandardMaterial({ color: 0xfff0bd, emissive: 0xffd77b, emissiveIntensity: .5 });
-  for (const x of [-.68, .68]) {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(.42, .14, .06), head);
-    lamp.position.set(x, .82, -2.12); car.add(lamp);
-  }
-  const tail = new THREE.MeshStandardMaterial({ color: 0xb8322d, emissive: 0x5c0805 });
-  for (const x of [-.68, .68]) {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(.42, .14, .06), tail);
-    lamp.position.set(x, .82, 2.12); car.add(lamp);
-  }
-  car.traverse((object) => { if (object instanceof THREE.Mesh) object.castShadow = true; });
+  const carVisual = new Gt3Car(renderer);
+  const car = carVisual.object;
   scene.add(car);
 
   statusElement.textContent = 'Preparando física Rapier…';
@@ -305,6 +275,11 @@ async function startGame() {
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.position.copy(visualPosition);
     car.quaternion.copy(visualQuaternion);
+    carVisual.update(delta, {
+      speedKmh: state.speedKmh,
+      steering: input.steering ?? (Number(input.right) - Number(input.left)),
+      braking: input.brake,
+    });
     // A sombra acompanha o carro, em passos fixos para não tremer.
     sun.target.position.set(Math.round(visualPosition.x / 4) * 4, 0, Math.round(visualPosition.z / 4) * 4);
     sun.position.copy(sun.target.position).add(sunOffset);
@@ -355,6 +330,7 @@ async function startGame() {
     controls.dispose();
     tiltSteering.dispose();
     vehicle.dispose();
+    carVisual.dispose();
     resizeObserver.disconnect();
     renderer.dispose();
   }, { once: true });
