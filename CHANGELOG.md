@@ -1,3 +1,14 @@
+## [0.19.0] — 2026-12-23
+**Status: implementada e verificada com controle simulado — teste com controle de verdade pendente**
+
+- Controle de videogame (Bluetooth ou cabo), a pedido do Asafe: analógico esquerdo vira, R2/RT acelera, L2/LT freia (dosando), Y/△ troca a câmera, B/○ é ré, Select reinicia e Start abre as opções.
+- Com o controle conectado, os botões de pilotagem saem da tela. Desconectar, ou desligar em "Controle de videogame" na engrenagem, traz de volta.
+- A tela fica acesa enquanto o controle está no comando, onde o navegador permite.
+
+### Validação
+- Build e controle simulado em navegador: ok.
+- Teste com controle no iPhone e no computador: pendente.
+
 ## [0.18.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

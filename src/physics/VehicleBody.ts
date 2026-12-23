@@ -8,6 +8,9 @@ export interface DrivingInput {
   brake: boolean;
   reverse: boolean;
   steering?: number;
+  /** Gatilhos analógicos, de 0 a 1; sem eles o pedal vale por inteiro. */
+  throttle?: number;
+  brakeAmount?: number;
   /** Comandos das ajudas de pilotagem, somados aos do piloto. */
   assist?: AssistCommand;
 }

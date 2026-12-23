@@ -31,7 +31,7 @@ export class CameraSwitch {
     this.apply(stored === 'inside');
   }
 
-  private toggle() {
+  toggle() {
     this.apply(!this.inside);
     try { localStorage.setItem(STORAGE_KEY, this.inside ? 'inside' : 'outside'); } catch { /* sem salvar */ }
   }

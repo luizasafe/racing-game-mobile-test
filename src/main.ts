@@ -4,6 +4,7 @@ import { ClassicVehicle } from './physics/ClassicVehicle';
 import { GT3, Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
+import { GamepadControls } from './input/GamepadControls';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { FpsDisplay } from './diagnostics/FpsDisplay';
 import { formatLapTime, LapTimer } from './racing/LapTimer';
@@ -97,7 +98,7 @@ async function startGame() {
   resetButton.textContent = 'REINICIAR';
   resetButton.setAttribute('aria-label', 'Reiniciar veículo');
   sceneElement.appendChild(resetButton);
-  resetButton.addEventListener('click', () => {
+  function restart() {
     vehicle.reset();
     lapTimer.resetRun();
     recorder.restart();
@@ -106,7 +107,8 @@ async function startGame() {
     tyreMarks.lift();
     tyreSmoke.clear();
     statusElement.textContent = 'Veículo reiniciado';
-  });
+  }
+  resetButton.addEventListener('click', restart);
 
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v2`);
   const lapDisplay = document.createElement('div');
@@ -199,7 +201,18 @@ async function startGame() {
       settingsRow('Ajuda de freio', savedSwitch('racing-lab-assist-brake', (on) => { assists.autoBrake = on; })),
       settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
   }
-  menu.add(0, settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
+  const gamepad = new GamepadControls({
+    camera: () => { if (!paused) cameraSwitch.toggle(); },
+    reset: () => { if (!paused) restart(); },
+    menu: () => menu.toggle(),
+    // Com o controle no comando, os botões de pilotagem saem da tela.
+    activeChanged: (active) => {
+      sceneElement.classList.toggle('is-gamepad', active);
+      controls.releaseAll();
+      controls.stop();
+    },
+  });
+  menu.add(0, gamepad.element, settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
   menu.add(1, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
@@ -259,8 +272,9 @@ async function startGame() {
   document.querySelector('#app')?.classList.add('is-ready');
   renderer.setAnimationLoop(() => {
     const delta = Math.min(clock.getDelta(), .1);
-    const input = controls.getInput();
-    input.steering = tiltSteering.getSteering(delta) ?? input.steering;
+    const padInput = gamepad.poll();
+    const input = padInput ?? controls.getInput();
+    if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
     const running = !paused || !state;
     if (state) input.assist = assists?.update(state);
     if (running) state = vehicle.update(delta, input);
@@ -316,7 +330,7 @@ async function startGame() {
     const frameMs = now - lastFrame;
     frames++; total += frameMs; lastFrame = now;
     resolution.frame(frameMs);
-    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [] });
+    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [] });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const fps = String(Math.round(frames * 1000 / duration));
@@ -336,6 +350,7 @@ async function startGame() {
   window.addEventListener('pagehide', () => {
     renderer.setAnimationLoop(null);
     controls.dispose();
+    gamepad.dispose();
     tiltSteering.dispose();
     engineAudio.dispose();
     vehicle.dispose();

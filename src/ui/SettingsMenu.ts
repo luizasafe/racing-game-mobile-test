@@ -47,6 +47,10 @@ export class SettingsMenu {
     this.columns[column].append(...elements);
   }
 
+  toggle() {
+    this.setOpen(this.overlay.hidden);
+  }
+
   private setOpen(open: boolean) {
     this.overlay.hidden = !open;
     this.button.setAttribute('aria-expanded', String(open));
