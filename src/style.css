@@ -566,9 +566,17 @@ body, #app, #scene, #scene canvas {
 
 /* Identificação exata do build carregado e aviso de atualização segura. */
 .build-info {
-  margin-top: 7px;
-  color: #8494a8;
-  font-size: 9px;
+  position: fixed;
+  z-index: 25;
+  top: max(7px, env(safe-area-inset-top));
+  left: max(9px, env(safe-area-inset-left));
+  max-width: min(58vw, 420px);
+  padding: 5px 7px;
+  border: 1px solid rgba(132, 148, 168, .25);
+  border-radius: 7px;
+  background: rgba(8, 13, 22, .72);
+  color: #aab7c7;
+  font-size: 8px;
   line-height: 1.35;
   overflow-wrap: anywhere;
   pointer-events: none;
