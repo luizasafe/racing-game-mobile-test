@@ -26,6 +26,7 @@ export class TouchControls {
     this.addButton(pedals, 'brake', 'FREIO', 'Frear');
     this.addButton(pedals, 'accelerate', 'ACELERAR', 'Acelerar');
     this.addButton(pedals, 'reverse', 'RÉ', 'Marcha à ré');
+    steering.dataset.steeringCluster = 'true';
     this.element.append(steering, pedals);
   }
 
@@ -79,6 +80,13 @@ export class TouchControls {
       button.removeEventListener('lostpointercapture', release);
     });
     parent.appendChild(button);
+  }
+
+  setTiltMode(enabled: boolean) {
+    const steering = this.element.querySelector<HTMLElement>('[data-steering-cluster]');
+    if (steering) steering.hidden = enabled;
+    this.state.left = false;
+    this.state.right = false;
   }
 
   getInput(): DrivingInput {
