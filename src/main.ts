@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import { VehiclePhysics } from './physics/VehiclePhysics';
 import { TouchControls } from './input/TouchControls';
+import { TiltSteering } from './input/TiltSteering';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { formatLapTime, LapTimer, type TrackGate } from './racing/LapTimer';
 
@@ -211,7 +212,8 @@ async function startGame() {
   statusElement.textContent = 'Preparando física Rapier…';
   const vehicle = await VehiclePhysics.create(vertices, indices, trackRadiusX, trackRadiusZ, roadWidth);
   const controls = new TouchControls();
-  sceneElement.appendChild(controls.element);
+  const tiltSteering = new TiltSteering(controls);
+  sceneElement.append(controls.element, tiltSteering.element);
 
   const resetButton = document.createElement('button');
   resetButton.className = 'reset-button';
@@ -394,6 +396,7 @@ async function startGame() {
   renderer.setAnimationLoop(() => {
     const delta = Math.min(clock.getDelta(), .1);
     const input = controls.getInput();
+    input.steering = tiltSteering.getSteering(delta);
     const state = vehicle.update(delta, input);
     recorder.sample(delta, state, input);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
@@ -417,7 +420,7 @@ async function startGame() {
     const dynamicOffset = offset.clone();
     dynamicOffset.y += speedRatio * 1.1;
     dynamicOffset.z += speedRatio * 2.0;
-    const steerLean = (Number(input.right) - Number(input.left)) * 0.35;
+    const steerLean = (input.steering ?? (Number(input.right) - Number(input.left))) * 0.35;
     dynamicOffset.x += steerLean;
     const followOffset = dynamicOffset.applyQuaternion(visualQuaternion);
     desiredCamera.copy(visualPosition).add(followOffset);
@@ -445,6 +448,7 @@ async function startGame() {
     renderer.setAnimationLoop(null);
     recorder.persist();
     controls.dispose();
+    tiltSteering.dispose();
     vehicle.dispose();
     resizeObserver.disconnect();
     renderer.dispose();
