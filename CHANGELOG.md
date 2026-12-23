@@ -1,3 +1,19 @@
+## [0.15.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Visual novo, etapa 1, a pedido do Asafe (iPhone 14 como base e 30 FPS como mínimo).
+- Luz de fim de tarde, céu com nuvens e neblina que esquenta na direção do sol. As sombras alcançam mais longe e agora incluem árvores, boxes, arquibancadas e pórtico.
+- Asfalto com pedrinhas em relevo, brilho contra o sol, traçado emborrachado, marcas de freada e emendas. Grama e brita com texturas próprias, sem repetição aparente.
+- Cerca de 900 árvores com folhas, em três tipos, no lugar das 420 bolas verdes.
+- A pintura do carro reflete o céu do jogo, e a traseira ganhou para-choque pintado.
+- Imagem mais nítida: a resolução sobe de 1,5x para 2x (até 2,25x se sobrar desempenho) e baixa sozinha, em degraus, quando a média cai abaixo de 40 FPS.
+- Direção, freio, motor e aderência não mudaram.
+
+### Validação
+- Build e pilotagem simulada em navegador (844×390, câmeras externa e interna, carro novo e antigo): sem erros.
+- Ajuste de nitidez conferido com tempos de quadro simulados: aparelho folgado, lento e travado em 30 FPS.
+- FPS real só no aparelho. Teste no iPhone: pendente.
+
 ## [0.14.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

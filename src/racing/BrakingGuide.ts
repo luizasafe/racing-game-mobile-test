@@ -83,7 +83,7 @@ export class BrakingGuide {
     geometry.setDrawRange(0, 0);
 
     this.mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-      map: arrowTexture(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      map: arrowTexture(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
       polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
     }));
     // Os limites da malha cobrem a pista toda; o que se desenha é só a janela à frente.

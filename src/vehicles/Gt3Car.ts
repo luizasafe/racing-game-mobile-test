@@ -4,7 +4,7 @@ import {
   ARCH_RADIUS, AXLE, bodyStation, bodyStations, box, CABIN, cabinStations, GROUND, HUB_Y, merge, tint, TRACK, WHEEL_RADIUS, WHEEL_WIDTH,
 } from './carShape';
 import { Gt3Cockpit, type CockpitReadout } from './Gt3Cockpit';
-import { createLiveryTexture, createReflections, liveryUv, TEAM } from './gt3Livery';
+import { createLiveryTexture, liveryUv, TEAM } from './gt3Livery';
 
 export interface CarVisualInput {
   speedKmh: number;
@@ -92,6 +92,7 @@ function blackParts(front: LoftStation, rear: LoftStation) {
     // Hastes dos retrovisores e escapamentos.
     parts.push(box(0.16, 0.02, 0.03, side * 0.88, 0.95, -0.62, 0, 0, side * 0.25));
     parts.push(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 16, 1, true).rotateX(Math.PI / 2).translate(side * 0.13, 0.5, 2.2));
+    parts.push(new THREE.CircleGeometry(0.075, 16).translate(side * 0.13, 0.5, 2.196));
   }
   return merge(parts);
 }
@@ -150,11 +151,25 @@ function extractGroup(geometry: THREE.BufferGeometry, key: number) {
   return part;
 }
 
-function paintedParts() {
+const REAR_PANEL_BOTTOM = 0.44;
+
+/** Para-choque traseiro pintado, com uma faixa preta onde ficam as lanternas. */
+function rearPanel(rear: LoftStation) {
+  const outline = [...rear.side, ...rear.top.slice(1)].filter(([, y]) => y > REAR_PANEL_BOTTOM);
+  outline.unshift([outline[0][0], REAR_PANEL_BOTTOM]);
+  const points = [...outline, ...outline.slice(0, -1).reverse().map(([x, y]): [number, number] => [-x, y])];
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x * 0.985, REAR_PANEL_BOTTOM + (y - REAR_PANEL_BOTTOM) * 0.98)));
+  shape.holes.push(new THREE.Path([[-0.905, 0.615], [0.905, 0.615], [0.885, 0.84], [-0.885, 0.84]].map(([x, y]) => new THREE.Vector2(x, y))));
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 })
+    .translate(0, 0, rear.z - 0.006);
+}
+
+function paintedParts(rear: LoftStation) {
   const parts: THREE.BufferGeometry[] = [
     box(0.05, 0.07, 0.02, 0.5, 0.3, -2.33), box(0.05, 0.07, 0.02, -0.5, 0.42, 2.2),
   ].map((part) => tint(part, TEAM.accent));
   const paint = (part: THREE.BufferGeometry) => parts.push(tint(part, TEAM.base));
+  paint(rearPanel(rear));
   for (const side of [1, -1]) {
     parts.push(tint(box(0.016, 0.03, 0.4, side * 0.93, 1.385, 2.2, -0.05), TEAM.accent));
     paint(new THREE.SphereGeometry(0.1, 14, 10).scale(1, 0.62, 0.72).translate(side * 0.98, 0.98, -0.62));
@@ -221,20 +236,17 @@ export class Gt3Car {
   private readonly wheel = new THREE.Object3D();
   private spin = 0;
   private readonly brakeLight: THREE.MeshStandardMaterial;
-  private readonly reflections: THREE.WebGLRenderTarget;
   private readonly cockpit: Gt3Cockpit;
   private steering = 0;
 
-  constructor(renderer: THREE.WebGLRenderer) {
-    this.reflections = createReflections(renderer);
-    const envMap = this.reflections.texture;
+  constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture) {
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const glossy = { envMap, metalness: 0.25, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.06 };
     const paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: createLiveryTexture(anisotropy) });
     const plainPaint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, vertexColors: true });
     const glass = new THREE.MeshStandardMaterial({ envMap, color: 0x0b1016, metalness: 0.85, roughness: 0.07, envMapIntensity: 0.8 });
-    const carbon = new THREE.MeshStandardMaterial({ envMap, color: 0x17191d, metalness: 0.3, roughness: 0.42, envMapIntensity: 0.6, side: THREE.DoubleSide });
-    const black = new THREE.MeshStandardMaterial({ envMap, color: 0x08090b, roughness: 0.8, envMapIntensity: 0.4, side: THREE.DoubleSide });
+    const carbon = new THREE.MeshStandardMaterial({ envMap, color: 0x1b1d21, metalness: 0.2, roughness: 0.62, envMapIntensity: 0.9, side: THREE.DoubleSide });
+    const black = new THREE.MeshStandardMaterial({ envMap, color: 0x101216, roughness: 0.62, envMapIntensity: 1.1, side: THREE.DoubleSide });
     const rubber = new THREE.MeshStandardMaterial({ envMap, color: 0x121316, roughness: 0.88, envMapIntensity: 0.5 });
     const alloy = new THREE.MeshStandardMaterial({ envMap, vertexColors: true, metalness: 0.85, roughness: 0.32, side: THREE.DoubleSide });
     const lamp = new THREE.MeshStandardMaterial({ envMap, color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 1.6 });
@@ -260,7 +272,7 @@ export class Gt3Car {
     });
     add(carbonParts(), carbon, true);
     add(blackParts(stations[0], stations[stations.length - 1]), black);
-    add(paintedParts(), plainPaint);
+    add(paintedParts(stations[stations.length - 1]), plainPaint);
 
     const lamps: THREE.BufferGeometry[] = [], lenses: THREE.BufferGeometry[] = [], tails: THREE.BufferGeometry[] = [];
     for (const side of [1, -1]) {
@@ -320,7 +332,6 @@ export class Gt3Car {
   }
 
   dispose() {
-    this.reflections.dispose();
     this.cockpit.dispose();
   }
 }

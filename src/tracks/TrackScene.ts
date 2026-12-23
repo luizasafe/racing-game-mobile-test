@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { offsetPoint, WALL_THICKNESS, type Track, type TrackNode } from './Track';
-import { createRandom, noiseTexture } from './sceneTools';
-import { addCity, addPitBuilding, addTerrain, createCity, type Block, type Ground } from './Surroundings';
+import { offsetPoint, ROAD_LIFT, WALL_THICKNESS, type Track, type TrackNode } from './Track';
+import { createRandom } from './sceneTools';
+import { addCity, addPitBuilding, addTerrain, createCity } from './Surroundings';
+import { addTrees } from './Trees';
+import { createGroundMaterials } from '../graphics/groundMaterials';
 
 type Offset = (node: TrackNode) => number;
 const CORNER = 1 / 130;
@@ -22,7 +24,7 @@ function ribbon(
     for (const node of [from, to]) for (const [offset, height] of [[inner(node), y], [outer(node), yOuter]]) {
       const point = offsetPoint(node, offset);
       positions.push(point.x, node.y + height, point.z);
-      uvs.push(point.x / 4, point.z / 4);
+      uvs.push(point.x, point.z);
       if (color) { const c = color(i); colors.push(c.r, c.g, c.b); }
     }
     indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
@@ -64,7 +66,7 @@ export function findBrakingZones(track: Track) {
   return zones;
 }
 
-export function addTrackScene(scene: THREE.Scene, track: Track) {
+export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THREE.Texture) {
   const { nodes } = track;
   const double = { side: THREE.DoubleSide };
   const add = (geometry: THREE.BufferGeometry, material: THREE.Material, receiveShadow = true) => {
@@ -74,24 +76,20 @@ export function addTrackScene(scene: THREE.Scene, track: Track) {
     return mesh;
   };
 
-  const ground = addTerrain(scene, track);
-  const verge = new THREE.MeshLambertMaterial({ map: noiseTexture('#5f7a45', 34, 0.16), ...double });
-  add(ribbon(track, (node) => node.wallLeft, (node) => node.left, -0.05), verge);
-  add(ribbon(track, (node) => -node.right, (node) => -node.wallRight, -0.05), verge);
+  const materials = createGroundMaterials(reflections);
+  const ground = addTerrain(scene, track, materials.terrain);
+  add(ribbon(track, (node) => node.wallLeft, (node) => node.left, -0.05), materials.grass);
+  add(ribbon(track, (node) => -node.right, (node) => -node.wallRight, -0.05), materials.grass);
 
   // Brita no lado de fora das curvas.
-  const gravel = new THREE.MeshLambertMaterial({ map: noiseTexture('#b7a47e', 46, 1), ...double });
   for (const side of [1, -1]) {
     const wall: Offset = (node) => side * (side === 1 ? node.wallLeft : node.wallRight);
     const edge: Offset = (node) => side * ((side === 1 ? node.left : node.right) + 3);
     add(ribbon(track, edge, wall, 0.004, (node) =>
-      -side * node.curvature > CORNER && Math.abs(wall(node)) - Math.abs(edge(node)) > 3), gravel);
+      -side * node.curvature > CORNER && Math.abs(wall(node)) - Math.abs(edge(node)) > 3), materials.gravel);
   }
 
-  add(
-    ribbon(track, (node) => node.left, (node) => -node.right, 0.02),
-    new THREE.MeshLambertMaterial({ map: noiseTexture('#3b3e43', 26, 1), ...double }),
-  );
+  add(roadGeometry(track), materials.asphalt);
 
   const paint = new THREE.MeshLambertMaterial({ color: 0xeeece4, ...double });
   const curbMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, ...double });
@@ -143,10 +141,12 @@ export function addTrackScene(scene: THREE.Scene, track: Track) {
   const gantryLeft = start.wallLeft + 0.8, gantryRight = start.wallRight + 0.8;
   const beam = new THREE.Mesh(new THREE.BoxGeometry(gantryLeft + gantryRight, 1.1, 0.6), steel);
   place(beam, start, (gantryLeft - gantryRight) / 2, 11);
+  beam.castShadow = true;
   scene.add(beam);
   for (const lateral of [gantryLeft, -gantryRight]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 11.5, 0.5), steel);
     place(post, start, lateral, 5.75);
+    post.castShadow = true;
     scene.add(post);
   }
 
@@ -163,16 +163,15 @@ export function addTrackScene(scene: THREE.Scene, track: Track) {
     scene.add(board);
   }
 
-  addRubber(track, add);
-  addPitBuilding(scene, track);
+  addPitBuilding(scene, track, materials.apron);
   addGrandstands(scene, track, place);
   const city = createCity(ground);
   addCity(scene, ground, city);
   addTrees(scene, ground, track, city);
 }
 
-/** Asfalto emborrachado: trilho escuro por onde os carros passam e marcas de freada. */
-function addRubber(track: Track, add: (geometry: THREE.BufferGeometry, material: THREE.Material) => THREE.Mesh) {
+/** Asfalto, com os dados que o material usa para desenhar o traçado emborrachado e as freadas. */
+function roadGeometry(track: Track) {
   const { nodes } = track, count = nodes.length, reach = Math.round(36 / track.spacing);
   const line = nodes.map((node, i) => {
     let sum = 0;
@@ -180,23 +179,34 @@ function addRubber(track: Track, add: (geometry: THREE.BufferGeometry, material:
     const room = (sum > 0 ? node.left : node.right) - 2.4;
     return room * Math.tanh((sum / (reach * 2 + 1)) * 90);
   });
-  const layer = (opacity: number, order: number) => new THREE.MeshLambertMaterial({
-    color: 0x16181b, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
-    polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order,
-  });
-  const shifted = (extra: number) => {
-    const offsets = new Map(nodes.map((node, i) => [node, line[i] + extra]));
-    return (node: TrackNode) => offsets.get(node)!;
-  };
-  add(ribbon(track, shifted(2.1), shifted(-2.1), 0.024), layer(0.2, 1));
-  add(ribbon(track, shifted(1.2), shifted(-1.2), 0.027), layer(0.24, 2));
-  const braking = new Set<number>(), length = Math.round(85 / track.spacing);
-  for (const zone of findBrakingZones(track)) {
-    for (let k = 0; k <= length; k++) braking.add((zone - k + count) % count);
+  const braking = new Float32Array(count), length = Math.round(95 / track.spacing);
+  for (const zone of findBrakingZones(track)) for (let k = 0; k <= length; k++) {
+    // Surge aos poucos e fica mais forte perto da curva.
+    braking[(zone - k + count) % count] = Math.min(1, (length - k) / (length * 0.5));
   }
-  for (const lateral of [-0.95, 0.65]) {
-    add(ribbon(track, shifted(lateral + 0.3), shifted(lateral), 0.03, (_, i) => braking.has(i)), layer(0.4, 3));
+  const positions: number[] = [], uvs: number[] = [], road: number[] = [], edge: number[] = [], indices: number[] = [];
+  for (let i = 0; i <= count; i++) {
+    const node = nodes[i % count];
+    // O centro também tem um ponto, para a distância até a borda valer dos dois lados.
+    for (const lateral of [node.left, 0, -node.right]) {
+      const point = offsetPoint(node, lateral);
+      positions.push(point.x, node.y + ROAD_LIFT, point.z);
+      uvs.push(point.x, point.z);
+      road.push(lateral, line[i % count], braking[i % count], i * track.spacing);
+      edge.push(lateral === 0 ? Math.min(node.left, node.right) : 0);
+    }
+    if (i === count) break;
+    const n = i * 3;
+    for (const k of [n, n + 1]) indices.push(k, k + 1, k + 3, k + 1, k + 4, k + 3);
   }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('road', new THREE.Float32BufferAttribute(road, 4));
+  geometry.setAttribute('edge', new THREE.Float32BufferAttribute(edge, 1));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 /** Público visto de longe: pontos coloridos sobre fundo escuro. */
@@ -250,31 +260,7 @@ function addGrandstands(
     }
     put(covers, s, node, -(base + (rows - 1) * depth / 2), 12.5);
   });
+  for (const mesh of [steps, covers]) mesh.castShadow = mesh.receiveShadow = true;
+  seats.receiveShadow = true;
   scene.add(steps, seats, covers);
-}
-
-function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city: Block[]) {
-  const random = createRandom(1940), { nodes } = track;
-  const spots: Array<{ x: number; z: number; scale: number }> = [];
-  for (let attempt = 0; attempt < 2400 && spots.length < 420; attempt++) {
-    const node = nodes[Math.floor(random() * nodes.length)];
-    const x = node.x + (random() * 2 - 1) * 190, z = node.z + (random() * 2 - 1) * 190;
-    const gap = ground.gap(x, z);
-    if (gap < 20 || gap > 170) continue;
-    // A área dos boxes e das arquibancadas fica livre.
-    if (nodes.slice(0, 150).some((other) => Math.hypot(other.x - x, other.z - z) < 75)) continue;
-    if (city.some((block) => Math.hypot(block.x - x, block.z - z) < Math.max(block.width, block.depth) / 2 + 4)) continue;
-    spots.push({ x, z, scale: 0.8 + random() * 0.9 });
-  }
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 2.6, 5), new THREE.MeshLambertMaterial({ color: 0x5b4632 }), spots.length);
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.3, 1), new THREE.MeshLambertMaterial(), spots.length);
-  const dummy = new THREE.Object3D(), color = new THREE.Color();
-  spots.forEach(({ x, z, scale }, i) => {
-    dummy.scale.setScalar(scale);
-    const base = ground.height(x, z) - 0.2;
-    dummy.position.set(x, base + 1.3 * scale, z); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = base + 4.2 * scale; dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
-    crowns.setColorAt(i, color.setHSL(0.27 + random() * 0.06, 0.3 + random() * 0.12, 0.2 + random() * 0.09));
-  });
-  scene.add(trunks, crowns);
 }
