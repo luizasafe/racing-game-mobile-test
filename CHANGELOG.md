@@ -1,4 +1,4 @@
-## [0.7.1] — 2026-12-23
+## [0.7.3] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
 - Som do motor sintetizado no próprio jogo: a rotação sobe e cai com a velocidade e o acelerador.
@@ -10,6 +10,19 @@
 
 ### Validação
 - Teste no iPhone: pendente.
+
+## [0.7.2] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Carro GT3 original, com equipe e marcas fictícias, no lugar do modelo de blocos.
+- Carroceria contínua com recortes de roda, cabine envidraçada, faróis, grade, divisor dianteiro, saias, difusor e asa traseira.
+- Pintura com verniz e reflexos de céu e horizonte, usados só no carro.
+- Rodas giram conforme a velocidade e acompanham a direção; a luz de freio acende ao frear.
+- Modelo gerado por código em `src/vehicles/`, sem arquivos externos: cerca de 15 mil triângulos e menos chamadas de desenho que o carro anterior.
+- Somente visual: motor, freio, suspensão, aderência e tamanho de colisão inalterados.
+
+### Validação
+- Teste no iPhone: pendente, incluindo FPS.
 
 ## [0.7.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
