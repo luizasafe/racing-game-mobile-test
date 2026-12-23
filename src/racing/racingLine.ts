@@ -1,0 +1,97 @@
+import type { TrackNode } from '../tracks/Track';
+
+/** O que o carro consegue fazer. Velocidades em m/s, acelerações em m/s². */
+export interface CarLimits {
+  topSpeed: number;
+  lateralAccel(speed: number): number;
+  brakeDecel(speed: number): number;
+}
+
+export interface LinePoint { x: number; y: number; z: number }
+
+export interface RacingLine {
+  points: LinePoint[];
+  /** Velocidade máxima em cada ponto que ainda permite fazer o que vem depois (m/s). */
+  maxSpeed: number[];
+}
+
+const G = 9.81;
+/** Distância mínima entre o centro da linha e a borda do asfalto: meio carro e folga. */
+const EDGE_MARGIN = 1.3;
+
+/** Traçado ideal: dentro do asfalto, o caminho com as curvas mais abertas. */
+function idealPath(nodes: TrackNode[]): LinePoint[] {
+  const count = nodes.length;
+  const offset = new Array<number>(count).fill(0);
+  const x = (i: number) => nodes[i].x + nodes[i].tz * offset[i];
+  const z = (i: number) => nodes[i].z - nodes[i].tx * offset[i];
+
+  // Do traço grosso ao fino: as correções longas convergem muito mais rápido.
+  for (const stride of [16, 8, 4, 2, 1]) {
+    const ids: number[] = [];
+    for (let i = 0; i + stride / 2 < count; i += stride) ids.push(i);
+    const n = ids.length, at = (k: number) => ids[(k + n) % n];
+    for (let pass = 0; pass < 250; pass++) {
+      for (let k = 0; k < n; k++) {
+        const a = at(k - 2), b = at(k - 1), i = ids[k], c = at(k + 1), d = at(k + 2);
+        const node = nodes[i];
+        const targetX = (4 * (x(b) + x(c)) - x(a) - x(d)) / 6;
+        const targetZ = (4 * (z(b) + z(c)) - z(a) - z(d)) / 6;
+        const wanted = (targetX - node.x) * node.tz - (targetZ - node.z) * node.tx;
+        offset[i] = Math.max(-Math.max(0, node.right - EDGE_MARGIN),
+          Math.min(Math.max(0, node.left - EDGE_MARGIN), wanted));
+      }
+    }
+    // Preenche os nós intermediários antes de refinar.
+    for (let k = 0; k < n; k++) {
+      const from = ids[k], to = at(k + 1), gap = (to - from + count) % count;
+      for (let j = 1; j < gap; j++) {
+        offset[(from + j) % count] = offset[from] + (offset[to] - offset[from]) * (j / gap);
+      }
+    }
+  }
+  return nodes.map((node, i) => ({ x: x(i), y: node.y, z: z(i) }));
+}
+
+/** Raio das curvas da linha, como curvatura (1/m), com média curta para tirar ruído. */
+function curvatureOf(points: LinePoint[]) {
+  const count = points.length, at = (i: number) => points[(i + count) % count];
+  const raw = points.map((b, i) => {
+    const a = at(i - 3), c = at(i + 3);
+    const area = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+    const sides = Math.hypot(b.x - a.x, b.z - a.z) * Math.hypot(c.x - b.x, c.z - b.z) * Math.hypot(c.x - a.x, c.z - a.z);
+    return sides ? Math.abs(2 * area / sides) : 0;
+  });
+  return raw.map((_, i) => {
+    let sum = 0;
+    for (let k = -2; k <= 2; k++) sum += raw[(i + k + count) % count];
+    return sum / 5;
+  });
+}
+
+export function buildRacingLine(nodes: TrackNode[], car: CarLimits): RacingLine {
+  const points = idealPath(nodes), curvature = curvatureOf(points), count = points.length;
+
+  // Limite em cada curva. A aderência pode depender da velocidade (asas), por isso repete.
+  const maxSpeed = curvature.map((k) => {
+    let speed = car.topSpeed;
+    for (let pass = 0; pass < 12; pass++) {
+      const corner = k > 1e-5 ? Math.sqrt(car.lateralAccel(speed) / k) : car.topSpeed;
+      speed = (speed + Math.min(car.topSpeed, corner)) / 2;
+    }
+    return speed;
+  });
+
+  // De trás para frente: quanto dá para chegar em cada ponto e ainda frear a tempo.
+  // Duas voltas, para a curva do começo valer também no fim da reta.
+  for (let step = 2 * count - 1; step >= 0; step--) {
+    const i = step % count, j = (i + 1) % count;
+    const length = Math.hypot(points[j].x - points[i].x, points[j].z - points[i].z);
+    const next = maxSpeed[j];
+    // Parte da aderência já está ocupada fazendo a curva; subida ajuda a frear.
+    const used = Math.min(0.95, next * next * curvature[j] / car.lateralAccel(next));
+    const decel = car.brakeDecel(next) * Math.sqrt(1 - used * used) + G * nodes[i].grade;
+    maxSpeed[i] = Math.min(maxSpeed[i], Math.sqrt(next * next + 2 * Math.max(1, decel) * length));
+  }
+  return { points, maxSpeed };
+}
