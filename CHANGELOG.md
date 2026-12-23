@@ -1,5 +1,18 @@
 # Histórico de versões — Racing Lab
 
+## [0.3.2] — 2026-12-23
+**Status: correção publicada — teste no iPhone pendente**
+
+- Desativada a seleção de texto e a chamada do menu de toque longo dentro do jogo no Safari iOS (`user-select` e `-webkit-touch-callout`).
+- Bloqueados os eventos `contextmenu` na área da cena e `selectstart` no documento.
+- Mantidos sem alterações a física, a pista e a câmera.
+
+### Validação
+- Alteração de CSS e eventos aplicada; sem teste manual no iPhone nesta etapa.
+- Build e deploy serão confirmados pelo GitHub Actions.
+- Teste solicitado: manter o dedo pressionado em Reiniciar, FPS, velocímetro, pedais e área do jogo; nenhum menu de seleção deve surgir e os botões devem continuar respondendo.
+
+
 ## [0.3.1] — 2026-12-23
 **Status: correção publicada — validação no iPhone pendente**
 
