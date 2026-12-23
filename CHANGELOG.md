@@ -1,3 +1,15 @@
+## [0.3.6] — 2026-12-23
+**Status: implementação commitada — build, deploy e teste no iPhone pendentes**
+
+- Reforçado o bloqueio de seleção de texto e do menu de toque longo do Safari em toda a página, incluindo avisos e elementos fora de `#app`.
+- Bloqueados também os eventos globais de menu de contexto e início de arraste.
+- Mantidos os controles interativos por toque; nenhuma alteração na física ou na telemetria.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste manual no iPhone: pressionar e segurar em textos, velocímetro, FPS, controles e avisos; nenhum menu de seleção deve aparecer e os botões devem continuar funcionando.
+
 ## [0.3.5] — 2026-12-23
 **Status: implementação commitada — build, deploy e teste no iPhone pendentes**
 
