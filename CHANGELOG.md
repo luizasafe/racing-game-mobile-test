@@ -1,3 +1,19 @@
+## [0.7.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Interlagos substitui a pista oval, com traçado real de 4,3 km e largura variável. Pista plana: o relevo ainda não foi feito.
+- Zebras, brita nas saídas de curva, muros, grid, pórtico de largada, arquibancadas e árvores.
+- Placas de 150, 100 e 50 m antes das freadas fortes.
+- Muros físicos gerados a partir dos mesmos pontos dos muros desenhados.
+- Recorde de volta guardado por pista; o recorde do oval não é aproveitado.
+- Sombra acompanha o carro e o alcance de visão aumentou.
+- Pista e cenário em módulos próprios (`src/tracks/`).
+- Motor, freio, suspensão e aderência do carro inalterados.
+- Dados do traçado: TUMFTM/racetrack-database (LGPL-3.0), com dados do OpenStreetMap (ODbL).
+
+### Validação
+- Teste no iPhone: pendente, incluindo FPS.
+
 ## [0.6.3] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

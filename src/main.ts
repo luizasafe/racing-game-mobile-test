@@ -4,7 +4,9 @@ import { VehiclePhysics } from './physics/VehiclePhysics';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
-import { formatLapTime, LapTimer, type TrackGate } from './racing/LapTimer';
+import { formatLapTime, LapTimer } from './racing/LapTimer';
+import { createInterlagos } from './tracks/Track';
+import { addTrackScene } from './tracks/TrackScene';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -47,8 +49,8 @@ document.title = `Racing Lab v${loadedVersion}`;
 async function startGame() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#91a9bc');
-  scene.fog = new THREE.Fog('#91a9bc', 75, 170);
-  const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.1, 220);
+  scene.fog = new THREE.Fog('#91a9bc', 180, 720);
+  const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 760);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
@@ -59,120 +61,15 @@ async function startGame() {
 
   scene.add(new THREE.HemisphereLight(0xdcecff, 0x526044, 2));
   const sun = new THREE.DirectionalLight(0xfff0d5, 2.8);
-  sun.position.set(-30, 50, 25);
+  const sunOffset = new THREE.Vector3(-30, 50, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
   sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
-  scene.add(sun);
+  scene.add(sun, sun.target);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ color: 0x526b45, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.12; ground.receiveShadow = true; scene.add(ground);
-
-  const trackRadiusX = 34, trackRadiusZ = 21, roadWidth = 9, count = 160;
-  const points: THREE.Vector3[] = [];
-  for (let i = 0; i <= count; i++) {
-    const a = i / count * Math.PI * 2;
-    points.push(new THREE.Vector3(Math.cos(a) * trackRadiusX, 0, Math.sin(a) * trackRadiusZ));
-  }
-  const curve = new THREE.CatmullRomCurve3(points, true, 'centripetal');
-  const createGate = (t: number): TrackGate => {
-    const point = curve.getPointAt(t);
-    const tangent = curve.getTangentAt(t).normalize();
-    return { x: point.x, z: point.z, tangentX: tangent.x, tangentZ: tangent.z };
-  };
-  const finishGate = createGate(0);
-  const lapCheckpoints = [0.25, 0.5, 0.75].map(createGate);
-
-  const checkpointLineMaterial = new THREE.MeshStandardMaterial({
-    color: 0xf2c94c,
-    emissive: 0x6b4b08,
-    emissiveIntensity: 0.35,
-    roughness: 0.7,
-  });
-  const drawTrackLine = (gate: TrackGate, material: THREE.Material, depth: number) => {
-    const line = new THREE.Mesh(new THREE.BoxGeometry(roadWidth, 0.035, depth), material);
-    line.position.set(gate.x, 0.065, gate.z);
-    line.rotation.y = Math.atan2(-gate.tangentZ, gate.tangentX) + Math.PI / 2;
-    line.receiveShadow = true;
-    scene.add(line);
-  };
-  lapCheckpoints.forEach((gate) => drawTrackLine(gate, checkpointLineMaterial, 0.2));
-
-  const finishSide = new THREE.Vector3(-finishGate.tangentZ, 0, finishGate.tangentX);
-  const finishAngle = Math.atan2(-finishGate.tangentZ, finishGate.tangentX) + Math.PI / 2;
-  const finishMaterials = [
-    new THREE.MeshBasicMaterial({ color: 0xf4f4ef }),
-    new THREE.MeshBasicMaterial({ color: 0x20242a }),
-  ];
-  for (let tile = 0; tile < 12; tile++) {
-    const offset = -roadWidth / 2 + (tile + 0.5) * roadWidth / 12;
-    const checker = new THREE.Mesh(
-      new THREE.BoxGeometry(roadWidth / 12, 0.04, 0.42),
-      finishMaterials[tile % 2],
-    );
-    checker.position.set(
-      finishGate.x + finishSide.x * offset,
-      0.07,
-      finishGate.z + finishSide.z * offset,
-    );
-    checker.rotation.y = finishAngle;
-    scene.add(checker);
-  }
-  const vertices: number[] = [], indices: number[] = [];
-  for (let i = 0; i <= count; i++) {
-    const p = curve.getPointAt(i / count), tangent = curve.getTangentAt(i / count).normalize();
-    const side = new THREE.Vector3(-tangent.z, 0, tangent.x);
-    const left = p.clone().addScaledVector(side, roadWidth / 2);
-    const right = p.clone().addScaledVector(side, -roadWidth / 2);
-    vertices.push(left.x, .02, left.z, right.x, .02, right.z);
-    if (i < count) { const n = i * 2; indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); }
-  }
-  const roadGeometry = new THREE.BufferGeometry();
-  roadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  roadGeometry.setIndex(indices); roadGeometry.computeVertexNormals();
-  const road = new THREE.Mesh(roadGeometry, new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: .95, side: THREE.DoubleSide }));
-  road.receiveShadow = true; scene.add(road);
-
-  const white = new THREE.MeshStandardMaterial({ color: 0xe9e5d9 });
-  const red = new THREE.MeshStandardMaterial({ color: 0xc94c3e });
-  const dash = new THREE.MeshBasicMaterial({ color: 0xb8b8ad });
-  for (const sign of [-1, 1]) for (let i = 0; i < 64; i++) {
-    const p = curve.getPointAt(i / 64), t = curve.getTangentAt(i / 64).normalize();
-    const side = new THREE.Vector3(-t.z, 0, t.x);
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(1.45, .12, .72), i % 2 ? red : white);
-    curb.position.copy(p).addScaledVector(side, sign * (roadWidth / 2 + .38));
-    curb.position.y = .08; curb.rotation.y = Math.atan2(-t.z, t.x); scene.add(curb);
-  }
-  for (let i = 0; i < 80; i += 2) {
-    const p = curve.getPointAt(i / 80), t = curve.getTangentAt(i / 80);
-    const mark = new THREE.Mesh(new THREE.BoxGeometry(1.1, .025, .1), dash);
-    mark.position.set(p.x, .05, p.z); mark.rotation.y = Math.atan2(-t.z, t.x); scene.add(mark);
-  }
-
-  const barrierMaterial = new THREE.MeshStandardMaterial({ color: 0xd7d9d4 });
-  for (const side of [-1, 1]) for (let i = 0; i < 120; i++) {
-    const a = i / 120 * Math.PI * 2, next = (i + 1) / 120 * Math.PI * 2;
-    const rx = trackRadiusX + side * (roadWidth / 2 + .62);
-    const rz = trackRadiusZ + side * (roadWidth / 2 + .62);
-    const x = Math.cos(a) * rx, z = Math.sin(a) * rz;
-    const nx = Math.cos(next) * rx, nz = Math.sin(next) * rz;
-    const dx = nx - x, dz = nz - z;
-    const barrier = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx, dz) + .12, .75, .56), barrierMaterial);
-    barrier.position.set((x + nx) / 2, .48, (z + nz) / 2);
-    barrier.rotation.y = Math.atan2(-dz, dx);
-    barrier.castShadow = true; scene.add(barrier);
-  }
-
-  const treeTrunkMaterial = new THREE.MeshStandardMaterial({ color: 0x5b4632 });
-  const foliageMaterial = new THREE.MeshStandardMaterial({ color: 0x294b35 });
-  for (let i = 0; i < 16; i++) {
-    const a = i / 16 * Math.PI * 2, x = Math.cos(a) * 53, z = Math.sin(a) * 39;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.22, .3, 2, 7), treeTrunkMaterial);
-    trunk.position.set(x, 1, z); scene.add(trunk);
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(1.4, 8, 6), foliageMaterial);
-    crown.position.set(x, 2.5, z); crown.scale.y = 1.15; crown.castShadow = true; scene.add(crown);
-  }
+  const track = createInterlagos();
+  addTrackScene(scene, track);
 
   const car = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({ color: 0xc99b45, metalness: .7, roughness: .26 });
@@ -210,7 +107,7 @@ async function startGame() {
   scene.add(car);
 
   statusElement.textContent = 'Preparando física Rapier…';
-  const vehicle = await VehiclePhysics.create(vertices, indices, trackRadiusX, trackRadiusZ, roadWidth);
+  const vehicle = await VehiclePhysics.create(track);
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
   sceneElement.append(controls.element, tiltSteering.element, tiltSteering.toggleButton);
@@ -229,7 +126,7 @@ async function startGame() {
     statusElement.textContent = 'Veículo reiniciado';
   });
 
-  const lapTimer = new LapTimer(finishGate, lapCheckpoints, roadWidth / 2 + 0.9);
+  const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v1`);
   const lapDisplay = document.createElement('div');
   lapDisplay.className = 'lap-display';
   lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>—</strong></div>
@@ -408,6 +305,9 @@ async function startGame() {
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.position.copy(visualPosition);
     car.quaternion.copy(visualQuaternion);
+    // A sombra acompanha o carro, em passos fixos para não tremer.
+    sun.target.position.set(Math.round(visualPosition.x / 4) * 4, 0, Math.round(visualPosition.z / 4) * 4);
+    sun.position.copy(sun.target.position).add(sunOffset);
     currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
     const lapState = lapTimer.update(state.position, delta);

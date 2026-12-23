@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
+import { WALL_THICKNESS, type Track } from '../tracks/Track';
 
 export interface DrivingInput {
   left: boolean;
@@ -45,6 +46,7 @@ export class VehiclePhysics {
   private readonly world: RAPIER.World;
   private readonly chassis: RAPIER.RigidBody;
   private readonly roadColliderHandle: number;
+  private readonly spawn: Track['spawn'];
   private accumulator = 0;
   private previousPosition = { x: 0, y: 0.72, z: 0 };
   private previousRotation = { x: 0, y: 0, z: 0, w: 1 };
@@ -57,22 +59,18 @@ export class VehiclePhysics {
     world: RAPIER.World,
     chassis: RAPIER.RigidBody,
     roadColliderHandle: number,
+    spawn: Track['spawn'],
   ) {
     this.world = world;
     this.chassis = chassis;
     this.roadColliderHandle = roadColliderHandle;
+    this.spawn = spawn;
     this.captureCurrent();
     this.previousPosition = { ...this.currentPosition };
     this.previousRotation = { ...this.currentRotation };
   }
 
-  static async create(
-    roadVertices: number[],
-    roadIndices: number[],
-    trackRadiusX: number,
-    trackRadiusZ: number,
-    roadWidth: number,
-  ): Promise<VehiclePhysics> {
+  static async create(track: Track): Promise<VehiclePhysics> {
     await RAPIER.init();
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     world.timestep = FIXED_DT;
@@ -80,49 +78,32 @@ export class VehiclePhysics {
 
     const groundBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     world.createCollider(
-      RAPIER.ColliderDesc.cuboid(110, 0.15, 110).setTranslation(0, -0.15, 0),
+      RAPIER.ColliderDesc.cuboid(track.bounds.halfX, 0.15, track.bounds.halfZ)
+        .setTranslation(track.bounds.centerX, -0.15, track.bounds.centerZ),
       groundBody,
     );
 
     const roadBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     const roadCollider = world.createCollider(
-      RAPIER.ColliderDesc.trimesh(new Float32Array(roadVertices), new Uint32Array(roadIndices))
+      RAPIER.ColliderDesc.trimesh(new Float32Array(track.roadVertices), new Uint32Array(track.roadIndices))
         .setFriction(1.15),
       roadBody,
     );
 
-    // Barreiras físicas nas duas bordas do circuito.
+    // Muros físicos, alinhados aos desenhados.
     const barrierBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    const segments = 120;
-    for (const side of [-1, 1]) {
-      const rx = trackRadiusX + side * (roadWidth / 2 + 0.62);
-      const rz = trackRadiusZ + side * (roadWidth / 2 + 0.62);
-      for (let i = 0; i < segments; i++) {
-        const angle = (i / segments) * Math.PI * 2;
-        const next = ((i + 1) / segments) * Math.PI * 2;
-        const x = Math.cos(angle) * rx;
-        const z = Math.sin(angle) * rz;
-        const nx = Math.cos(next) * rx;
-        const nz = Math.sin(next) * rz;
-        const dx = nx - x;
-        const dz = nz - z;
-        const length = Math.hypot(dx, dz);
-        const midX = (x + nx) / 2;
-        const midZ = (z + nz) / 2;
-        // O eixo X do bloco acompanha a tangente, igual à barreira desenhada.
-        const angleY = Math.atan2(-dz, dx);
-        const collider = RAPIER.ColliderDesc.cuboid(length / 2 + 0.08, 0.48, 0.28)
-          .setTranslation(midX, 0.48, midZ)
-          .setRotation({ x: 0, y: Math.sin(angleY / 2), z: 0, w: Math.cos(angleY / 2) })
-          .setFriction(0.9);
-        world.createCollider(collider, barrierBody);
-      }
+    for (const wall of track.walls) {
+      world.createCollider(
+        RAPIER.ColliderDesc.cuboid(wall.halfLength, 0.6, WALL_THICKNESS / 2)
+          .setTranslation(wall.x, 0.6, wall.z)
+          .setRotation({ x: 0, y: Math.sin(wall.angleY / 2), z: 0, w: Math.cos(wall.angleY / 2) })
+          .setFriction(0.9),
+        barrierBody,
+      );
     }
 
-    const startAngle = Math.PI * 1.5;
-    const startX = Math.cos(startAngle) * trackRadiusX;
-    const startZ = Math.sin(startAngle) * trackRadiusZ;
-    const heading = { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    const { x: startX, z: startZ, yaw } = track.spawn;
+    const heading = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
     const chassis = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(startX, 0.78, startZ)
@@ -139,7 +120,7 @@ export class VehiclePhysics {
       chassis,
     );
 
-    return new VehiclePhysics(world, chassis, roadCollider.handle);
+    return new VehiclePhysics(world, chassis, roadCollider.handle, track.spawn);
   }
 
   private captureCurrent() {
@@ -294,12 +275,9 @@ export class VehiclePhysics {
   }
 
   reset() {
-    const startAngle = Math.PI * 1.5;
-    this.chassis.setTranslation(
-      { x: Math.cos(startAngle) * 34, y: 0.78, z: Math.sin(startAngle) * 21 },
-      true,
-    );
-    this.chassis.setRotation({ x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, true);
+    const { x, z, yaw } = this.spawn;
+    this.chassis.setTranslation({ x, y: 0.78, z }, true);
+    this.chassis.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true);
     this.chassis.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.chassis.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steering = 0;
