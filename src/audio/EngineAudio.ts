@@ -48,12 +48,17 @@ export class EngineAudio {
 
   private enabled = true;
   private unlocked = false;
+  private resuming = false;
   private rpm = IDLE_RPM;
   private gear = 1;
   private previousGear = 0;
   private previousPosition: { x: number; z: number } | null = null;
 
-  private readonly unlockHandler = () => this.unlock();
+  private readonly unlockHandler = (event: Event) => {
+    // O toque no próprio botão SOM é tratado pelo clique, para não desligar o som logo após ligar.
+    if (event.target instanceof Node && this.toggleButton.contains(event.target)) return;
+    this.unlock();
+  };
 
   constructor(parent: HTMLElement) {
     this.toggleButton = document.createElement('button');
@@ -78,7 +83,14 @@ export class EngineAudio {
 
   update(delta: number, state: VehicleState, input: DrivingInput) {
     if (!this.context || !this.engineOsc || !this.engineFilter || !this.engineGain || !this.squealGain || !this.squealFilter) return;
-    if (this.context.state !== 'running') return;
+    if (this.context.state !== 'running') {
+      // Após uma interrupção (ligação, troca de app) o iOS pode suspender o contexto.
+      if (!this.resuming && document.visibilityState === 'visible') {
+        this.resuming = true;
+        void this.context.resume().finally(() => { this.resuming = false; });
+      }
+      return;
+    }
 
     const speed = Math.abs(state.speedKmh);
     const throttle = input.accelerate ? 1 : 0;
@@ -118,7 +130,12 @@ export class EngineAudio {
   }
 
   toggle() {
-    if (!this.unlocked) this.unlock();
+    // Primeiro toque: só liga o som, sem alternar.
+    if (!this.unlocked) {
+      this.unlock();
+      this.setEnabled(true);
+      return;
+    }
     this.setEnabled(!this.enabled);
   }
 
@@ -142,6 +159,10 @@ export class EngineAudio {
     const AudioContextClass = window.AudioContext
       ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return;
+
+    // Safari (iOS 16.4+): 'playback' toca mesmo com a chave de silêncio ligada.
+    const audioSession = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (audioSession) audioSession.type = 'playback';
 
     this.context = new AudioContextClass();
     this.unlocked = true;
