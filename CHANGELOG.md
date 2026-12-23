@@ -1,3 +1,11 @@
+## [0.8.5] — 2026-12-23
+**Status: correção implementada e verificada em simulação — teste no iPhone pendente**
+
+- Corrigido: mancha preta no céu em boa parte da volta, relatada no iPhone. O céu ficava parado perto da largada e saía do alcance de visão; agora acompanha a câmera.
+
+### Validação
+- Teste no iPhone: pendente.
+
 ## [0.8.4] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
