@@ -3,6 +3,7 @@ import './style.css';
 import { VehiclePhysics } from './physics/VehiclePhysics';
 import { TouchControls } from './input/TouchControls';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
+import { formatLapTime, LapTimer, type TrackGate } from './racing/LapTimer';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -74,6 +75,13 @@ async function startGame() {
     points.push(new THREE.Vector3(Math.cos(a) * trackRadiusX, 0, Math.sin(a) * trackRadiusZ));
   }
   const curve = new THREE.CatmullRomCurve3(points, true, 'centripetal');
+  const createGate = (t: number): TrackGate => {
+    const point = curve.getPointAt(t);
+    const tangent = curve.getTangentAt(t).normalize();
+    return { x: point.x, z: point.z, tangentX: tangent.x, tangentZ: tangent.z };
+  };
+  const finishGate = createGate(0);
+  const lapCheckpoints = [0.25, 0.5, 0.75].map(createGate);
   const vertices: number[] = [], indices: number[] = [];
   for (let i = 0; i <= count; i++) {
     const p = curve.getPointAt(i / count), tangent = curve.getTangentAt(i / count).normalize();
@@ -177,10 +185,25 @@ async function startGame() {
   sceneElement.appendChild(resetButton);
   resetButton.addEventListener('click', () => {
     vehicle.reset();
+    lapTimer.resetRun({ x: finishGate.x, z: finishGate.z });
     recorder.addEvent('vehicle_reset');
     controls.releaseAll();
     statusElement.textContent = 'Veículo reiniciado';
   });
+
+  const lapTimer = new LapTimer(finishGate, lapCheckpoints, roadWidth / 2 + 0.9);
+  const lapDisplay = document.createElement('div');
+  lapDisplay.className = 'lap-display';
+  lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>1</strong></div>
+    <div><span>TEMPO</span><strong data-lap-time>00:00.000</strong></div>
+    <div><span>ÚLTIMA</span><strong data-last-lap>--:--.---</strong></div>
+    <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>`;
+  sceneElement.appendChild(lapDisplay);
+  const lapNumberElement = lapDisplay.querySelector<HTMLElement>('[data-lap]')!;
+  const lapTimeElement = lapDisplay.querySelector<HTMLElement>('[data-lap-time]')!;
+  const lastLapElement = lapDisplay.querySelector<HTMLElement>('[data-last-lap]')!;
+  const bestLapElement = lapDisplay.querySelector<HTMLElement>('[data-best-lap]')!;
+  let lastLapUiUpdate = 0;
 
   const speedDisplay = document.createElement('div');
   speedDisplay.className = 'speed-display';
@@ -343,6 +366,15 @@ async function startGame() {
     car.quaternion.copy(visualQuaternion);
     currentSpeedKmh = Math.abs(state.speedKmh);
     speedElement.textContent = String(Math.round(state.speedKmh));
+    const lapState = lapTimer.update(state.position, state.speedKmh, delta);
+    const lapNow = performance.now();
+    if (lapNow - lastLapUiUpdate >= 100) {
+      lapNumberElement.textContent = String(lapState.lap);
+      lapTimeElement.textContent = formatLapTime(lapState.elapsedMs);
+      lastLapElement.textContent = formatLapTime(lapState.lastLapMs);
+      bestLapElement.textContent = formatLapTime(lapState.bestLapMs);
+      lastLapUiUpdate = lapNow;
+    }
     refreshUpdateNotice();
 
     const speedRatio = Math.min(Math.abs(state.speedKmh) / 160, 1);
