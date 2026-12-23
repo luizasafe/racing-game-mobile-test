@@ -697,3 +697,46 @@ html, body, body *, body *::before, body *::after {
 @media (orientation: portrait) and (max-width: 900px) {
   .lap-display { display: none; }
 }
+
+/* Seletor de direção por toque ou inclinação do iPhone. */
+.tilt-controls {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 92px;
+  width: min(270px, calc(100% - 150px));
+  padding: 9px 11px;
+  border: 1px solid rgba(82, 100, 122, .8);
+  border-radius: 12px;
+  background: rgba(8, 13, 22, .88);
+  color: #f4f6fa;
+  font-size: 9px;
+  transform: translateX(-50%);
+  backdrop-filter: blur(8px);
+}
+.tilt-heading { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #e4bd70; letter-spacing: .08em; }
+.tilt-heading span { color: #55d69e; text-align: right; }
+.tilt-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.tilt-actions button {
+  flex: 1 1 auto;
+  min-height: 30px;
+  padding: 6px 8px;
+  border: 1px solid #52647a;
+  border-radius: 7px;
+  background: #172538;
+  color: #f4f6fa;
+  font: inherit;
+  font-weight: 800;
+  font-size: 8px;
+  touch-action: manipulation;
+}
+.tilt-actions button:disabled { opacity: .45; }
+.tilt-sensitivity { display: flex; align-items: center; gap: 8px; margin-top: 7px; color: #aab7c7; }
+.tilt-sensitivity output { color: #e4bd70; }
+.tilt-sensitivity input { flex: 1; min-width: 50px; accent-color: #c99b45; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .tilt-controls { bottom: 78px; width: min(250px, calc(100% - 150px)); }
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  .tilt-controls { display: none; }
+}
