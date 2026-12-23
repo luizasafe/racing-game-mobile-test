@@ -82,6 +82,42 @@ async function startGame() {
   };
   const finishGate = createGate(0);
   const lapCheckpoints = [0.25, 0.5, 0.75].map(createGate);
+
+  const checkpointLineMaterial = new THREE.MeshStandardMaterial({
+    color: 0xf2c94c,
+    emissive: 0x6b4b08,
+    emissiveIntensity: 0.35,
+    roughness: 0.7,
+  });
+  const drawTrackLine = (gate: TrackGate, material: THREE.Material, depth: number) => {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(roadWidth, 0.035, depth), material);
+    line.position.set(gate.x, 0.065, gate.z);
+    line.rotation.y = Math.atan2(-gate.tangentZ, gate.tangentX) + Math.PI / 2;
+    line.receiveShadow = true;
+    scene.add(line);
+  };
+  lapCheckpoints.forEach((gate) => drawTrackLine(gate, checkpointLineMaterial, 0.2));
+
+  const finishSide = new THREE.Vector3(-finishGate.tangentZ, 0, finishGate.tangentX);
+  const finishAngle = Math.atan2(-finishGate.tangentZ, finishGate.tangentX) + Math.PI / 2;
+  const finishMaterials = [
+    new THREE.MeshBasicMaterial({ color: 0xf4f4ef }),
+    new THREE.MeshBasicMaterial({ color: 0x20242a }),
+  ];
+  for (let tile = 0; tile < 12; tile++) {
+    const offset = -roadWidth / 2 + (tile + 0.5) * roadWidth / 12;
+    const checker = new THREE.Mesh(
+      new THREE.BoxGeometry(roadWidth / 12, 0.04, 0.42),
+      finishMaterials[tile % 2],
+    );
+    checker.position.set(
+      finishGate.x + finishSide.x * offset,
+      0.07,
+      finishGate.z + finishSide.z * offset,
+    );
+    checker.rotation.y = finishAngle;
+    scene.add(checker);
+  }
   const vertices: number[] = [], indices: number[] = [];
   for (let i = 0; i <= count; i++) {
     const p = curve.getPointAt(i / count), tangent = curve.getTangentAt(i / count).normalize();
