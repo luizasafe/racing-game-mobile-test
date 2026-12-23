@@ -48,16 +48,18 @@ export class EngineAudio {
 
   private enabled = true;
   private unlocked = false;
-  private resuming = false;
   private rpm = IDLE_RPM;
   private gear = 1;
   private previousGear = 0;
   private previousPosition: { x: number; z: number } | null = null;
 
-  private readonly unlockHandler = (event: Event) => {
+  // Fica ativo durante toda a partida: o iOS só deixa o áudio voltar a tocar
+  // dentro de um toque, então cada toque na tela retoma o contexto se ele parou.
+  private readonly gestureHandler = (event: Event) => {
     // O toque no próprio botão SOM é tratado pelo clique, para não desligar o som logo após ligar.
     if (event.target instanceof Node && this.toggleButton.contains(event.target)) return;
-    this.unlock();
+    if (this.unlocked) this.ensureRunning();
+    else this.unlock();
   };
 
   constructor(parent: HTMLElement) {
@@ -76,21 +78,14 @@ export class EngineAudio {
     this.refreshButton();
 
     for (const type of UNLOCK_EVENTS) {
-      document.addEventListener(type, this.unlockHandler, { capture: true });
+      document.addEventListener(type, this.gestureHandler, { capture: true });
     }
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
   update(delta: number, state: VehicleState, input: DrivingInput) {
     if (!this.context || !this.engineOsc || !this.engineFilter || !this.engineGain || !this.squealGain || !this.squealFilter) return;
-    if (this.context.state !== 'running') {
-      // Após uma interrupção (ligação, troca de app) o iOS pode suspender o contexto.
-      if (!this.resuming && document.visibilityState === 'visible') {
-        this.resuming = true;
-        void this.context.resume().finally(() => { this.resuming = false; });
-      }
-      return;
-    }
+    if (this.context.state !== 'running') return;
 
     const speed = Math.abs(state.speedKmh);
     const throttle = input.accelerate ? 1 : 0;
@@ -136,11 +131,12 @@ export class EngineAudio {
       this.setEnabled(true);
       return;
     }
+    this.ensureRunning();
     this.setEnabled(!this.enabled);
   }
 
   dispose() {
-    for (const type of UNLOCK_EVENTS) document.removeEventListener(type, this.unlockHandler, { capture: true });
+    for (const type of UNLOCK_EVENTS) document.removeEventListener(type, this.gestureHandler, { capture: true });
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.engineOsc?.stop();
     this.squealSource?.stop();
@@ -148,11 +144,15 @@ export class EngineAudio {
     this.toggleButton.remove();
   }
 
+  // Ao sair do jogo, suspende o som; ao voltar, espera o próximo toque para retomar.
   private readonly onVisibility = () => {
     if (!this.context) return;
-    if (document.visibilityState === 'visible') void this.context.resume();
-    else void this.context.suspend();
+    if (document.visibilityState === 'hidden') void this.context.suspend();
   };
+
+  private ensureRunning() {
+    if (this.context && this.context.state !== 'running') void this.context.resume();
+  }
 
   private unlock() {
     if (this.unlocked) return;
@@ -166,7 +166,6 @@ export class EngineAudio {
 
     this.context = new AudioContextClass();
     this.unlocked = true;
-    for (const type of UNLOCK_EVENTS) document.removeEventListener(type, this.unlockHandler, { capture: true });
     void this.context.resume();
     this.buildGraph(this.context);
     this.refreshButton();
