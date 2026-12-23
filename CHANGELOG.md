@@ -1,10 +1,20 @@
-## [0.11.2] — 2026-12-23
+## [0.11.4] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
 - A linha de frenagem passa a ficar amarela e vermelha meio segundo antes (cerca de 20 m a 150 km/h e 33 m a 240 km/h), para dar tempo de reagir.
 
 ### Validação
 - Simulação de um piloto que só freia no vermelho, com 0,5 s de atraso: volta sem sair do asfalto. Antes da mudança, o mesmo piloto saía em vários pontos, inclusive perto dos 2.750 m.
+- Teste no iPhone: pendente.
+
+## [0.11.3] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Direção pelas setas progressiva em alta velocidade, a pedido do Asafe: um toque curto agora corrige pouco, e segurar a seta continua chegando ao volante todo (em cerca de 0,36 s acima de 220 km/h). Soltar ou trocar de seta responde rápido.
+- Em baixa velocidade fica praticamente igual. Aderência, freio, aceleração e direção pelo giroscópio não mudaram.
+
+### Validação
+- Simulação, toque de 0,15 s: a 240 km/h o desvio de rumo caiu de 13° para 5°; a 200 km/h, de 14° para 7°. A força máxima em curva ficou igual.
 - Teste no iPhone: pendente.
 
 ## [0.11.1] — 2026-12-23

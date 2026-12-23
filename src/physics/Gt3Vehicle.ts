@@ -46,6 +46,13 @@ export const GT3 = {
   maxSteer: 0.42,
 };
 
+/**
+ * Setas: quanto o comando anda por segundo ao segurar. Devagar é quase
+ * imediato; em alta velocidade entra aos poucos, para um toque curto ser só
+ * uma correção. Soltar ou inverter é sempre rápido.
+ */
+const ARROWS = { slowRate: 12, fastRate: 2.8, slowKmh: 60, fastKmh: 220, releaseRate: 10 };
+
 const WHEELS = [
   { x: -0.82, y: -0.25, z: -1.35, front: true },
   { x: 0.82, y: -0.25, z: -1.35, front: true },
@@ -87,6 +94,7 @@ export class Gt3Vehicle extends VehicleBody {
   private nearestNode = 0;
   private brakePedal = 0;
   private shiftTimer = 0;
+  private arrows = 0;
 
   static async create(track: Track): Promise<Gt3Vehicle> {
     return new Gt3Vehicle(await createSurroundings(track, FIXED_DT), track);
@@ -114,6 +122,7 @@ export class Gt3Vehicle extends VehicleBody {
     Object.assign(this.drivetrain, { rpm: GT3.engine.idle, gear: 1, throttle: 0, tyreSlip: 0 });
     this.brakePedal = 0;
     this.shiftTimer = 0;
+    this.arrows = 0;
   }
 
   /** Fora do asfalto: as zebras das curvas seguram quase como a pista. */
@@ -171,6 +180,18 @@ export class Gt3Vehicle extends VehicleBody {
     return drive - drag;
   }
 
+  /** Transforma as setas (liga/desliga) em um volante que gira progressivamente. */
+  private updateArrows(input: DrivingInput, speed: number) {
+    const target = Number(input.right) - Number(input.left);
+    const { slowRate, fastRate, slowKmh, fastKmh, releaseRate } = ARROWS;
+    const fast = clamp((speed * 3.6 - slowKmh) / (fastKmh - slowKmh), 0, 1);
+    const returning = target === 0 || this.arrows * target < 0;
+    const rate = returning ? releaseRate : slowRate + (fastRate - slowRate) * fast;
+    // Ao inverter, primeiro volta ao centro e só então entra para o outro lado.
+    this.arrows = approach(this.arrows, this.arrows * target < 0 ? 0 : target, rate * FIXED_DT);
+    return this.arrows;
+  }
+
   protected applyForces(input: DrivingInput) {
     const { suspension, tyre, aero, brakes } = GT3, chassis = this.chassis;
     chassis.resetForces(true);
@@ -184,7 +205,8 @@ export class Gt3Vehicle extends VehicleBody {
     const forwardSpeed = velocity.x * forward.x + velocity.y * forward.y + velocity.z * forward.z;
 
     // Volante: o fim do curso leva os pneus da frente pouco além do limite.
-    const wheel = clamp(input.steering ?? (Number(input.right) - Number(input.left)), -1, 1);
+    // O giroscópio já é analógico; só as setas precisam da entrada progressiva.
+    const wheel = clamp(input.steering ?? this.updateArrows(input, speed), -1, 1);
     this.steering += (wheel - this.steering) * Math.min(1, FIXED_DT * 7);
     const available = tyre.front * (GRAVITY + (aero.downforce * speed * speed) / GT3.mass);
     const steerLimit = Math.min(GT3.maxSteer, (WHEELBASE * available) / Math.max(speed * speed, 1) + tyre.peakSlip * 0.95);
