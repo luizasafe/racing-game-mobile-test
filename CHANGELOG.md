@@ -1,3 +1,20 @@
+## [0.9.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Mecânica de GT3, com o Mercedes-AMG GT3 como referência: V8 6.3 aspirado, 550 cv a 7.300 rpm, 650 Nm a 4.800 rpm, 1.285 kg mais o piloto e câmbio de 6 marchas, automático por enquanto.
+- Pressão aerodinâmica e arrasto crescem com a velocidade; peso transfere entre as rodas ao frear, acelerar e virar.
+- Pneus perdem aderência aos poucos depois do limite. ABS e controle de tração sempre ligados.
+- Zebras das curvas seguram quase como o asfalto; a grama continua escorregadia.
+- Marcha e giro no velocímetro; as rodas acompanham a suspensão; o som usa o giro real do motor.
+- Física a 120 passos por segundo. Cerca invisível mais alta acima dos muros, para o carro não sair da pista em batidas fortes.
+- O acerto do carro anterior foi preservado e abre com `?carro=antigo` no endereço.
+- Relações de marcha, giro máximo, distribuição de peso, aerodinâmica e pneus são estimativas, porque o fabricante não publica.
+
+### Validação
+- Simulação: 0 a 100 km/h em 2,8 s, 0 a 200 em 8,7 s, máxima de 280 km/h em reta plana e 90 m para parar a 200 km/h.
+- Simulação: voltas em Interlagos entre 1min44 e 1min47 com piloto automático, por botões e por direção analógica.
+- Teste no iPhone: pendente.
+
 ## [0.8.5] — 2026-12-23
 **Status: correção implementada e verificada em simulação — teste no iPhone pendente**
 
