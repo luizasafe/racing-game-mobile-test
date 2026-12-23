@@ -1,3 +1,19 @@
+## [0.3.4] — 2026-12-23
+**Status: implementação commitada — build, deploy e teste no iPhone pendentes**
+
+- Adicionado gravador local de telemetria, iniciado automaticamente ao entrar na pista.
+- Amostragem aproximada de 10 Hz: velocidade, posição, orientação e estado dos quatro comandos de direção/pedais.
+- Eventos de mudança de comandos e reinício do veículo.
+- Buffer limitado a 15 minutos de amostras e 2.000 eventos; cópia de segurança local periódica em localStorage.
+- Painel integrado ao botão FPS: pausar/retomar, finalizar e copiar relatório JSON, ou iniciar nova sessão.
+- Nenhum dado é enviado automaticamente. O relatório só é copiado após ação explícita do usuário.
+- Colisões, tipo de superfície e voltas ainda não são registrados porque esses eventos/sistemas não estão expostos na versão atual.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste manual no iPhone: confirmar gravação, pausa/retomada, reinício e cópia/colagem do relatório.
+
 ## [0.3.3] — 2026-12-23
 **Status: implementação commitada — build e teste no iPhone pendentes**
 
