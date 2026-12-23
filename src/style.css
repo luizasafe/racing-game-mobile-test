@@ -538,3 +538,19 @@ body, #app, #scene, #scene canvas {
 @media (orientation: portrait) and (max-width: 900px) {
   .touch-controls, .reset-button, .speed-display { display: none; }
 }
+
+
+/* Diagnóstico no topo, centralizado entre velocímetro e reinício. */
+.diagnostics-toggle {
+  top: 10px;
+  right: 50%;
+  bottom: auto;
+  transform: translateX(50%);
+}
+
+.diagnostics-panel {
+  top: 54px;
+  right: 50%;
+  bottom: auto;
+  transform: translateX(50%);
+}
