@@ -2,38 +2,47 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#080d16" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="description" content="Racing Lab — protótipo de pilotagem 3D com física Rapier." />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%racing-icon.svg" />
     <link rel="apple-touch-icon" href="%BASE_URL%racing-icon.svg" />
-    <meta name="description" content="Protótipo de corrida 3D com pista e câmera de perseguição." />
-    <title>Racing Lab — Pista 3D</title>
+    <title>Racing Lab — Primeira pilotagem</title>
   </head>
   <body>
     <main id="app">
       <div class="hud">
         <p class="eyebrow">PROJETO DE CORRIDA 3D</p>
         <h1>Racing Lab</h1>
-        <p class="subtitle">Teste 02 · Pista 3D e câmera</p>
-        <div class="status"><span class="status-dot"></span><span id="status">Carregando pista 3D…</span></div>
+        <p class="subtitle">Teste 03 · Primeira pilotagem</p>
+        <div class="status"><span class="status-dot"></span><span id="status">Carregando motor de física…</span></div>
       </div>
-      <div id="scene" aria-label="Pista oval 3D com carro de demonstração"></div>
-      <div class="footer"><strong>THREE.JS</strong><span>Ambiente de corrida · Protótipo</span></div>
+      <div id="scene" aria-label="Pista de corrida 3D e veículo pilotável"></div>
+      <div class="footer"><strong>THREE.JS + RAPIER</strong><span>Física em passo fixo · 60 Hz</span></div>
     </main>
     <div id="rotate-prompt" role="status" aria-live="polite">
       <div class="rotate-card">
         <span class="rotate-icon" aria-hidden="true">↻</span>
         <strong>Gire seu iPhone</strong>
         <span>Este jogo foi projetado para jogar na horizontal.</span>
-        <div class="release-version"><span class="release-version-number">VERSÃO 0.1.0</span><span class="release-version-date">Fundação técnica</span></div>
+        <div class="release-version"><span class="release-version-number">VERSÃO 0.3.0</span><span class="release-version-date">Primeira pilotagem · em validação</span></div>
         <details class="release-notes"><summary>Versão e novidades</summary>
-          <div class="release-notes-content"><div class="release-notes-title"><strong>v0.1.0 — Fundação do Racing Lab</strong><span>23 de dezembro de 2026</span></div>
-          <ul><li>Primeira cena 3D com Three.js.</li><li>Layout adaptado para jogar na horizontal.</li><li>Orientação visual ao segurar o iPhone na vertical.</li><li>Painel de diagnóstico com FPS e desempenho.</li><li>Preparação para instalação pela Tela de Início.</li></ul>
-          <span class="release-complete">✓ Primeira versão técnica concluída</span></div>
+          <div class="release-notes-content">
+            <div class="release-notes-title"><strong>v0.3.0 — Primeira pilotagem</strong><span>23 de dezembro de 2026 · em validação</span></div>
+            <ul>
+              <li>Integração inicial do Rapier 3D com veículo por raycast.</li>
+              <li>Simulação física em passo fixo de 60 Hz, independente da renderização.</li>
+              <li>Controles simultâneos de direção, aceleração e freio por toque.</li>
+              <li>Botão para reiniciar o veículo e indicador de velocidade.</li>
+              <li>Barreiras físicas internas e externas no circuito.</li>
+              <li>Bloqueio de zoom e rolagem durante a pilotagem.</li>
+            </ul>
+            <span class="release-complete">Entrega publicada · testes no iPhone pendentes</span>
+          </div>
         </details>
       </div>
     </div>
