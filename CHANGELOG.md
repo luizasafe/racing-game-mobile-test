@@ -1,3 +1,15 @@
+## [0.8.4] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Botão de engrenagem no canto da tela, a pedido do Asafe, como no Caçador de Dragão.
+- O menu reúne som, direção (toque ou giroscópio), FPS na pista e gravador de pilotagem. Na pista ficam só o que se usa pilotando e o REINICIAR.
+- Com o menu aberto, o carro e o cronômetro ficam pausados.
+- Corrige o botão SOM sobreposto ao botão DIREÇÃO.
+
+### Validação
+- Build e telas simuladas de iPhone deitado (568×320, 667×375, 844×390): ok.
+- Teste no iPhone: pendente.
+
 ## [0.8.3] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

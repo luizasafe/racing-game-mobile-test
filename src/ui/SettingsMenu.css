@@ -1,0 +1,111 @@
+.gear-button {
+  position: absolute;
+  z-index: 7;
+  top: 8px;
+  right: 10px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #52647a;
+  border-radius: 50%;
+  background: rgba(8, 13, 22, .88);
+  color: #f4f6fa;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.gear-button svg { width: 24px; height: 24px; }
+
+/* Acima dos controles e do rótulo de versão (z-index 25). */
+.settings-overlay {
+  position: fixed;
+  z-index: 26;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  background: rgba(3, 6, 11, .6);
+}
+.settings-overlay[hidden] { display: none; }
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 100%;
+  border: 1px solid #34465d;
+  border-radius: 16px;
+  background: rgba(8, 13, 22, .97);
+  color: #f4f6fa;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+}
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #28384b;
+}
+.settings-header div { display: flex; align-items: baseline; gap: 8px; }
+.settings-header strong { color: #e4bd70; font-size: 13px; letter-spacing: .12em; }
+.settings-header span { color: #8494a8; font-size: 10px; }
+.settings-close {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: #c99b45;
+  color: #111722;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+/* Em telas muito baixas o conteúdo rola dentro do painel. */
+.settings-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  min-height: 0;
+  padding: 11px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.settings-body, .settings-body * { touch-action: pan-y; }
+.settings-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.settings-panel .settings-row button {
+  min-width: 112px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #52647a;
+  border-radius: 8px;
+  background: #172538;
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.settings-panel .tilt-controls,
+.settings-panel .telemetry-controls {
+  margin: 0;
+  padding: 9px 0 0;
+  border-top: 1px solid #28384b;
+  font-size: 9px;
+}
+.settings-panel .tilt-sensitivity input { touch-action: none; }
