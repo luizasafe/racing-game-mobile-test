@@ -6,6 +6,7 @@ export interface DrivingInput {
   accelerate: boolean;
   brake: boolean;
   reverse: boolean;
+  steering?: number;
 }
 
 export interface VehicleState {
@@ -163,7 +164,7 @@ export class VehiclePhysics {
     const forward = rotateVector(bodyRotation, { x: 0, y: 0, z: -1 });
     const right = rotateVector(bodyRotation, { x: 1, y: 0, z: 0 });
 
-    const steerTarget = (Number(input.right) - Number(input.left)) * 0.48;
+    const steerTarget = (input.steering ?? (Number(input.right) - Number(input.left))) * 0.48;
     this.steering += (steerTarget - this.steering) * Math.min(1, FIXED_DT * 5.5);
     const speedMs = Math.hypot(linearVelocity.x, linearVelocity.z);
     const forwardSpeed = linearVelocity.x * forward.x + linearVelocity.z * forward.z;
