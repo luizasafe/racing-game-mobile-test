@@ -5,21 +5,24 @@ const LENGTH = 4.6, GIRTH = 3.4;
 const WIDTH_PX = 2048, HEIGHT_PX = 1536;
 
 /** Cores da equipe fictícia do jogo. */
-export const TEAM = { base: '#e4520f', dark: '#14171c', light: '#f3f1ea', accent: '#ffb320' };
+export const TEAM = { base: '#e4520f', dark: '#14171c', light: '#f3f1ea', accent: '#ffb320', number: '27' };
+export type Team = typeof TEAM;
+/** O adversário: as mesmas faixas em azul, com o número espelhado. */
+export const RIVAL_TEAM: Team = { base: '#1457d6', dark: '#11151d', light: '#f1f4f8', accent: '#37e0d0', number: '72' };
 
 export function liveryUv(z: number, arc: number): [number, number] {
   return [z / LENGTH + 0.5, 0.5 + arc / GIRTH];
 }
 
 /** Desenha faixas, número, recortes das portas e saídas de ar da carroceria. */
-export function createLiveryTexture(anisotropy: number) {
+export function createLiveryTexture(anisotropy: number, team = TEAM, scale = 1) {
   const canvas = document.createElement('canvas');
-  canvas.width = WIDTH_PX; canvas.height = HEIGHT_PX;
+  canvas.width = WIDTH_PX * scale; canvas.height = HEIGHT_PX * scale;
   const c = canvas.getContext('2d')!;
-  const sx = WIDTH_PX / LENGTH, sy = HEIGHT_PX / GIRTH;
-  c.fillStyle = TEAM.base; c.fillRect(0, 0, WIDTH_PX, HEIGHT_PX);
+  const sx = canvas.width / LENGTH, sy = canvas.height / GIRTH;
+  c.fillStyle = team.base; c.fillRect(0, 0, canvas.width, canvas.height);
   // A partir daqui, 1 unidade = 1 metro: x acompanha o carro e y sai do eixo.
-  c.setTransform(sx, 0, 0, sy, WIDTH_PX / 2, HEIGHT_PX / 2);
+  c.setTransform(sx, 0, 0, sy, canvas.width / 2, canvas.height / 2);
 
   const polygon = (color: string, points: Array<[number, number]>) => {
     c.fillStyle = color;
@@ -45,11 +48,11 @@ export function createLiveryTexture(anisotropy: number) {
     const along = (points: Array<[number, number]>) =>
       points.map(([x, y]): [number, number] => [x * -front, y]);
     // Faixa central dupla, do bico à traseira.
-    polygon(TEAM.dark, along([[-2.3, 0], [-2.3, 0.2], [2.3, 0.34], [2.3, 0]]));
-    polygon(TEAM.accent, along([[-2.3, 0.23], [-2.3, 0.27], [2.3, 0.43], [2.3, 0.37]]));
+    polygon(team.dark, along([[-2.3, 0], [-2.3, 0.2], [2.3, 0.34], [2.3, 0]]));
+    polygon(team.accent, along([[-2.3, 0.23], [-2.3, 0.27], [2.3, 0.43], [2.3, 0.37]]));
     // Flecha escura que sobe pela lateral até a traseira.
-    polygon(TEAM.dark, along([[-0.95, 1.7], [0.35, 1.05], [2.3, 0.86], [2.3, 1.7]]));
-    polygon(TEAM.light, along([[-1.05, 1.7], [0.3, 1.02], [2.3, 0.82], [2.3, 0.86], [0.35, 1.05], [-0.95, 1.7]]));
+    polygon(team.dark, along([[-0.95, 1.7], [0.35, 1.05], [2.3, 0.86], [2.3, 1.7]]));
+    polygon(team.light, along([[-1.05, 1.7], [0.3, 1.02], [2.3, 0.82], [2.3, 0.86], [0.35, 1.05], [-0.95, 1.7]]));
     // Recortes: capô, porta e tampa traseira.
     c.strokeStyle = 'rgba(8,9,12,.75)'; c.lineWidth = 0.009;
     const line = (points: Array<[number, number]>) => {
@@ -70,13 +73,13 @@ export function createLiveryTexture(anisotropy: number) {
       polygon('#07080a', along([[x, 0.8], [x + 0.045, 0.8], [x + 0.045, 0.96], [x, 0.96]]));
     }
     // Número na porta e nomes fictícios.
-    c.fillStyle = c.strokeStyle = TEAM.light;
+    c.fillStyle = c.strokeStyle = team.light;
     c.lineWidth = 0.08; c.lineJoin = 'round';
     c.beginPath(); c.rect(-0.12 * -front - 0.23, 0.97, 0.46, 0.32); c.fill(); c.stroke();
-    text('27', -0.12 * -front, 1.14, 0.38, TEAM.dark);
-    text('RACING LAB', 1.78 * -front, 0.66, 0.1, TEAM.light);
-    text('APEX', -1.35 * -front, 1.08, 0.12, TEAM.light);
-    text('INTERLAB', 0.28 * -front, 1.47, 0.12, TEAM.light, 800);
+    text(team.number, -0.12 * -front, 1.14, 0.38, team.dark);
+    text('RACING LAB', 1.78 * -front, 0.66, 0.1, team.light);
+    text('APEX', -1.35 * -front, 1.08, 0.12, team.light);
+    text('INTERLAB', 0.28 * -front, 1.47, 0.12, team.light, 800);
     c.restore();
   }
   c.setTransform(1, 0, 0, 1, 0, 0);

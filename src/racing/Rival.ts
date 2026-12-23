@@ -1,0 +1,243 @@
+import * as THREE from 'three';
+import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
+import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
+import type { Track } from '../tracks/Track';
+import { Gt3Car } from '../vehicles/Gt3Car';
+import { RIVAL_TEAM } from '../vehicles/gt3Livery';
+import { DriverProfile, type LapSummary } from './DriverProfile';
+import { formatLapTime } from './LapTimer';
+import type { RacingLine } from './racingLine';
+import { RivalDriver } from './RivalDriver';
+
+// O adversário na pista: um segundo GT3, com a mesma física, dirigido por um
+// piloto que imita o jogador e acompanha a evolução das voltas dele.
+
+/** Larga nesta distância da linha, um pouco à frente e ao lado do jogador. */
+const GRID_METERS = -22;
+const GRID_SIDE = 3.4;
+/** Ao ser ligado no meio da volta, aparece este tanto à frente. */
+const JOIN_AHEAD = 45;
+/** Mais longe que isto ele não passa de um ponto na neblina, e não é desenhado. */
+const DRAW_DISTANCE = 450;
+const NOTICE_SECONDS = 7;
+const WAITING: DrivingInput = { left: false, right: false, accelerate: false, brake: true, reverse: false };
+
+/**
+ * Ritmo que rende a volta pedida, medido em simulação: sem erros, o ritmo 1
+ * faz 1min45,5; cada 1% a menos custa 0,7 s, e as falhas do piloto custam até 10 s.
+ */
+function paceFor(lapMs: number, steering: number, braking: number, trim: number) {
+  const mistakes = 10 * (1 - (steering + braking) / 200);
+  return Math.min(1.05, Math.max(0.7, 1 - (lapMs / 1000 - 105.5 - mistakes) / 70 + trim));
+}
+
+/** Diferença entre dois pontos da volta, de -metade a +metade do comprimento. */
+const around = (meters: number, length: number) => ((meters + length * 1.5) % length) - length / 2;
+
+export class Rival {
+  readonly profile: DriverProfile;
+  /** Linhas para o menu: as notas e o ritmo dele. */
+  readonly card = document.createElement('p');
+  /** Linha para o painel de tempos. */
+  readonly gapRow = document.createElement('div');
+  private readonly gapText: HTMLElement;
+  private readonly driver: RivalDriver;
+  private readonly length: number;
+  private vehicle: Gt3Vehicle | null = null;
+  private visual: Gt3Car | null = null;
+  private enabled = false;
+  /** Segundos até ele reagir à largada; nulo depois que saiu. */
+  private reaction: number | null = 0;
+  private playerNode = -1;
+  private playerMeters: number | null = null;
+  private ownMeters = 0;
+  /** Metros que cada um andou desde a linha; a diferença é a distância na corrida. */
+  private playerTotal = 0;
+  private ownTotal = GRID_METERS;
+  private lapClock = 0;
+  private lapStarted = false;
+  /** Tempo desta volta em que o jogador esteve no caminho. */
+  private heldUp = 0;
+  private notice = { text: '', seconds: 0 };
+
+  constructor(
+    private readonly scene: THREE.Scene,
+    private readonly track: Track,
+    line: RacingLine,
+    private readonly player: Gt3Vehicle,
+    private readonly createVisual: () => Gt3Car,
+  ) {
+    this.length = track.nodes.length * track.spacing;
+    this.profile = new DriverProfile(line, track.spacing);
+    this.driver = new RivalDriver(track, line);
+    this.driver.troubleAt = (meters) => this.profile.troubleAt(meters);
+    this.card.className = 'rival-card';
+    this.gapRow.className = 'rival-gap';
+    this.gapRow.innerHTML = '<span>RIVAL</span><strong>—</strong>';
+    this.gapRow.hidden = true;
+    this.gapText = this.gapRow.querySelector('strong')!;
+    this.applyProfile();
+  }
+
+  get active() {
+    return this.enabled;
+  }
+
+  setEnabled(enabled: boolean) {
+    if (enabled === this.enabled) return;
+    this.enabled = enabled;
+    this.gapRow.hidden = !enabled;
+    if (enabled && !this.vehicle) {
+      this.vehicle = this.player.createCompanion(this.track);
+      this.visual = this.createVisual();
+      this.scene.add(this.visual.object);
+    }
+    this.vehicle?.setPresent(enabled);
+    if (this.visual) this.visual.object.visible = enabled;
+    if (!enabled) return;
+    const state = this.player.read();
+    const start = this.track.spawn;
+    if (Math.hypot(state.position.x - start.x, state.position.z - start.z) < 15 && Math.abs(state.speedKmh) < 5) this.restart();
+    else this.join(state);
+  }
+
+  /** Volta ao grid, junto com o jogador. */
+  restart() {
+    this.driver.reset();
+    // Do lado contrário ao traçado: o caminho do jogador até a primeira curva fica livre.
+    const side = -Math.sign(this.driver.lineOffsetAt(GRID_METERS + 200)) || 1;
+    this.vehicle?.placeAt(this.driver.spotAhead(GRID_METERS, side * GRID_SIDE), 0);
+    this.reaction = 0.2 + Math.random() * 0.6;
+    this.playerNode = -1;
+    this.playerMeters = null;
+    this.ownMeters = this.length + GRID_METERS;
+    this.ownTotal = GRID_METERS;
+    this.startLap(false);
+  }
+
+  /** Entra na pista à frente do jogador, na velocidade dele. */
+  private join(state: VehicleState) {
+    this.driver.reset();
+    const place = this.driver.locate(state.position, -1);
+    const spot = this.driver.spotAhead(place.meters + JOIN_AHEAD);
+    this.vehicle?.placeAt(spot, Math.max(0, state.speedKmh / 3.6));
+    this.reaction = null;
+    this.playerNode = place.index;
+    this.playerMeters = place.meters;
+    this.playerTotal = place.meters;
+    this.ownMeters = (place.meters + JOIN_AHEAD) % this.length;
+    this.ownTotal = place.meters + JOIN_AHEAD;
+    this.startLap(false);
+  }
+
+  private startLap(timed: boolean) {
+    this.lapClock = 0;
+    this.lapStarted = timed;
+    this.heldUp = 0;
+  }
+
+  /** O jogador completou uma volta: o adversário aprende com ela, mesmo desligado. */
+  learn(lap: LapSummary) {
+    const before = this.profile.lapMs;
+    this.profile.learn(lap);
+    this.applyProfile();
+    const gained = before - this.profile.lapMs;
+    if (gained >= 100) this.notice = { text: `evoluiu ${(gained / 1000).toFixed(1).replace('.', ',')} s`, seconds: NOTICE_SECONDS };
+  }
+
+  private applyProfile() {
+    const { skills, lapMs, trim } = this.profile;
+    this.driver.skills = skills;
+    this.driver.pace = paceFor(lapMs, skills.steering, skills.braking, trim);
+    this.card.textContent = `Direção ${skills.steering} · Frenagem ${skills.braking} · Agressividade ${skills.aggression} · Volta ${formatLapTime(lapMs)}. Ele aprende com cada volta sua.`;
+  }
+
+  /** Decide os comandos do adversário; chame antes de a física andar. */
+  think(delta: number, player: VehicleState) {
+    if (!this.enabled || !this.vehicle) return;
+    const place = this.driver.locate(player.position, this.playerNode);
+    this.playerNode = place.index;
+    if (this.playerMeters === null) this.playerTotal = around(place.meters, this.length);
+    else this.playerTotal += around(place.meters - this.playerMeters, this.length);
+    this.playerMeters = place.meters;
+
+    if (this.reaction !== null) {
+      // Largada: sai logo depois que o jogador se mexe.
+      if (player.speedKmh > 3) this.reaction -= delta;
+      if (this.reaction > 0) { this.vehicle.drive(WAITING); return; }
+      this.reaction = null;
+    }
+    const state = this.vehicle.read();
+    this.vehicle.drive(this.driver.update(delta, state, {
+      meters: place.meters, lateral: place.lateral, speed: Math.max(0, player.speedKmh / 3.6),
+    }));
+    if (this.driver.heldUp) this.heldUp += delta;
+    const own = this.driver.locate(state.position, this.driver.node);
+    const lap = Math.floor(this.ownTotal / this.length);
+    this.ownTotal += around(own.meters - this.ownMeters, this.length);
+    this.ownMeters = own.meters;
+    this.lapClock += delta;
+    if (Math.floor(this.ownTotal / this.length) > lap) this.finishLap();
+    if (this.driver.stuck) this.rescue(player);
+  }
+
+  /** Compara a volta dele com a do jogador e acerta o ritmo aos poucos. */
+  private finishLap() {
+    const lapMs = this.lapClock * 1000;
+    if (this.lapStarted && this.heldUp < 4) {
+      const slower = (lapMs - this.profile.lapMs) / 1000;
+      this.profile.trim = Math.min(0.1, Math.max(-0.1, this.profile.trim + Math.min(1, Math.max(-1, slower / 3)) * 0.008));
+      this.profile.save();
+      this.applyProfile();
+    }
+    this.startLap(true);
+  }
+
+  /** Preso em um muro ou atrás do jogador parado: volta para o traçado, sem cair em cima dele. */
+  private rescue(player: VehicleState) {
+    const spot = this.driver.spotAhead(0);
+    const blocked = Math.hypot(player.position.x - spot.x, player.position.z - spot.z) < 14;
+    this.vehicle!.placeAt(blocked ? this.driver.spotAhead(30) : spot, 0);
+    this.driver.reset();
+  }
+
+  /** Desenha o carro onde a física o deixou. */
+  render(delta: number, camera: THREE.Camera) {
+    if (!this.enabled || !this.vehicle || !this.visual) return;
+    const state = this.vehicle.read(), { object } = this.visual;
+    object.quaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
+    object.position.set(0, -0.72, 0).applyQuaternion(object.quaternion).add(state.position as THREE.Vector3);
+    object.visible = object.position.distanceTo(camera.position) < DRAW_DISTANCE;
+    if (object.visible) {
+      this.visual.update(delta, {
+        speedKmh: state.speedKmh, steering: state.steering ?? 0, braking: this.vehicle.braking, wheelTravel: state.wheelTravel,
+      });
+    }
+    this.notice.seconds -= delta;
+  }
+
+  /** Atualiza a distância no painel de tempos. */
+  showGap(playerKmh: number) {
+    if (!this.enabled || !this.vehicle) return;
+    const text = this.notice.seconds > 0 ? this.notice.text : this.describeGap(playerKmh);
+    if (this.gapText.textContent !== text) this.gapText.textContent = text;
+  }
+
+  private describeGap(playerKmh: number) {
+    const gap = this.ownTotal - this.playerTotal, distance = Math.abs(gap);
+    if (this.reaction !== null) return 'no grid';
+    if (distance < 5) return 'lado a lado';
+    const place = gap > 0 ? 'à frente' : 'atrás';
+    if (distance > this.length) return `${Math.floor(distance / this.length)} volta(s) ${place}`;
+    // O tempo que quem está atrás leva para chegar onde o outro está.
+    const chasing = (gap > 0 ? playerKmh : this.vehicle!.read().speedKmh) / 3.6;
+    return `${(distance / Math.max(chasing, 20)).toFixed(1).replace('.', ',')} s ${place}`;
+  }
+
+  dispose() {
+    this.visual?.dispose();
+  }
+}
+
+export const createRivalCar = (renderer: THREE.WebGLRenderer, reflections: THREE.Texture) =>
+  new Gt3Car(renderer, reflections, { team: RIVAL_TEAM, cockpit: false });
