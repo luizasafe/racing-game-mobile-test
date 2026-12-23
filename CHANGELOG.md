@@ -1,3 +1,16 @@
+## [0.7.1] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Som do motor sintetizado no próprio jogo: a rotação sobe e cai com a velocidade e o acelerador.
+- Estalo e pequeno corte de potência em cada troca de marcha.
+- Chiado dos pneus quando o carro derrapa lateralmente em velocidade.
+- Botão SOM no topo da tela: o som só começa após um toque, como o iPhone exige; pode ser ligado e desligado.
+- Áudio em módulo próprio (`src/audio/`), lendo o estado do carro sem alterar a física.
+- Sons gerados no próprio código: nenhum arquivo de áudio de terceiros.
+
+### Validação
+- Teste no iPhone: pendente.
+
 ## [0.7.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

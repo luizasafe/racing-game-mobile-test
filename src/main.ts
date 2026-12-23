@@ -7,6 +7,7 @@ import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { formatLapTime, LapTimer } from './racing/LapTimer';
 import { createInterlagos } from './tracks/Track';
 import { addTrackScene } from './tracks/TrackScene';
+import { EngineAudio } from './audio/EngineAudio';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -111,6 +112,7 @@ async function startGame() {
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
   sceneElement.append(controls.element, tiltSteering.element, tiltSteering.toggleButton);
+  const engineAudio = new EngineAudio(sceneElement);
 
   const resetButton = document.createElement('button');
   resetButton.className = 'reset-button';
@@ -300,6 +302,7 @@ async function startGame() {
     if (input.accelerate && !wasAccelerating) tiltSteering.setPanelOpen(false);
     wasAccelerating = input.accelerate;
     const state = vehicle.update(delta, input);
+    engineAudio.update(delta, state, input);
     recorder.sample(delta, state, input);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
@@ -354,6 +357,7 @@ async function startGame() {
     recorder.persist();
     controls.dispose();
     tiltSteering.dispose();
+    engineAudio.dispose();
     vehicle.dispose();
     resizeObserver.disconnect();
     renderer.dispose();
