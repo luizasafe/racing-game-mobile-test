@@ -18,6 +18,12 @@ document.addEventListener('dragstart', (e) => e.preventDefault());
 // os controles recebem touchstart diretamente para manter a pilotagem funcional.
 let lastTouchStart = 0;
 document.addEventListener('touchstart', (event) => {
+  // Impede a lupa/seleção do Safari quando um segundo dedo entra na tela,
+  // sem impedir que o touchstart continue chegando ao botão pressionado.
+  if (event.touches.length > 1) {
+    if (event.cancelable) event.preventDefault();
+    return;
+  }
   if (event.touches.length !== 1) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
