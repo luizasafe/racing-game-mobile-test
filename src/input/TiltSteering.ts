@@ -102,7 +102,7 @@ export class TiltSteering {
 
   getSteering(delta: number): number | undefined {
     if (!this.enabled) return undefined;
-    const difference = this.raw - this.neutral;
+    const difference = this.neutral - this.raw;
     const deadZone = 2.2;
     const adjusted = Math.abs(difference) <= deadZone
       ? 0
