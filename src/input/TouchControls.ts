@@ -7,6 +7,7 @@ export class TouchControls {
     right: false,
     accelerate: false,
     brake: false,
+    reverse: false,
   };
   private readonly cleanups: Array<() => void> = [];
 
@@ -24,6 +25,7 @@ export class TouchControls {
     this.addButton(steering, 'right', '▶', 'Virar à direita');
     this.addButton(pedals, 'brake', 'FREIO', 'Frear');
     this.addButton(pedals, 'accelerate', 'ACELERAR', 'Acelerar');
+    this.addButton(pedals, 'reverse', 'RÉ', 'Marcha à ré');
     this.element.append(steering, pedals);
   }
 
@@ -76,6 +78,7 @@ export class TouchControls {
     this.state.right = false;
     this.state.accelerate = false;
     this.state.brake = false;
+    this.state.reverse = false;
     this.element.querySelectorAll('.drive-button').forEach((button) => {
       button.classList.remove('is-active');
       button.setAttribute('aria-pressed', 'false');
