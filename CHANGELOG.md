@@ -1,3 +1,19 @@
+## [0.8.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Relevo real de Interlagos: 43 m entre o ponto mais alto (antes do S do Senna) e o mais baixo (Descida do Lago), com subidas e descidas de até cerca de 11%.
+- Física nas rampas: o apoio e a força dos pneus seguem a inclinação do chão, então a gravidade segura o carro na subida e empurra na descida. Parado e sem pedal, o freio segura o carro.
+- Potência, freio, suspensão e aderência inalterados.
+- Terreno em volta com as altitudes reais, lago, prédios do bairro na posição real até 300 m e blocos genéricos mais longe.
+- Boxes no lado de dentro da reta, arquibancadas nas posições reais da reta e passarela antes do S do Senna. A aparência é uma aproximação.
+- Asfalto emborrachado no trajeto mais usado, marcas de freada, céu com degradê e visão mais distante.
+- Corrigido: o botão SOM ficava parcialmente coberto pelo botão FPS.
+- O recorde de volta recomeça: com o relevo, os tempos não são comparáveis aos da pista plana.
+- Altitudes: Copernicus DEM GLO-30. Prédios e lago: Overture Maps, com dados do OpenStreetMap (ODbL).
+
+### Validação
+- Teste no iPhone: pendente, incluindo FPS (a cena passou de cerca de 78 mil para 185 mil triângulos, sem contar o carro).
+
 ## [0.7.3] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
