@@ -1,3 +1,16 @@
+## [0.12.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Controles no estilo dos jogos de corrida de celular (referência: modo de botões do Real Racing 3), a pedido do Asafe: o carro acelera sozinho e tocar em qualquer ponto de uma metade da tela vira para aquele lado.
+- Freio nos dois cantos de baixo, para um polegar virar enquanto o outro freia. RÉ no centro.
+- O carro só sai depois do primeiro toque, e de novo após REINICIAR.
+- Na engrenagem, "Acelerador: MANUAL" volta aos controles anteriores; a escolha fica salva no aparelho.
+- Sem assistência de direção nem de freio. Aderência, freios e motor não mudaram.
+
+### Validação
+- Build e toque simulado em navegador (844×390), inclusive dois dedos ao mesmo tempo: ok.
+- Teste no iPhone: pendente.
+
 ## [0.11.4] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

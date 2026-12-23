@@ -108,6 +108,7 @@ async function startGame() {
     lapTimer.resetRun();
     recorder.restart();
     controls.releaseAll();
+    controls.stop();
     statusElement.textContent = 'Veículo reiniciado';
   });
 
@@ -204,7 +205,7 @@ async function startGame() {
   refreshDiagnosticsButton();
   menu.add(0, settingsRow('Som', engineAudio.toggleButton));
   if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
-  menu.add(0, tiltSteering.element);
+  menu.add(0, settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
   menu.add(1, settingsRow('FPS na pista', diagnosticsButton), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
