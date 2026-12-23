@@ -146,6 +146,11 @@ export class VehiclePhysics {
   }
 
   private simulateStep(input: DrivingInput) {
+    // As forças aplicadas nos pontos das rodas persistem entre os passos do Rapier.
+    // Zerar os acumuladores evita que a suspensão e a tração se somem indefinidamente.
+    this.chassis.resetForces(true);
+    this.chassis.resetTorques(true);
+
     const bodyPosition = this.chassis.translation();
     const bodyRotation = this.chassis.rotation();
     const linearVelocity = this.chassis.linvel();
@@ -153,7 +158,7 @@ export class VehiclePhysics {
     const forward = rotateVector(bodyRotation, { x: 0, y: 0, z: -1 });
     const right = rotateVector(bodyRotation, { x: 1, y: 0, z: 0 });
 
-    const steerTarget = (Number(input.left) - Number(input.right)) * 0.48;
+    const steerTarget = (Number(input.right) - Number(input.left)) * 0.48;
     this.steering += (steerTarget - this.steering) * Math.min(1, FIXED_DT * 5.5);
     const speedMs = Math.hypot(linearVelocity.x, linearVelocity.z);
     const steerAngle = this.steering * Math.max(0.28, 1 - speedMs / 48);
