@@ -1,3 +1,18 @@
+## [0.5.0] — 2026-12-23
+**Status: implementação commitada — build, deploy e validação no iPhone pendentes**
+
+- Adicionado cronômetro de volta com início automático ao iniciar a pilotagem.
+- Incluídos três checkpoints sequenciais e validação do cruzamento da linha de chegada para evitar contar voltas incompletas.
+- Exibidos volta atual, tempo em andamento, última volta e melhor volta.
+- Melhor tempo persistido localmente no dispositivo; falha de armazenamento não interrompe a corrida.
+- Reiniciar o veículo reinicia a tentativa atual sem apagar o melhor tempo.
+- Física, forças, aderência e controles preservados.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste no iPhone: completar uma volta válida, verificar checkpoints, contador, melhor tempo após recarregar e reinício durante uma tentativa.
+
 ## [0.4.3] — 2026-12-23
 **Status: correção implementada — build, deploy e validação no iPhone pendentes**
 
