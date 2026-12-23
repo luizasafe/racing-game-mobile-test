@@ -1,3 +1,12 @@
+## [0.18.0] — 2026-12-23
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Na engrenagem, "FPS na pista" agora tem três opções, a pedido do Asafe: não mostrar, só o número de FPS, ou o painel completo de desempenho.
+- Começa desligado e a escolha fica salva no aparelho.
+
+### Validação
+- Build e telas simuladas de iPhone deitado: ok. Teste no iPhone: pendente.
+
 ## [0.17.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
