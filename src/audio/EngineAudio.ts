@@ -5,7 +5,11 @@ import { IDLE_RPM, Gearbox } from './gearbox';
 // Liga o som ao jogo. Lê apenas o estado que o veículo expõe e o acelerador; não altera a física.
 // Com motor simulado (GT3), usa a rotação, a marcha, o acelerador e o escorregamento reais.
 
-const MASTER_VOLUME = 0.8;
+// Volume escolhido no menu, de 0 a 10. O ganho cresce ao quadrado, que soa mais
+// uniforme; o nível 8 (padrão) é o volume que o jogo sempre teve.
+const VOLUME_STORAGE_KEY = 'racing-lab-volume';
+const DEFAULT_LEVEL = 8;
+const gainForLevel = (level: number) => (level / 10) ** 2 * 1.25;
 
 // Motor do adversário: um tom mais grave, um pouco mais baixo, e some ao se afastar.
 const RIVAL_PITCH = 0.92;
@@ -22,6 +26,9 @@ function clamp(value: number, min: number, max: number) {
 
 export class EngineAudio {
   readonly toggleButton: HTMLButtonElement;
+  /** Linha do menu: diminuir, nível atual e aumentar. */
+  readonly volumeControl = document.createElement('div');
+  private level = DEFAULT_LEVEL;
 
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -57,6 +64,7 @@ export class EngineAudio {
     this.toggleButton.addEventListener('click', () => this.toggle());
     parent.appendChild(this.toggleButton);
     this.refreshButton();
+    this.buildVolumeControl();
 
     for (const type of UNLOCK_EVENTS) {
       document.addEventListener(type, this.gestureHandler, { capture: true });
@@ -117,9 +125,37 @@ export class EngineAudio {
   setEnabled(value: boolean) {
     this.enabled = value;
     if (this.master && this.context) {
-      this.master.gain.setTargetAtTime(value ? MASTER_VOLUME : 0, this.context.currentTime, 0.05);
+      this.master.gain.setTargetAtTime(value ? gainForLevel(this.level) : 0, this.context.currentTime, 0.05);
     }
     this.refreshButton();
+  }
+
+  /** Sobe (1) ou desce (-1) um degrau. Mexer no volume religa o som. */
+  changeVolume(step: number) {
+    this.level = clamp(this.level + step, 0, 10);
+    try { localStorage.setItem(VOLUME_STORAGE_KEY, String(this.level)); } catch { /* vale só nesta visita */ }
+    if (this.unlocked) this.ensureRunning();
+    this.setEnabled(true);
+    this.refreshVolume();
+  }
+
+  private buildVolumeControl() {
+    try {
+      const saved = localStorage.getItem(VOLUME_STORAGE_KEY);
+      if (saved !== null && Number.isFinite(Number(saved))) this.level = clamp(Math.round(Number(saved)), 0, 10);
+    } catch { /* armazenamento bloqueado: usa o padrão */ }
+    this.volumeControl.className = 'volume-control';
+    this.volumeControl.innerHTML = `<button type="button" aria-label="Diminuir o volume">−</button>
+      <output aria-live="polite"></output>
+      <button type="button" aria-label="Aumentar o volume">+</button>`;
+    const [down, up] = this.volumeControl.querySelectorAll('button');
+    down.addEventListener('click', () => this.changeVolume(-1));
+    up.addEventListener('click', () => this.changeVolume(1));
+    this.refreshVolume();
+  }
+
+  private refreshVolume() {
+    this.volumeControl.querySelector('output')!.textContent = `${this.level * 10}%`;
   }
 
   toggle() {
@@ -166,7 +202,7 @@ export class EngineAudio {
     this.unlocked = true;
     void this.context.resume();
     const master = this.context.createGain();
-    master.gain.value = this.enabled ? MASTER_VOLUME : 0;
+    master.gain.value = this.enabled ? gainForLevel(this.level) : 0;
     master.connect(this.context.destination);
     this.master = master;
     this.sound = new Gt3Sound(this.context, master);
