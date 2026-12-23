@@ -1,3 +1,16 @@
+## [0.3.5] — 2026-12-23
+**Status: implementação commitada — build, deploy e teste no iPhone pendentes**
+
+- Enxugada a exportação da telemetria: amostras exportadas a cada ~500 ms em vez de 100 ms.
+- Formato compacto por tuplas: tempo, velocidade, posição horizontal, direção e máscara dos comandos.
+- Mantida a gravação local original a 10 Hz; a redução ocorre apenas no relatório copiado.
+- Eventos de comandos e reinício continuam incluídos.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste manual no iPhone: pendente; confirmar tamanho do relatório e se os dados continuam suficientes para análise.
+
 ## [0.3.4] — 2026-12-23
 **Status: implementação commitada — build, deploy e teste no iPhone pendentes**
 
