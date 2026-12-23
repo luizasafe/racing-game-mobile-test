@@ -556,11 +556,12 @@ body, #app, #scene, #scene canvas {
 }
 
 
-/* Impede seleção de texto e menu de toque longo no Safari durante o jogo. */
-#app, #app * {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+/* Impede seleção de texto, arraste e menu de toque longo em toda a interface, inclusive overlays fora de #app. */
+html, body, body *, body *::before, body *::after {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none;
 }
 
 
