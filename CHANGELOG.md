@@ -1,3 +1,19 @@
+## [0.4.0] — 2026-12-23
+**Status: implementação commitada — build, deploy e validação no iPhone pendentes**
+
+- Corrigida a orientação longitudinal das barreiras, zebras e marcações centrais para acompanhar a tangente da pista.
+- Adicionado comando independente de marcha à ré; a ré aguarda redução da velocidade antes de engatar e limita a velocidade reversa.
+- Definido limitador de velocidade máxima de 160 km/h.
+- Aderência reduzida fora do collider do asfalto, simulando perda de grip na grama.
+- Câmera de perseguição ganha pequeno recuo/elevação progressivos com a velocidade e inclinação lateral sutil durante comandos de direção.
+- Mantidos os valores atuais de força de aceleração e frenagem, conforme feedback do usuário.
+- Exportação da telemetria agora codifica eventos em tuplas compactas para reduzir o tamanho do relatório.
+
+### Validação
+- Build TypeScript/Vite: pendente.
+- GitHub Actions e deploy: pendentes.
+- Teste no iPhone: conferir alinhamento visual das barreiras/marcações, ré, resposta na grama, câmera e preservação da aceleração/frenagem.
+
 ## [0.3.6] — 2026-12-23
 **Status: implementação commitada — build, deploy e teste no iPhone pendentes**
 
