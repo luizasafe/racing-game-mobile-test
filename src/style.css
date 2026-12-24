@@ -492,43 +492,11 @@ body, #app, #scene, #scene canvas {
   letter-spacing: .06em;
   touch-action: manipulation;
 }
-.speed-display {
-  position: absolute;
-  z-index: 5;
-  top: 10px;
-  left: 10px;
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 7px 11px;
-  border: 1px solid rgba(230, 237, 245, .25);
-  border-radius: 12px;
-  background: rgba(8, 13, 22, .78);
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-.speed-display strong { font-size: 20px; }
-/* Marcha e barra de giro do motor, na borda de baixo do velocímetro. */
-.speed-display .gear { min-width: 24px; margin-left: 5px; color: #e4bd70; text-align: right; }
-.speed-display .revs {
-  position: absolute;
-  right: 10px;
-  bottom: 3px;
-  left: 10px;
-  height: 3px;
-  border-radius: 2px;
-  background: #55d69e;
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.speed-display .revs.is-high { background: #ff5a4a; }
-.speed-display span { color: #aab7c7; font-size: 9px; font-weight: 800; }
 @media (orientation: landscape) and (max-height: 600px) {
   .touch-controls { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
 }
 @media (orientation: portrait) and (max-width: 900px) {
-  .touch-controls, .reset-button, .speed-display { display: none; }
+  .touch-controls, .reset-button { display: none; }
 }
 
 

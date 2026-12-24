@@ -30,7 +30,7 @@
 .is-gamepad .start-card .start-pad-hint { display: block; }
 
 /* No menu, só a pista e os carros. */
-.is-start-menu :is(.touch-controls, .reset-button, .speed-display, .lap-display, .gear-button, .camera-button) { display: none; }
+.is-start-menu :is(.touch-controls, .reset-button, .drive-cluster, .track-map, .lap-display, .gear-button, .camera-button) { display: none; }
 
 /* Luzes de largada, abaixo do FPS. */
 .start-lights {

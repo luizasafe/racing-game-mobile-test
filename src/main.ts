@@ -36,6 +36,7 @@ import { DRY, WET } from './racing/roadGrip';
 import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
+import { DriveHud } from './ui/DriveHud';
 import { setupFullscreen } from './ui/fullscreen';
 import { showInstallGate } from './ui/InstallGate';
 import { BrakingGuide } from './racing/BrakingGuide';
@@ -200,10 +201,7 @@ async function startGame() {
   /** Voltas e tempo que vieram de quem criou a sala. */
   let signal: StartSignal | null = null;
 
-  const speedDisplay = document.createElement('div');
-  speedDisplay.className = 'speed-display';
-  speedDisplay.innerHTML = '<strong data-speed>0</strong><span>KM/H</span><strong class="gear" data-gear hidden></strong><i class="revs" data-revs hidden></i>';
-  sceneElement.appendChild(speedDisplay);
+  const driveHud = new DriveHud(sceneElement, track, GT3.engine.redline, !classicCar);
 
   const chaseCamera = new ChaseCamera(camera);
   const cockpitCamera = new CockpitCamera(camera);
@@ -536,10 +534,6 @@ async function startGame() {
   menu.add(1, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
-  const speedElement = speedDisplay.querySelector<HTMLElement>('[data-speed]')!;
-  const gearElement = speedDisplay.querySelector<HTMLElement>('[data-gear]')!;
-  const revsElement = speedDisplay.querySelector<HTMLElement>('[data-revs]')!;
-  gearElement.hidden = revsElement.hidden = classicCar;
   let currentSpeedKmh = 0;
   let state: ReturnType<typeof vehicle.update> | undefined;
   let pendingCommitId: string | null = null;
@@ -670,14 +664,8 @@ async function startGame() {
     atmosphere.follow(visualPosition, visualQuaternion);
     brakingGuide?.update(state.position, state.speedKmh);
     currentSpeedKmh = Math.abs(state.speedKmh);
-    speedElement.textContent = String(Math.round(state.speedKmh));
-    if (state.drivetrain) {
-      const { gear, rpm } = state.drivetrain, revs = Math.min(1, rpm / GT3.engine.redline);
-      const label = gear < 0 ? 'R' : `${gear}ª`;
-      if (gearElement.textContent !== label) gearElement.textContent = label;
-      revsElement.style.transform = `scaleX(${revs.toFixed(3)})`;
-      revsElement.classList.toggle('is-high', revs > 0.93);
-    }
+    driveHud.setInside(cameraSwitch.inside);
+    driveHud.update(state.speedKmh, state.drivetrain, state.position, (online?.read() ?? rival?.read())?.position);
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
       rival?.showGap(currentSpeedKmh);
