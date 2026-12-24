@@ -21,6 +21,9 @@ export interface StartSignal {
 
 export const drawHold = () => HOLD.min + Math.random() * (HOLD.max - HOLD.min);
 
+/** Quando as luzes apagam em uma largada combinada, em `performance.now()`. */
+export const lightsOutAt = ({ at, hold }: StartSignal) => at + (LIGHTS * SECONDS_PER_LIGHT + hold) * 1000;
+
 export interface RaceStartActions {
   /** Botão de começar. */
   start(): void;
