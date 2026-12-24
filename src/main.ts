@@ -21,6 +21,10 @@ import { Atmosphere } from './graphics/Atmosphere';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
 import { OnlineRace } from './online/OnlineRace';
 import { RaceStart } from './ui/RaceStart';
+import { RaceSetup } from './ui/RaceSetup';
+import { RaceResultPanel } from './ui/RaceResultPanel';
+import { RaceSession } from './racing/RaceSession';
+import { createOdometer } from './racing/trackPosition';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
@@ -49,7 +53,7 @@ document.addEventListener('touchstart', (event) => {
   }
   if (event.touches.length !== 1) return;
   // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .settings-overlay, .start-menu, .online-panel')) return;
+  if ((event.target as Element).closest('.gear-button, .settings-overlay, .start-menu, .online-panel, .race-setup')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -111,9 +115,13 @@ async function startGame() {
   function lineUp() {
     vehicle.reset();
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
+    if (rival) rival.pole = online?.connected ? null : raceSetup.pole;
     rival?.setEnabled(rivalChosen && !online?.connected);
     rival?.restart();
+    if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
     online?.lineUp();
+    session.reset(online?.connected ? signalLaps : chosenLaps());
+    odometer.reset();
     lapTimer.resetRun();
     recorder.restart();
     controls.releaseAll();
@@ -122,7 +130,7 @@ async function startGame() {
     tyreSmoke.clear();
     statusElement.textContent = 'No grid de largada';
   }
-  resetButton.addEventListener('click', () => requestStart());
+  resetButton.addEventListener('click', () => restartRace());
 
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v2`);
   const lapDisplay = document.createElement('div');
@@ -130,7 +138,9 @@ async function startGame() {
   lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>—</strong></div>
     <div><span>TEMPO</span><strong data-lap-time>00:00.000</strong></div>
     <div><span>ÚLTIMA</span><strong data-last-lap>--:--.---</strong></div>
-    <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>`;
+    <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>
+    <div data-position-row hidden><span>POSIÇÃO</span><strong data-position>—</strong></div>
+    <div data-total-row hidden><span>TOTAL</span><strong data-total>00:00.000</strong></div>`;
   if (rival) lapDisplay.append(rival.gapRow);
   sceneElement.appendChild(lapDisplay);
   const lapNumberElement = lapDisplay.querySelector<HTMLElement>('[data-lap]')!;
@@ -138,6 +148,14 @@ async function startGame() {
   const lastLapElement = lapDisplay.querySelector<HTMLElement>('[data-last-lap]')!;
   const bestLapElement = lapDisplay.querySelector<HTMLElement>('[data-best-lap]')!;
   let lastLapUiUpdate = 0;
+  const positionElement = lapDisplay.querySelector<HTMLElement>('[data-position]')!;
+  const totalElement = lapDisplay.querySelector<HTMLElement>('[data-total]')!;
+  const positionRow = lapDisplay.querySelector<HTMLElement>('[data-position-row]')!;
+  const totalRow = lapDisplay.querySelector<HTMLElement>('[data-total-row]')!;
+  const session = new RaceSession(track.nodes.length * track.spacing);
+  const odometer = createOdometer(track);
+  /** Voltas que vieram de quem criou a sala. */
+  let signalLaps = 0;
 
   const speedDisplay = document.createElement('div');
   speedDisplay.className = 'speed-display';
@@ -224,36 +242,81 @@ async function startGame() {
       settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
   }
   const raceStart = new RaceStart(sceneElement, {
-    prepare: lineUp,
-    start: () => requestStart(),
+    prepare: () => { raceSetup.close(); resultPanel.close(); lineUp(); },
+    start: () => raceSetup.open(),
     online: rival ? () => online?.openPanel() : undefined,
-    go: () => { controls.start(); rival?.go(); },
+    go: () => { controls.start(); rival?.go(); session.go(); },
     openSettings: () => menu.toggle(),
   });
+  const raceSetup = new RaceSetup(sceneElement, {
+    start: () => startFromSetup(),
+    back: () => {},
+  });
+  const lapChoice = raceSetup.addChoice({
+    key: 'laps', label: 'Voltas', initial: '3',
+    options: [['1', '1'], ['3', '3'], ['5', '5'], ['10', '10'], ['0', 'Livre']],
+  });
+  const chosenLaps = () => Number(lapChoice());
+  const resultPanel = new RaceResultPanel(sceneElement, { again: () => requestStart(), menu: () => quitRace() });
+  /** LARGAR na tela de configuração. */
+  function startFromSetup() {
+    raceSetup.close();
+    // Com um amigo não há nada antes do grid: os dois largam juntos.
+    if (!online?.connected) raceSetup.beforeStart(requestStart);
+    else if (online.waitingHost) online.openPanel();
+    else requestStart();
+  }
   /** Com um amigo na sala, os dois largam juntos; sem ele, só este aparelho. */
   function requestStart() {
     if (!online?.requestStart()) raceStart.begin();
+  }
+  function restartRace() {
+    if (raceSetup.restart) raceSetup.restart();
+    else requestStart();
+  }
+  /** Abandona a corrida e volta ao menu de abertura. */
+  function quitRace() {
+    raceSetup.quit();
+    resultPanel.close();
+    raceSetup.close();
+    raceStart.showMenu();
+    lineUp();
+    statusElement.textContent = 'Pronto para pilotar';
+  }
+  function showResult() {
+    resultPanel.show(session.summary!, online?.connected ? 'Amigo' : 'Rival');
+    controls.releaseAll();
+    controls.stop();
   }
   let rivalChosen = false;
   const online: OnlineRace | null = rival && vehicle instanceof Gt3Vehicle ? new OnlineRace({
     parent: sceneElement, track, scene, player: vehicle, guestSpot: rival.gridSpot,
     createVisual: () => createRivalCar(renderer, atmosphere.reflections),
-    begin: (signal) => { if (menuOpen) menu.toggle(); raceStart.begin(signal); },
+    begin: (signal) => { if (menuOpen) menu.toggle(); signalLaps = signal.laps; raceStart.begin(signal); },
+    laps: chosenLaps,
     prepare: lineUp,
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => { if (connected) rival.setEnabled(false); refreshPause(); },
     panelToggled: () => { controls.releaseAll(); refreshPause(); },
   }) : null;
+  /** A/✕ ou Start nas telas fora da pista; devolve `false` durante a pilotagem. */
+  function advance() {
+    if (resultPanel.isOpen) requestStart();
+    else if (raceSetup.isOpen) startFromSetup();
+    else if (raceStart.inMenu) raceSetup.open();
+    else return false;
+    return true;
+  }
   // Marcha manual: opcional, só no carro GT3 e só com o controle no comando.
   const gearbox = vehicle instanceof Gt3Vehicle ? vehicle : null;
   let manualChosen = false;
   const manualSwitch = gearbox ? savedSwitch('racing-lab-manual-gears', (on) => { manualChosen = on; }) : null;
   const gamepad = new GamepadControls({
-    confirm: () => { if (!menuOpen && raceStart.inMenu) requestStart(); },
+    confirm: () => { if (!menuOpen) advance(); },
     shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
     camera: () => { if (!paused) cameraSwitch.toggle(); },
-    reset: () => { if (!menuOpen && !raceStart.inMenu) requestStart(); },
-    menu: () => { if (!menuOpen && raceStart.inMenu) requestStart(); else menu.toggle(); },
+    reset: () => { if (!menuOpen && !raceStart.inMenu) restartRace(); },
+    menu: () => { if (menuOpen || !advance()) menu.toggle(); },
     // Só com o menu aberto: na pista, o direcional continua virando o carro.
     volume: (step) => { if (menuOpen) engineAudio.changeVolume(step); },
     // Com o controle no comando, os botões de pilotagem saem da tela.
@@ -276,6 +339,11 @@ async function startGame() {
       initial: true, labels: ['LIGADO', 'DESLIGADO'],
     })), rival.card);
   }
+  const quitButton = document.createElement('button');
+  quitButton.type = 'button';
+  quitButton.textContent = 'VOLTAR AO MENU';
+  quitButton.addEventListener('click', () => { menu.toggle(); quitRace(); });
+  menu.add(0, settingsRow('Corrida', quitButton));
   menu.add(1, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
@@ -359,7 +427,7 @@ async function startGame() {
     if (running) raceStart.update(delta);
     const input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
-    const stopped = raceStart.held || (!paused && (menuOpen || !!online?.panel.open));
+    const stopped = raceStart.held || session.finished || (!paused && (menuOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
     if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active;
     if (state) input.assist = assists?.update(state);
@@ -379,6 +447,11 @@ async function startGame() {
     // Com a ajuda de direção, o volante desenhado acompanha o de verdade.
     const steering = (input.assist?.steering === undefined ? undefined : state.steering) ?? input.steering ?? (Number(input.right) - Number(input.left));
     const lapState = lapTimer.update(state.position, running ? delta : 0);
+    const meters = odometer.update(state.position);
+    if (running && session.update(delta, {
+      lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
+      otherMeters: online?.connected ? online.friendMeters : rival?.raceMeters ?? null,
+    })) showResult();
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
       steering,
@@ -408,7 +481,13 @@ async function startGame() {
     if (lapNow - lastLapUiUpdate >= 100) {
       rival?.showGap(currentSpeedKmh);
       online?.showGap(currentSpeedKmh);
-      lapNumberElement.textContent = lapState.lap === 0 ? '—' : String(lapState.lap);
+      const laps = session.totalLaps;
+      lapNumberElement.textContent = laps ? `${Math.min(Math.max(lapState.lap, 1), laps)}/${laps}`
+        : lapState.lap === 0 ? '—' : String(lapState.lap);
+      positionRow.hidden = session.place === null;
+      positionElement.textContent = `${session.place}º`;
+      totalRow.hidden = !laps;
+      totalElement.textContent = formatLapTime(session.timeMs);
       lapTimeElement.textContent = formatLapTime(lapState.elapsedMs);
       lastLapElement.textContent = formatLapTime(lapState.lastLapMs);
       bestLapElement.textContent = formatLapTime(lapState.bestLapMs);

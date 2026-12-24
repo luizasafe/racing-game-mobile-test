@@ -665,6 +665,7 @@ html, body, body *, body *::before, body *::after {
   pointer-events: none;
 }
 .lap-display div { display: flex; flex-direction: column; gap: 2px; }
+.lap-display div[hidden] { display: none; }
 .lap-display span { color: #aab7c7; font-size: 8px; font-weight: 800; letter-spacing: .08em; }
 .lap-display strong { font-size: 12px; }
 .lap-display [data-lap-time] { color: #e4bd70; font-size: 15px; }

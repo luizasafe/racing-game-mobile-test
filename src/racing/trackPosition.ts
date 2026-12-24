@@ -33,3 +33,19 @@ export function describeGap(gap: number, trackLength: number, playerKmh: number,
   const chasing = (gap > 0 ? playerKmh : otherKmh) / 3.6;
   return `${(distance / Math.max(chasing, 20)).toFixed(1).replace('.', ',')} s ${place}`;
 }
+
+/** Metros andados desde a linha de largada; no grid, atrás dela, é negativo. */
+export function createOdometer(track: Track) {
+  const length = track.nodes.length * track.spacing;
+  let node = -1, meters: number | null = null, total = 0;
+  return {
+    reset() { node = -1; meters = null; },
+    update(position: { x: number; z: number }) {
+      const place = locateOnTrack(track, position, node);
+      node = place.index;
+      total = meters === null ? around(place.meters, length) : total + around(place.meters - meters, length);
+      meters = place.meters;
+      return total;
+    },
+  };
+}
