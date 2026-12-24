@@ -35,7 +35,11 @@ const MIRRORS: readonly MirrorSpec[] = [
     eye: [1.0, 1.0, -0.3], outward: 0.16, pitch: -0.05, fov: 26, side: 1,
   },
 ];
-/** Com um por quadro, o do meio é redesenhado duas vezes mais que os de fora. */
+/** Até onde eles enxergam, em metros. */
+const FAR = 320;
+/** Intervalo mínimo entre desenhos, em ms: numa tela de 144 Hz, um quadro sim e outro não. */
+const PACE = { normal: 12, economy: 25 };
+/** Com um por vez, o do meio é redesenhado duas vezes mais que os de fora. */
 const TURNS = [0, 1, 0, 2];
 
 function rounded(width: number, height: number, radius: number) {
@@ -81,7 +85,7 @@ function housings() {
 
 /**
  * Os três retrovisores de dentro do carro. Cada um redesenha a pista vista de trás
- * numa imagem pequena; no celular eles se revezam, um por quadro.
+ * numa imagem pequena; eles se revezam, um por vez.
  */
 export class CockpitMirrors {
   readonly object = new THREE.Group();
@@ -90,12 +94,12 @@ export class CockpitMirrors {
   private readonly look = new THREE.Euler(0, 0, 0, 'YXZ');
   private next = 0;
   private drawn = 0;
-  private frame = 0;
+  private last = 0;
 
   constructor(trim: THREE.Material) {
     this.object.add(new THREE.Mesh(housings(), trim));
     this.views = MIRRORS.map((spec) => {
-      const { density, far } = QUALITY.mirrors;
+      const density = QUALITY.mirrorDensity;
       const target = new THREE.WebGLRenderTarget(Math.round(spec.width * density), Math.round(spec.height * density), { samples: 4 });
       // A imagem já sai com o tom e a cor da tela, pelos mesmos shaders da cena: assim o
       // three.js não troca o programa de cada material duas vezes por quadro.
@@ -115,7 +119,7 @@ export class CockpitMirrors {
       glass.position.set(...spec.place);
       glass.rotation.y = spec.turn;
       this.object.add(glass);
-      const camera = new THREE.PerspectiveCamera(spec.fov, spec.width / spec.height, 0.2, far);
+      const camera = new THREE.PerspectiveCamera(spec.fov, spec.width / spec.height, 0.2, FAR);
       camera.layers.enable(ONLY_IN_MIRRORS);
       return { spec, camera, target };
     });
@@ -123,15 +127,14 @@ export class CockpitMirrors {
 
   /** Redesenha os retrovisores da vez. `car` já está na posição deste quadro. */
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, car: THREE.Object3D, economy: boolean) {
-    this.frame++;
-    const three = QUALITY.mirrors.perFrame === 3;
-    // No celular que não dá conta, um quadro sim e outro não.
-    if (economy && !three && this.drawn >= 2 && this.frame % 2) return;
+    const now = performance.now();
+    // Na primeira vez saem os três, para nenhum aparecer vazio.
+    const all = this.drawn < 2;
+    if (!all && now - this.last < (economy ? PACE.economy : PACE.normal)) return;
+    this.last = now;
     const { shadowMap } = renderer, shadows = shadowMap.autoUpdate;
     // Aproveita a sombra já calculada para a câmera principal.
     shadowMap.autoUpdate = false;
-    // Na primeira vez saem os três, para nenhum aparecer vazio.
-    const all = this.drawn < 2 || (three && !economy);
     for (const index of all ? [0, 1, 2] : [TURNS[this.next = (this.next + 1) % TURNS.length]]) {
       const { spec, camera, target } = this.views[index];
       camera.position.set(...spec.eye).applyQuaternion(car.quaternion).add(car.position);

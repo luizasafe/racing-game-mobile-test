@@ -84,12 +84,11 @@ async function startGame() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   // Cada quadro soma a cena e os retrovisores; as contagens do diagnóstico valem para tudo.
   renderer.info.autoReset = false;
-  /** O aparelho não segurou o ritmo: retrovisores mais espaçados e, no computador, sombra mais leve. */
+  /** O aparelho não segurou o ritmo: retrovisores mais espaçados. */
   let economy = false;
   const resolution = new AdaptiveResolution(renderer, () => {
-    if (economy || (!IS_COMPUTER && !cameraSwitch.inside)) return false;
+    if (economy || !cameraSwitch.inside) return false;
     economy = true;
-    if (IS_COMPUTER) atmosphere.lighten();
     return true;
   });
   renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);

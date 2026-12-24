@@ -3,12 +3,12 @@ import { IS_COMPUTER } from './quality';
 
 // Nitidez automática: usa a maior resolução que o aparelho aguenta. Se os quadros
 // ficarem lentos, reduz um degrau por vez: no celular, para segurar o mínimo de
-// 30 FPS; no computador, para ficar em 60 ou mais.
+// 30 FPS; no computador, só se cair abaixo de 60. Acima disso, para
+// acompanhar telas de 120 ou 144 Hz, ele só alivia os retrovisores.
 
-/** No computador a tela tem menos pontos por centímetro: acima do natural, a imagem é reduzida e fica mais lisa. */
-const NATIVE = Math.max(1, window.devicePixelRatio);
+/** O computador começa na nitidez natural da tela, até 2x, e só reduz se faltar fôlego. */
 const LEVELS = IS_COMPUTER
-  ? [0.7, 0.85, 1, 1.25, 1.5].map((scale) => Math.min(scale * NATIVE, 2.5))
+  ? [0.7, 0.85, 1].map((scale) => scale * Math.min(Math.max(1, window.devicePixelRatio), 2))
   : [1.25, 1.5, 1.75, 2, 2.25];
 const FIRST_LEVEL = IS_COMPUTER ? 2 : 3;
 /** Maior nitidez que faz sentido nesta tela. */
@@ -33,7 +33,7 @@ export class AdaptiveResolution {
   private start: { level: number; average: number } | null = null;
   private settle = 1;
   private capped = false;
-  /** Quadro mais rápido já mantido: em telas de 120 Hz ou mais, mostra se ainda há folga. */
+  /** Quadro mais rápido já mantido: em telas de 120 Hz ou mais, mostra se o ritmo caiu. */
   private fastest = Infinity;
 
   /** `lighten` corta os extras antes de mexer na nitidez; devolve se havia o que cortar. */
@@ -62,10 +62,11 @@ export class AdaptiveResolution {
     if (this.settle > 0) { this.settle--; return; }
 
     this.fastest = Math.min(this.fastest, average);
+    // Telas de 120 Hz ou mais: se o ritmo caiu, alivia os extras, mas mantém a nitidez.
+    if (IS_COMPUTER && average > this.fastest * 1.25 && this.lighten()) { this.settle = 1; return; }
     if (average > SLOW_MS) {
       if (this.capped) return;
-      // Acima da nitidez natural, volta a ela primeiro; depois, os extras.
-      if ((!IS_COMPUTER || this.level <= FIRST_LEVEL) && this.lighten()) { this.settle = 1; return; }
+      if (this.lighten()) { this.settle = 1; return; }
       this.start ??= { level: this.level, average };
       if (this.level > 0) {
         this.level--; this.ceiling = this.level;
@@ -78,7 +79,7 @@ export class AdaptiveResolution {
       this.apply();
     } else {
       this.capped = false; this.start = null;
-      this.good = average < FAST_MS && average < this.fastest * 1.15 ? this.good + 1 : 0;
+      this.good = average < FAST_MS ? this.good + 1 : 0;
       if (this.good >= PATIENCE && this.level < this.ceiling && LEVELS[this.level] < FINEST) {
         this.level++; this.apply();
       }
