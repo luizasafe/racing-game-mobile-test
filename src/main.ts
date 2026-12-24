@@ -33,6 +33,7 @@ import { DRY, WET } from './racing/roadGrip';
 import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
+import { setupFullscreen } from './ui/fullscreen';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
 import { DrivingAssists } from './racing/DrivingAssists';
@@ -68,6 +69,7 @@ document.addEventListener('touchstart', (event) => {
   lastTouchStart = now;
 }, { capture: true, passive: false });
 const statusElement: HTMLSpanElement = status;
+const fullscreenButton = setupFullscreen();
 const loadedVersion = __APP_VERSION__;
 const loadedCommitId = __COMMIT_ID__;
 const buildInfo = document.querySelector<HTMLDivElement>('#build-info');
@@ -285,6 +287,7 @@ async function startGame() {
   engineAudio.toggleButton.style.cssText = '';
   menu.add(0, settingsRow('Câmera', cameraSwitch.menuButton), settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl));
   if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
+  if (fullscreenButton) menu.add(0, settingsRow('Tela cheia', fullscreenButton));
   if (assists) {
     menu.add(1,
       settingsRow('Ajuda de freio', savedSwitch('racing-lab-assist-brake', (on) => { assists.autoBrake = on; })),

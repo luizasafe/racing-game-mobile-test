@@ -1,3 +1,9 @@
+## [0.32.0] — 2026-12-24
+**Status: implementada e verificada no Chromium — teste no PC pendente**
+
+- Tela cheia no computador, a pedido do Asafe, como o jogo já fica no iPhone: no app instalado ela entra no primeiro clique ou tecla (o navegador não permite entrar sozinho).
+- "Tela cheia" na engrenagem liga e desliga, também numa aba do navegador, e a escolha fica guardada. No celular nada muda.
+
 ## [0.31.1] — 2026-12-24
 **Status: implementada e verificada em simulação — medição no computador do Asafe pendente**
 
