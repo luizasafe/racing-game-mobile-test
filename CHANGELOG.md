@@ -1,3 +1,12 @@
+## [0.34.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste entre dois aparelhos pendente**
+
+- Corrigido: na corrida com amigo, o carro do amigo aparecia cerca de 60 cm no ar no aparelho de quem criou a sala, como o Asafe viu no computador. O carro do adversário do jogo saía da tela, mas continuava ali, invisível, e o do amigo ficava apoiado nele.
+- Pelo mesmo motivo, um carro fora da pista não pode mais barrar ninguém, por exemplo na classificação.
+
+### Validação
+- Dois navegadores ligados por um serviço de apresentação local: antes, o carro do amigo parava 0,60 m acima da posição recebida; agora fica na posição certa nos dois aparelhos. Em um teste isolado da física, um carro devolvido à pista volta a colidir normalmente.
+
 ## [0.34.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste entre dois celulares pendente**
 
