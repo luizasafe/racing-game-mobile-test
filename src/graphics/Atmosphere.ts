@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OWN_BODY } from './layers';
 
 // Luz do fim de tarde ou de chuva: sol, céu com nuvens, neblina e reflexos saem
 // todos daqui, para combinarem entre si. O céu só é redesenhado quando o tempo muda.
@@ -183,6 +184,8 @@ export class Atmosphere {
     this.reflectionTarget = this.paint(false);
     this.reflections = this.reflectionTarget.texture;
     scene.fog = this.fog;
+    // As mesmas luzes valem quando os retrovisores desenham só o próprio carro.
+    for (const light of [this.ambient, this.sun]) light.layers.enable(OWN_BODY);
     scene.add(createDome(this.sky.texture, this.haze), this.ambient);
     this.light(false);
 

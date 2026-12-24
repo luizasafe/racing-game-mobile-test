@@ -1,3 +1,15 @@
+## [0.29.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no computador e no iPhone pendente**
+
+- Retrovisores mais fluidos, a pedido do Asafe: os três agora se atualizam juntos, a 60 vezes por segundo ou mais, com uma imagem de resolução menor. Antes eles se revezavam, e os de fora ficavam em cerca de 15 a 18.
+- A pista atrás é desenhada uma vez só, e cada espelho recorta a sua parte. O peso por quadro ficou igual ao de um espelho só.
+- Se o aparelho não acompanhar a tela, os três caem juntos para cerca de 40 por segundo.
+- Os retrovisores de fora abrem um pouco mais para o lado.
+
+### Validação
+- Build e navegador simulado, celular e computador, seco e chuva, com o adversário atrás.
+- FPS real só no aparelho: pendente.
+
 ## [0.29.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
