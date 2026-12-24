@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { offsetPoint, ROAD_LIFT, type Track, type TrackNode } from './Track';
+import { addMirrorTrack } from './mirrorTrack';
 import { ribbon, type Offset } from './ribbon';
 import { addBarriers, addGrassTufts } from './Trackside';
 import { addGrandstands } from './Grandstands';
@@ -134,6 +135,7 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   const city = createCity(ground);
   addCity(scene, ground, city);
   addTrees(scene, ground, track, city);
+  addMirrorTrack(scene);
 }
 
 /** Asfalto, com os dados que o material usa para desenhar o traçado emborrachado e as freadas. */
