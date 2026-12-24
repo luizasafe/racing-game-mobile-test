@@ -1,6 +1,8 @@
 /** Um quadro medido a cada tantos: ímpar, para pegar quadros com e sem retrovisor. */
 const SAMPLE_EVERY = 7;
 const HISTORY = 40;
+/** Medidas necessárias para confiar no tempo da placa de vídeo. */
+const ENOUGH = 8;
 /** Fração do intervalo entre quadros a partir da qual o trabalho é o que limita. */
 const BUSY = 0.7;
 
@@ -60,6 +62,16 @@ export class FrameBudget {
       this.measuring = false;
     }
     this.keep(this.cpu, performance.now() - this.started);
+  }
+
+  /** Tempo da placa de vídeo por quadro, em ms, ou null enquanto não há medidas. */
+  get graphicsMs() {
+    return this.gpu.length < ENOUGH ? null : middle(this.gpu);
+  }
+
+  /** Descarta as medidas da placa de vídeo, que mudam junto com a resolução. */
+  forget() {
+    this.gpu.length = 0;
   }
 
   read() {

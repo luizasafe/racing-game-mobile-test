@@ -1,3 +1,13 @@
+## [0.32.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no computador do Asafe pendente**
+
+- Resolução automática no computador, a pedido do Asafe: quando a placa de vídeo é o que segura o FPS, a resolução baixa sozinha até o jogo chegar perto de 144, e volta a subir quando sobra folga. O mínimo é 55% em cada lado. Antes ela só baixava perto de 55 FPS.
+- As texturas do computador voltam a ser iguais às do celular (o filtro do chão tinha ficado mais pesado desde a v0.26.0).
+- Motivo: no computador do Asafe (AMD Radeon integrada, 1876×749) a placa gastava 7,9 ms por quadro por fora e 9,7 ms por dentro; 144 FPS pedem menos de 6,9 ms.
+
+### Validação
+- Build e navegador simulado. O ajuste foi testado com um modelo numérico da placa, partindo dos tempos acima. O FPS real só pode ser medido no computador do Asafe.
+
 ## [0.32.0] — 2026-12-24
 **Status: implementada e verificada no Chromium — teste no PC pendente**
 
