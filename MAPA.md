@@ -1,0 +1,99 @@
+# Mapa do código — Racing Lab
+
+Onde fica cada coisa do jogo (versão 0.40.0). Confira aqui antes de mexer em algo grande.
+Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
+
+## Menus e telas
+- Abertura, troca de carro e tela inicial: `src/main.ts` (lê `?carro=antigo` para o carro clássico).
+- Configuração da corrida (voltas, chuva, dificuldade): `src/ui/RaceSetup.ts` e `RaceSetup.css`.
+- Menu da engrenagem (volume, gráficos, freio, FPS, marcha): `src/ui/SettingsMenu.ts`.
+- Opções de gráficos: `src/ui/GraphicsOptions.ts`. Cor do carro: `src/ui/CarColour.ts`.
+- Dificuldade: `src/racing/Difficulty.ts` (`DifficultyPicker`).
+- Tela de instalação (no celular): `src/ui/InstallGate.ts`.
+- Modo tomada de tempo, painel: `src/ui/TimeTrialPanel.ts`. Classificação, painel: `src/ui/QualifyingPanel.ts`.
+- Sala online, código e lista de jogadores: `src/online/OnlinePanel.ts`.
+
+## Fluxo da corrida
+- Escolha no `RaceSetup` → classificação opcional (`src/racing/Qualifying.ts`) → luzes de largada (`src/ui/RaceStart.ts`).
+- Corrida com voltas e posições: `src/racing/RaceSession.ts`. Resultado: `src/ui/RaceResultPanel.ts`.
+- Cronômetro de voltas e setores: `src/racing/LapTimer.ts`, `SectorClock.ts`, `SectorProfile.ts`.
+- Posição na pista (metros desde a linha): `src/racing/trackPosition.ts`.
+- Tomada de tempo sozinho ou com um amigo como fantasma: `src/racing/TimeTrial.ts`, `trialHistory.ts`.
+
+## Física e carro
+- Carro GT3 (física principal): `src/physics/Gt3Vehicle.ts`. Base comum: `src/physics/VehicleBody.ts`.
+- Carro clássico (só com `?carro=antigo`): `src/physics/ClassicVehicle.ts`.
+- Carro do amigo na corrida online: `src/physics/FriendVehicle.ts`.
+- Limites usados pela linha ideal e pela ajuda de freio: `src/racing/carLimits.ts`, `racingLine.ts`.
+- Ajudas de freio e direção: `src/racing/DrivingAssists.ts`. Linha de frenagem na pista: `src/racing/BrakingGuide.ts`.
+- Aderência, seco ou molhado: `src/racing/roadGrip.ts`.
+
+## Modelo do carro
+- Forma e partes: `src/vehicles/Gt3Car.ts`, `carShape.ts`, `carParts.ts`, `carWheels.ts`, `bodyLoft.ts`.
+- Pintura e cores: `src/vehicles/gt3Livery.ts`, `carColours.ts`.
+- Interior e painel: `src/vehicles/Gt3Cockpit.ts`, `cockpitDisplay.ts`, `cockpitTextures.ts`, `facePanel.ts`.
+- Espelhos: `src/vehicles/CockpitMirrors.ts`.
+
+## Adversário
+- Carro e piloto do adversário: `src/racing/Rival.ts` e `RivalDriver.ts`.
+- Ritmo de especialista (referência de velocidade): `src/racing/expertPace.ts`.
+- Níveis de dificuldade e adaptativo: `src/racing/SectorProfile.ts` e `Difficulty.ts`.
+
+## Som
+- Ligação ao jogo: `src/audio/EngineAudio.ts` (lê o estado do carro, não muda a física).
+- Motor e síntese: `src/audio/engineSynth.ts`, `Gt3Sound.ts`. Marchas: `src/audio/gearbox.ts`.
+- Chuva: `src/audio/RainSound.ts`.
+
+## Gráficos
+- Nível de gráficos e detecção de celular/computador: `src/graphics/quality.ts`.
+- Resolução adaptativa (FPS): `src/graphics/AdaptiveResolution.ts`.
+- Céu, luz e sombra: `src/graphics/Atmosphere.ts`. Texturas do chão: `groundTextures.ts`, `groundMaterials.ts`.
+- Camadas de espelho e câmera: `src/graphics/layers.ts`.
+- Efeitos: chuva `src/effects/Rain.ts`; marcas de pneu `TyreMarks.ts`; fumaça `TyreSmoke.ts`.
+
+## HUD
+- Velocímetro, conta-giros, marcha e mapa: `src/ui/DriveHud.ts` e `DriveHud.css`.
+- FPS e quadro: `src/diagnostics/FpsDisplay.ts`, `FrameBudget.ts`.
+- Gravação de telemetria: `src/diagnostics/TelemetryRecorder.ts`.
+
+## Câmeras
+- Troca de câmera: `src/camera/CameraSwitch.ts`. Perseguição: `ChaseCamera.ts`. Cockpit: `CockpitCamera.ts`.
+- Movimento de aceleração e frenagem: `src/camera/cameraMotion.ts`.
+
+## Controles
+- Toque (botões e volante na tela): `src/input/TouchControls.ts`, `SteeringWheel.ts`.
+- Inclinação do celular: `src/input/TiltSteering.ts`.
+- Controle de videogame: `src/input/GamepadControls.ts`.
+
+## Online
+- Sala e conexão entre aparelhos: `src/online/Room.ts` (até 4 jogadores, código de 6 letras).
+- Corrida online e largada comum: `src/online/OnlineRace.ts`. Carro do amigo: `FriendCar.ts`.
+
+## Pista
+- Traçado de Interlagos (dados): `src/tracks/interlagosData.ts`. Montagem: `Track.ts` (`createInterlagos`).
+- Cena da pista: `src/tracks/TrackScene.ts`, `ribbon.ts`, `mirrorTrack.ts`.
+- Arredores, árvores, arquibancadas, box: `Surroundings.ts`, `Trees.ts`, `Grandstands.ts`, `Trackside.ts`.
+- Ferramentas de cena: `sceneTools.ts`.
+- Setores: `src/racing/SectorClock.ts` (inícios em `SECTOR_STARTS`).
+
+## Dados salvos no aparelho (localStorage)
+- Volume: `racing-lab-volume` (`EngineAudio.ts`).
+- Gráficos: `racing-lab-graphics-level` (`GraphicsOptions.ts`).
+- Cor do carro: `racing-lab-car-colour` (`CarColour.ts`).
+- Câmera: `racing-lab-camera` (`CameraSwitch.ts`).
+- FPS: `racing-lab-fps-mode` (`FpsDisplay.ts`).
+- Linha de frenagem: `racing-lab-braking-line` (`BrakingGuide.ts`).
+- Dificuldade: `racing-lab-difficulty` (`Difficulty.ts`).
+- Melhor volta: `LapTimer.ts` (chave própria, definida no construtor).
+- Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
+- Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`).
+- Controle de videogame: `racing-lab-gamepad` (`GamepadControls.ts`).
+- Marcha automática ou manual e volante ou toque na tela: `TouchControls.ts` (chaves `MODE_KEY` e `STEERING_KEY`).
+- Tela cheia: `fullscreen.ts`.
+
+## Atualização do app
+- Service worker: `public/sw.js`, registrado em `src/main.ts`.
+- Versão publicada: `dist/version.json`, criado no build. O app compara sem cache (`src/main.ts`).
+
+## A fazer
+- Carreira: está sendo feita em outra thread, que vai acrescentar as próprias linhas aqui.
