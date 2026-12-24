@@ -1,3 +1,12 @@
+## [0.36.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- A pedido do Asafe, que via a pista dar "quebradinhas": o desenho do asfalto foi alisado na volta toda. Curvas feitas de vários bicos viraram um arco só, os zigue-zagues saíram e a largura varia de forma suave.
+- O traçado mudou no máximo 2,9 m do lugar; relevo, curvas e sentido são os mesmos.
+
+### Validação
+- Piloto automático, 2 voltas completas sem sair do asfalto. A volta ficou cerca de 1,8 s mais rápida (105,3/103,0 s contra 107,1/104,8 s), então tempos antigos da Tomada de tempo não se comparam exatamente com os novos.
+
 ## [0.36.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone e com um amigo pendente**
 
