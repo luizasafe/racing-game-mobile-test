@@ -1,3 +1,13 @@
+## [0.30.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone com o controle pendente**
+
+- Analógico direito do controle move a câmera, a pedido do Asafe: aponte para o lado para olhar para o lado e para baixo para olhar para trás; solte e a vista volta. Por fora, a câmera gira em volta do carro; por dentro, o piloto vira a cabeça.
+- Câmera com imersão: recua quando o carro acelera e chega perto quando freia. Por dentro, a cabeça acompanha um pouco mais (antes era quase imperceptível).
+
+### Validação
+- Navegador simulado (844×390) com controle simulado: as duas câmeras, olhando para os lados e para trás, acelerando e freando.
+- Teste com controle de verdade no iPhone: pendente.
+
 ## [0.29.1] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no computador e no iPhone pendente**
 
