@@ -1,4 +1,4 @@
-## [0.30.0] — 2026-12-24
+## [0.31.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
 - Classificação antes da corrida, a pedido do Asafe: opção "Classificação" (Não/Sim) na tela "Configurar corrida". Começa em "Não".
@@ -8,6 +8,28 @@
 
 ### Validação
 - Build e navegador simulado (844×390): escolha, tabela do grid, pole do jogador e do adversário, reiniciar. As voltas foram simuladas, não dirigidas. Teste no iPhone: pendente.
+
+## [0.30.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone com o controle pendente**
+
+- Analógico direito do controle move a câmera, a pedido do Asafe: aponte para o lado para olhar para o lado e para baixo para olhar para trás; solte e a vista volta. Por fora, a câmera gira em volta do carro; por dentro, o piloto vira a cabeça.
+- Câmera com imersão: recua quando o carro acelera e chega perto quando freia. Por dentro, a cabeça acompanha um pouco mais (antes era quase imperceptível).
+
+### Validação
+- Navegador simulado (844×390) com controle simulado: as duas câmeras, olhando para os lados e para trás, acelerando e freando.
+- Teste com controle de verdade no iPhone: pendente.
+
+## [0.29.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no computador e no iPhone pendente**
+
+- Retrovisores mais fluidos, a pedido do Asafe: os três agora se atualizam juntos, a 60 vezes por segundo ou mais, com uma imagem de resolução menor. Antes eles se revezavam, e os de fora ficavam em cerca de 15 a 18.
+- A pista atrás é desenhada uma vez só, e cada espelho recorta a sua parte. O peso por quadro ficou igual ao de um espelho só.
+- Se o aparelho não acompanhar a tela, os três caem juntos para cerca de 40 por segundo.
+- Os retrovisores de fora abrem um pouco mais para o lado.
+
+### Validação
+- Build e navegador simulado, celular e computador, seco e chuva, com o adversário atrás.
+- FPS real só no aparelho: pendente.
 
 ## [0.29.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
@@ -735,6 +757,7 @@
 - Build e deploy serão confirmados pelo GitHub Actions.
 - Teste solicitado: manter o dedo pressionado em Reiniciar, FPS, velocímetro, pedais e área do jogo; nenhum menu de seleção deve surgir e os botões devem continuar respondendo.
 
+
 ## [0.3.1] — 2026-12-23
 **Status: correção publicada — validação no iPhone pendente**
 
@@ -747,6 +770,7 @@
 - `npm run build`: reportado como aprovado após as duas correções de física.
 - Ajuste visual do botão FPS: aplicado nesta revisão; aguardando build/deploy e inspeção no iPhone.
 - Volta completa, colisões com barreiras e desempenho próximo de 60 FPS no iPhone: ainda pendentes.
+
 
 ## [0.3.0] — 2026-12-23
 **Status: publicada — validação funcional e de desempenho pendente no iPhone**
