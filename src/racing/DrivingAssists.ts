@@ -55,7 +55,7 @@ export class DrivingAssists {
       const dx = target.x - x, dz = target.z - z;
       const sideways = dz * forward.x - dx * forward.z;
       const curvature = (2 * sideways) / Math.max(dx * dx + dz * dz, 1);
-      command.steering = Math.min(1, Math.max(-1, (WHEELBASE * curvature) / steerLimitAt(speed)));
+      command.steering = Math.min(1, Math.max(-1, (WHEELBASE * curvature) / steerLimitAt(speed, this.line.grip)));
     }
     return command;
   }

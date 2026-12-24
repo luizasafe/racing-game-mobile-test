@@ -28,9 +28,15 @@ export class LapTimer {
     private readonly finish: TrackGate,
     private readonly checkpoints: TrackGate[],
     private readonly halfWidth: number,
-    /** Cada pista guarda o próprio recorde. */
-    private readonly storageKey: string,
+    private storageKey: string,
   ) {
+    this.useRecord(storageKey);
+  }
+
+  /** Cada pista guarda o próprio recorde, um no seco e outro na chuva. */
+  useRecord(storageKey: string) {
+    this.storageKey = storageKey;
+    this.bestLapMs = null;
     try {
       const stored = Number(localStorage.getItem(this.storageKey));
       if (Number.isFinite(stored) && stored > 0) this.bestLapMs = stored;

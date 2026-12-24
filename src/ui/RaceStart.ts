@@ -17,6 +17,8 @@ export interface StartSignal {
   hold: number;
   /** Voltas escolhidas por quem criou a sala; 0 é treino livre. */
   laps: number;
+  /** Corrida na chuva, também escolha de quem criou a sala. */
+  wet: boolean;
 }
 
 export const drawHold = () => HOLD.min + Math.random() * (HOLD.max - HOLD.min);

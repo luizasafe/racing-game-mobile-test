@@ -1,8 +1,14 @@
 import * as THREE from 'three';
-import type { WheelContact } from '../physics/VehicleBody';
+import { rotateVector, type VehicleState, type WheelContact } from '../physics/VehicleBody';
 
 /** Poucas nuvens grandes: cada uma cobre muitos pixels e pesa no celular. */
-const CAPACITY = 72;
+const CAPACITY = 110;
+/** Borrifo de água: começa nesta velocidade e fica cheio na outra, em m/s. */
+const SPRAY_FROM = 16, SPRAY_FULL = 62;
+/** Nuvens por segundo de cada carro, com o borrifo cheio. */
+const SPRAY_RATE = 34;
+/** Traseira do carro, de onde a água sobe, em metros do centro. */
+const SPRAY_BEHIND = 2;
 /** Abaixo disto o pneu só marca o chão. */
 const SMOKE_FROM = 0.35;
 
@@ -67,8 +73,11 @@ function puffTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Fumaça de pneu no asfalto e poeira fora dele, em uma única chamada de desenho. */
+/** Fumaça de pneu no asfalto, poeira fora dele e água na chuva, em uma única chamada de desenho. */
 export class TyreSmoke {
+  /** Na chuva o pneu não queima nem levanta poeira: o que sobe é água, em `spray`. */
+  wet = false;
+  private readonly sprayOwed = new Map<unknown, number>();
   private readonly puffs: Puff[] = [];
   private readonly last = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, known: false, owed: 0 }));
   private readonly geometry = new THREE.InstancedBufferGeometry();
@@ -95,7 +104,7 @@ export class TyreSmoke {
 
   update(delta: number, wheels: readonly WheelContact[]) {
     if (delta <= 0) return;
-    wheels.forEach((wheel, index) => this.emit(delta, wheel, index));
+    if (!this.wet) wheels.forEach((wheel, index) => this.emit(delta, wheel, index));
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const puff = this.puffs[i];
       puff.age += delta;
@@ -106,6 +115,34 @@ export class TyreSmoke {
       puff.angle += puff.spin * delta;
     }
     this.upload();
+  }
+
+  /** Água que um carro joga para trás na pista molhada. `car` só identifica quem é. */
+  spray(delta: number, car: unknown, { position, rotation, speedKmh }: VehicleState) {
+    const speed = Math.abs(speedKmh) / 3.6;
+    const strength = Math.min(1, Math.max(0, speed - SPRAY_FROM) / (SPRAY_FULL - SPRAY_FROM));
+    if (strength <= 0 || delta <= 0) return;
+    const forward = rotateVector(rotation, { x: 0, y: 0, z: -1 }), right = rotateVector(rotation, { x: 1, y: 0, z: 0 });
+    let owed = (this.sprayOwed.get(car) ?? 0) + delta * SPRAY_RATE * (0.35 + 0.65 * strength);
+    for (; owed >= 1; owed--) {
+      if (this.puffs.length >= CAPACITY) this.puffs.shift();
+      const behind = SPRAY_BEHIND + Math.random() * speed * delta, side = (Math.random() < 0.5 ? -0.8 : 0.8) + (Math.random() - 0.5) * 0.4;
+      // Sai do pneu mais devagar que o carro e fica para trás.
+      const carry = speed * 0.78;
+      this.puffs.push({
+        x: position.x - forward.x * behind + right.x * side,
+        y: position.y - 0.45 - forward.y * behind + right.y * side,
+        z: position.z - forward.z * behind + right.z * side,
+        vx: forward.x * carry + right.x * side + (Math.random() - 0.5) * 2,
+        vy: 0.8 + Math.random() * 1.3 * strength,
+        vz: forward.z * carry + right.z * side + (Math.random() - 0.5) * 2,
+        age: 0, life: 0.6 + Math.random() * 0.5,
+        size: 0.6, growth: 2.2 + Math.random() * 1.4,
+        spin: (Math.random() - 0.5) * 1.2, angle: Math.random() * Math.PI * 2,
+        alpha: 0.16 + 0.3 * strength, dust: 0,
+      });
+    }
+    this.sprayOwed.set(car, owed);
   }
 
   private emit(delta: number, wheel: WheelContact, index: number) {

@@ -9,6 +9,8 @@ export interface Choice<T extends string> {
   label: string;
   options: readonly (readonly [T, string])[];
   initial: T;
+  /** Chamado quando o jogador muda a escolha. */
+  onChange?(value: T): void;
 }
 
 export class RaceSetup {
@@ -64,7 +66,7 @@ export class RaceSetup {
   }
 
   /** Uma linha de botões, um por opção. Devolve a função que lê a escolha atual. */
-  addChoice<T extends string>({ key, label, options, initial }: Choice<T>): () => T {
+  addChoice<T extends string>({ key, label, options, initial, onChange }: Choice<T>): () => T {
     const storageKey = `racing-lab-race-${key}`;
     let value = initial;
     try {
@@ -87,6 +89,7 @@ export class RaceSetup {
         value = id;
         try { localStorage.setItem(storageKey, id); } catch { /* sem salvar */ }
         mark();
+        onChange?.(id);
       });
       group.append(button);
       return button;

@@ -55,6 +55,8 @@ export class Gt3Car {
   /** Só no carro do jogador; os outros são vistos sempre de fora. */
   private readonly cockpit: Gt3Cockpit | null = null;
   private readonly contact = contactShadow();
+  /** Lanternas de todos os carros acesas, como é obrigatório na chuva. */
+  static lightsOn = false;
   private steering = 0;
   private readonly pods: THREE.Mesh;
 
@@ -125,7 +127,7 @@ export class Gt3Car {
     // De dentro, os retrovisores são os do interior, com a imagem de trás.
     this.pods.visible = input.cockpit === undefined;
     if (input.cockpit) this.cockpit?.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
-    this.brakeLight.emissiveIntensity = input.braking ? 3.2 : 0.55;
+    this.brakeLight.emissiveIntensity = input.braking ? 3.2 : Gt3Car.lightsOn ? 1.5 : 0.55;
   }
 
   /**

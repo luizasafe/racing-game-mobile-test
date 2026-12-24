@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { FriendVehicle } from './FriendVehicle';
+import type { RoadGrip } from '../racing/roadGrip';
 import type { Track, TrackNode } from '../tracks/Track';
 import {
   alongGround, createSurroundings, rotateVector, VehicleBody,
@@ -102,8 +103,8 @@ function torqueAt(rpm: number) {
 }
 
 /** Fim de curso do volante em cada velocidade: leva os pneus da frente pouco além do limite. */
-export function steerLimitAt(speed: number) {
-  const available = GT3.tyre.front * (GRAVITY + (GT3.aero.downforce * speed * speed) / GT3.mass);
+export function steerLimitAt(speed: number, grip = 1) {
+  const available = grip * GT3.tyre.front * (GRAVITY + (GT3.aero.downforce * speed * speed) / GT3.mass);
   return Math.min(GT3.maxSteer, (WHEELBASE * available) / Math.max(speed * speed, 1) + GT3.tyre.peakSlip * 0.95);
 }
 
@@ -173,6 +174,11 @@ export class Gt3Vehicle extends VehicleBody {
       gt3Collider(),
     );
     this.nodes = track.nodes;
+  }
+
+  /** Pista seca ou molhada, para todos os carros deste mundo. */
+  setGrip(grip: RoadGrip) {
+    this.surroundings.grip = grip;
   }
 
   /** O pedal do freio está pressionado. */
@@ -282,7 +288,7 @@ export class Gt3Vehicle extends VehicleBody {
   }
 
   protected applyForces(input: DrivingInput) {
-    const { suspension, tyre, aero, brakes } = GT3, chassis = this.chassis;
+    const { suspension, tyre, aero, brakes } = GT3, chassis = this.chassis, { grip } = this.surroundings;
     chassis.resetForces(true);
     chassis.resetTorques(true);
     const position = chassis.translation(), rotation = chassis.rotation(), centre = chassis.worldCom();
@@ -298,7 +304,7 @@ export class Gt3Vehicle extends VehicleBody {
     const help = input.assist?.steering;
     const wheel = help === undefined ? pilot : helpSteering(pilot, help);
     this.steering += (wheel - this.steering) * Math.min(1, FIXED_DT * 7);
-    const steerAngle = this.steering * steerLimitAt(speed);
+    const steerAngle = this.steering * steerLimitAt(speed, grip.road);
 
     const engineForce = this.updateDrivetrain(input, forwardSpeed);
     const opposing = (input.reverse && forwardSpeed > 1.2) || (input.accelerate && !input.reverse && forwardSpeed < -1.2);
@@ -364,7 +370,8 @@ export class Gt3Vehicle extends VehicleBody {
 
       const onRoad = hit.collider.handle === this.roadColliderHandle;
       const surface = onRoad ? 1 : this.vergeGrip(contact.x, contact.z);
-      const friction = (spec.front ? tyre.front : tyre.rear) * surface
+      const wetness = onRoad ? grip.road : surface === tyre.kerb ? grip.kerb : grip.grass;
+      const friction = (spec.front ? tyre.front : tyre.rear) * surface * wetness
         * (1 - tyre.loadSensitivity * clamp(load / STATIC_LOAD - 1, -0.8, 3));
       const limit = load * friction;
 
@@ -383,7 +390,8 @@ export class Gt3Vehicle extends VehicleBody {
       const resist = Math.min(brakeForce + rolling, Math.abs(along) * stopping);
       const wanted = drive - Math.sign(along) * resist;
       const cornering = Math.min(0.97, Math.abs(lateral) / limit);
-      const reserve = limit * 0.96 * Math.sqrt(1 - cornering * cornering * (spec.front ? 0.8 : 0.92));
+      const share = wanted * along > 0 ? grip.traction : 0.96;
+      const reserve = limit * share * Math.sqrt(1 - cornering * cornering * (spec.front ? 0.8 : 0.92));
       const longitudinal = clamp(wanted, -reserve, reserve);
       lateral *= Math.sqrt(Math.max(0, 1 - (longitudinal / limit) ** 2));
 
@@ -409,8 +417,8 @@ const drift = Math.abs(slip) / tyre.peakSlip;
 
 /** Quanto do limite teórico dos pneus o carro sustenta na prática. */
 const USABLE_GRIP = 0.87;
-const gripAt = (speed: number) =>
-  GT3.tyre.front * USABLE_GRIP * (GRAVITY + (GT3.aero.downforce * speed * speed) / GT3.mass);
+const gripAt = (speed: number, grip = 1) =>
+  grip * GT3.tyre.front * USABLE_GRIP * (GRAVITY + (GT3.aero.downforce * speed * speed) / GT3.mass);
 const dragAt = (speed: number) => (GT3.aero.drag * speed * speed) / GT3.mass;
 
 /**
@@ -421,8 +429,8 @@ export const carLimits = {
   /** Velocidade máxima em reta plana, medida em simulação. */
   topSpeed: 280 / 3.6,
   cornering: gripAt,
-  braking: (speed: number) =>
-    Math.min(gripAt(speed), (2 * (GT3.brakes.front + GT3.brakes.rear)) / GT3.mass) + dragAt(speed),
+  braking: (speed: number, grip = 1) =>
+    Math.min(gripAt(speed, grip), (2 * (GT3.brakes.front + GT3.brakes.rear)) / GT3.mass) + dragAt(speed),
   acceleration(speed: number) {
     const gear = GT3.gearTops.findIndex((kmh) => (speed * 3.6) / kmh < GT3.engine.shiftUp / GT3.engine.redline);
     const gearing = GEARING[gear < 0 ? GEARING.length - 1 : gear];
