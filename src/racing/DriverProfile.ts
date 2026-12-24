@@ -31,6 +31,8 @@ interface StoredProfile {
   trouble: number[];
   /** Correção do ritmo do adversário, para o tempo dele bater com o do piloto. */
   trim: number;
+  /** Quanto o modo adaptativo estava apertando. Não existia nos perfis antigos. */
+  demand?: number;
 }
 
 const STORAGE_KEY = 'racing-lab-rival-v1';
@@ -39,6 +41,12 @@ const BIN_METERS = 50;
 const MEMORY = 5;
 /** Quanto uma volta nova pesa na lembrança de onde o piloto erra. */
 const TROUBLE_WEIGHT = 0.25;
+/** Em quantas voltas o adversário adaptativo tenta desfazer a vantagem de quem está à frente. */
+const CATCH_UP_LAPS = 4;
+/** O máximo que ele aperta ou alivia, em segundos por volta. */
+const DEMAND_LIMIT = 8;
+/** Mais rápido que isto ele não consegue, por mais que aperte: é o limite do carro com este piloto. */
+const FASTEST_LAP_MS = 103500;
 /** Trecho em que a linha pede menos que isto é curva; acima, o carro raramente chega ao limite. */
 const CORNER_KMH = 190;
 
@@ -86,6 +94,8 @@ export class DriverProfile {
   private laps = FIRST_LAPS;
   private trouble: number[];
   trim = 0;
+  /** Segundos por volta que o adversário tenta ser mais rápido (ou mais lento, se negativo) que o piloto. */
+  demand = 0;
 
   constructor(private readonly line: RacingLine, private readonly spacing: number) {
     const count = Math.ceil((line.points.length * spacing) / BIN_METERS);
@@ -98,6 +108,7 @@ export class DriverProfile {
         this.laps = stored.laps;
         this.trouble = stored.trouble;
         this.trim = stored.trim;
+        if (valid([stored.demand])) this.demand = clamp(stored.demand!, -DEMAND_LIMIT, DEMAND_LIMIT);
       }
     } catch {
       // Sem armazenamento (ou dado estragado): segue com o ponto de partida.
@@ -114,6 +125,16 @@ export class DriverProfile {
   get lapMs() {
     const times = this.laps.map((lap) => lap.lapMs).sort((a, b) => a - b), middle = (times.length - 1) / 2;
     return (times[Math.floor(middle)] + times[Math.ceil(middle)]) / 2;
+  }
+
+  /** O tempo que o adversário adaptativo procura fazer. */
+  get targetMs() {
+    return Math.max(FASTEST_LAP_MS, this.lapMs - this.demand * 1000);
+  }
+
+  /** Fim de uma volta com o piloto `lead` segundos à frente (negativo: atrás): aperta ou alivia. */
+  adapt(lead: number) {
+    this.demand = clamp(lead / CATCH_UP_LAPS, -DEMAND_LIMIT, DEMAND_LIMIT);
   }
 
   /** De 0 a 1: quanto o piloto costuma sair da pista perto deste ponto. */
@@ -135,7 +156,7 @@ export class DriverProfile {
 
   save() {
     try {
-      const profile: StoredProfile = { laps: this.laps, trouble: this.trouble, trim: this.trim };
+      const profile: StoredProfile = { laps: this.laps, trouble: this.trouble, trim: this.trim, demand: this.demand };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
     } catch {
       // Sem salvar: o que foi aprendido vale só nesta visita.
