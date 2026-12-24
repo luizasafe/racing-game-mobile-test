@@ -1,4 +1,4 @@
-## [0.34.1] — 2026-12-24
+## [0.34.2] — 2026-12-24
 **Status: implementada e verificada em simulação — teste do Asafe pendente**
 
 - Correção: o adversário batia no jogador na largada, relatado pelo Asafe. Ao apagar das luzes ele ia direto para o traçado, que passa pela faixa do jogador. Agora larga reto na própria faixa e só muda de lado quando há espaço.
@@ -8,6 +8,15 @@
 ### Validação
 - 162 largadas simuladas no seco (lado a lado, jogador na pole e adversário na pole): contatos nos primeiros 230 m caíram de 45 para 6, todos com o jogador virando para cima dele. Com o jogador indo reto, nenhum.
 - 108 largadas na chuva: de 50 para 6. Em 12 inícios de corrida, os que tiveram contato caíram de 12 para 3. Passar por um carro parado continua igual.
+
+## [0.34.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste entre dois aparelhos pendente**
+
+- Corrigido: na corrida com amigo, o carro do amigo aparecia cerca de 60 cm no ar no aparelho de quem criou a sala, como o Asafe viu no computador. O carro do adversário do jogo saía da tela, mas continuava ali, invisível, e o do amigo ficava apoiado nele.
+- Pelo mesmo motivo, um carro fora da pista não pode mais barrar ninguém, por exemplo na classificação.
+
+### Validação
+- Dois navegadores ligados por um serviço de apresentação local: antes, o carro do amigo parava 0,60 m acima da posição recebida; agora fica na posição certa nos dois aparelhos. Em um teste isolado da física, um carro devolvido à pista volta a colidir normalmente.
 
 ## [0.34.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste entre dois celulares pendente**
