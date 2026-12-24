@@ -1,3 +1,8 @@
+## [0.33.0] — 2026-12-24
+**Status: implementada e verificada no Chromium com iPhone e Android simulados — teste no celular pendente**
+
+- A pedido do Asafe: no celular, aberto pelo navegador, o jogo mostra como colocar o ícone na tela de início e só roda quando aberto por ele. No Android há o botão "Instalar" quando o navegador permite. No computador nada muda.
+
 ## [0.32.1] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no computador do Asafe pendente**
 
