@@ -86,9 +86,8 @@
 .track-map svg { display: block; width: 100%; height: 100%; }
 .track-map polygon { fill: none; stroke: rgba(255, 255, 255, .82); stroke-linejoin: round; }
 .track-map .start { fill: #ff5a4a; }
-.track-map .other { fill: #5aa7ff; }
 .track-map .other[hidden] { display: none; }
-.track-map .me { fill: #ffc24a; stroke: #111722; }
+.track-map .me { stroke: #ffffff; }
 
 @media (orientation: portrait) and (max-width: 900px) {
   .drive-cluster, .track-map { display: none; }

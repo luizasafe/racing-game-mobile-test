@@ -87,15 +87,15 @@ export function consoleTexture(weave: THREE.CanvasTexture) {
 }
 
 /** Placa com o nome do time, no painel do lado do passageiro. */
-export function plaqueTexture() {
+export function plaqueTexture(team = TEAM) {
   const { canvas, c } = canvasOf(512, 96);
   c.fillStyle = '#0b0c0f'; c.fillRect(0, 0, 512, 96);
-  c.fillStyle = TEAM.base; c.beginPath(); c.moveTo(0, 0); c.lineTo(92, 0); c.lineTo(62, 96); c.lineTo(0, 96); c.fill();
+  c.fillStyle = team.base; c.beginPath(); c.moveTo(0, 0); c.lineTo(92, 0); c.lineTo(62, 96); c.lineTo(0, 96); c.fill();
   c.textBaseline = 'middle';
   c.font = 'italic 900 58px -apple-system, "Helvetica Neue", Arial, sans-serif';
-  c.fillStyle = '#ffffff'; c.fillText(TEAM.number, 4, 52);
+  c.fillStyle = '#ffffff'; c.fillText(team.number, 4, 52);
   c.font = 'italic 900 46px -apple-system, "Helvetica Neue", Arial, sans-serif';
   c.fillText('RACING LAB', 112, 52);
-  c.fillStyle = TEAM.accent; c.fillText('GT3', 412, 52);
+  c.fillStyle = team.accent; c.fillText('GT3', 412, 52);
   return finish(canvas, false);
 }

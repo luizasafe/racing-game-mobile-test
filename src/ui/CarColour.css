@@ -1,0 +1,16 @@
+.colour-picker { display: flex; gap: 6px; }
+.colour-picker.colour-picker button {
+  flex: none;
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, .25);
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.colour-picker.colour-picker button[aria-pressed='true'] { border-color: #ffffff; box-shadow: 0 0 0 2px #c99b45; }
+.colour-picker.colour-picker button:disabled { opacity: .25; }
+.settings-row .colour-picker { gap: 5px; }
+.settings-row .colour-picker.colour-picker button { width: 28px; height: 28px; }

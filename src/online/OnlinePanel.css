@@ -17,6 +17,11 @@
 .online-panel .online-code { color: #e4bd70; font-size: 38px; font-weight: 800; line-height: 1.1; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .online-panel.is-typing { gap: 32px; background: rgba(5, 9, 16, .92); }
 .online-panel.is-typing .start-card { width: min(300px, 42vw); }
+.online-side { display: flex; flex-direction: column; gap: 8px; margin-left: 24px; padding: 14px 16px; border-radius: 14px; background: rgba(5, 9, 16, .82); color: #f4f6fa; font-size: 13px; }
+.online-side > p { margin: 0; }
+.online-side .online-spare { color: #e4bd70; font-weight: 700; }
+.online-players { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-weight: 700; }
+.online-players li::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: var(--car); vertical-align: -1px; }
 .online-keypad { display: grid; grid-template-columns: repeat(3, minmax(56px, 84px)); gap: 8px; }
 .online-keypad button {
   min-height: 56px;
@@ -33,7 +38,7 @@
 
 .online-toast {
   position: absolute;
-  z-index: 7;
+  z-index: 12;
   top: 104px;
   left: 50%;
   max-width: min(420px, 70vw);
@@ -47,3 +52,10 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
+
+/* Fora do painel de tempos: com três amigos ele chegaria aos botões de direção. */
+.lap-display .friend-gaps { position: absolute; top: 0; left: calc(100% + 6px); display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(6, 8, 12, .72); white-space: nowrap; }
+.lap-display .friend-gaps:not(:has(.rival-gap:not([hidden]))) { display: none; }
+/* Nas telas estreitas, o painel ficaria embaixo das luzes de largada. */
+:has(> .start-lights:not([hidden])) .friend-gaps { visibility: hidden; }
+.friend-gaps .rival-gap span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--car); }

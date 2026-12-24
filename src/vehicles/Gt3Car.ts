@@ -5,7 +5,7 @@ import { wheelGeometries } from './carWheels';
 import { ANISOTROPY } from '../graphics/quality';
 import { NOT_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
 import { Gt3Cockpit, type CockpitReadout } from './Gt3Cockpit';
-import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM } from './gt3Livery';
+import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM, type Team } from './gt3Livery';
 
 export interface CarVisualInput {
   speedKmh: number;
@@ -44,6 +44,18 @@ function contactShadow() {
   return mesh;
 }
 
+/** Quais pontos de uma peça têm a cor principal ou a de destaque da equipe. */
+function teamSpots(colours: THREE.BufferAttribute) {
+  const find = (value: string) => {
+    const { r, g, b } = new THREE.Color(value), found: number[] = [];
+    for (let i = 0; i < colours.count; i++) {
+      if (Math.abs(colours.getX(i) - r) + Math.abs(colours.getY(i) - g) + Math.abs(colours.getZ(i) - b) < 1e-3) found.push(i);
+    }
+    return found;
+  };
+  return { base: find(TEAM.base), accent: find(TEAM.accent) };
+}
+
 /** GT3 original do Racing Lab. Somente visual: não interfere na física. */
 export class Gt3Car {
   readonly object = new THREE.Group();
@@ -59,6 +71,10 @@ export class Gt3Car {
   static lightsOn = false;
   private steering = 0;
   private readonly pods: THREE.Mesh;
+  private readonly paint: THREE.MeshPhysicalMaterial;
+  private readonly glass: THREE.MeshStandardMaterial;
+  private readonly drawLivery: (team: Team) => { paint: THREE.Texture; glass: THREE.Texture };
+  private team: Team;
   /** Como cada material e sombra eram antes de o carro virar fantasma. */
   private solidLook: { materials: { material: THREE.Material; transparent: boolean }[]; casters: THREE.Object3D[] } | null = null;
 
@@ -66,9 +82,12 @@ export class Gt3Car {
     const anisotropy = Math.min(ANISOTROPY, renderer.capabilities.getMaxAnisotropy());
     const detail = cockpit ? 1 : 0.5;
     const glossy = { envMap, metalness: 0.2, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true };
-    const paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: createLiveryTexture(anisotropy, team, detail) });
+    this.team = team;
+    this.drawLivery = (colours) => ({ paint: createLiveryTexture(anisotropy, colours, detail), glass: createGlassTexture(anisotropy, colours, detail) });
+    const livery = this.drawLivery(team);
+    const paint = this.paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: livery.paint });
     const plainPaint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, side: THREE.DoubleSide });
-    const glass = new THREE.MeshStandardMaterial({ envMap, map: createGlassTexture(anisotropy, team, detail), roughness: 0.05, envMapIntensity: 1.5 });
+    const glass = this.glass = new THREE.MeshStandardMaterial({ envMap, map: livery.glass, roughness: 0.05, envMapIntensity: 1.5 });
     const carbon = new THREE.MeshStandardMaterial({ envMap, color: 0x1b1d21, metalness: 0.2, roughness: 0.5, envMapIntensity: 0.9, side: THREE.DoubleSide });
     const black = new THREE.MeshStandardMaterial({ envMap, color: 0x0b0c0f, roughness: 0.7, envMapIntensity: 0.6, side: THREE.DoubleSide });
     const mesh = new THREE.MeshStandardMaterial({ envMap, map: createMeshTexture(anisotropy), roughness: 0.6, envMapIntensity: 0.6 });
@@ -100,13 +119,13 @@ export class Gt3Car {
     body.push(wing);
     add(blackParts(), black, true).receiveShadow = true;
     add(grilles(), mesh);
-    add(paintedParts(team), plainPaint, true);
-    this.pods = add(mirrorPods(team), plainPaint, true);
+    add(paintedParts(TEAM), plainPaint, true);
+    this.pods = add(mirrorPods(TEAM), plainPaint, true);
     add(headlights(), lamp);
     add(tailLights(), this.brakeLight);
 
     // As quatro rodas saem em uma chamada por material; as pinças de freio não giram.
-    const { tyre, metal, caliper } = wheelGeometries(team);
+    const { tyre, metal, caliper } = wheelGeometries(TEAM);
     this.wheelMeshes = [new THREE.InstancedMesh(tyre, rubber, 4), new THREE.InstancedMesh(metal, alloy, 4)];
     this.wheelMeshes[0].castShadow = true;
     this.calipers = new THREE.InstancedMesh(caliper, alloy, 4);
@@ -117,6 +136,7 @@ export class Gt3Car {
     }
     this.placeWheels();
     this.object.add(this.contact);
+    this.tintParts();
     // Nos retrovisores, do próprio carro só aparecem a lateral e a asa.
     if (cockpit) {
       for (const part of this.object.children) part.layers.set(NOT_IN_MIRRORS);
@@ -133,6 +153,34 @@ export class Gt3Car {
     this.pods.visible = input.cockpit === undefined;
     if (input.cockpit) this.cockpit?.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : Gt3Car.lightsOn ? 1.5 : 0.55;
+  }
+
+  /** Troca a cor e o número do carro. */
+  repaint(team: Team) {
+    if (team === this.team) return;
+    this.team = team;
+    const livery = this.drawLivery(team);
+    this.paint.map?.dispose();
+    this.glass.map?.dispose();
+    this.paint.map = livery.paint;
+    this.glass.map = livery.glass;
+    this.cockpit?.repaint(team);
+    this.tintParts();
+  }
+
+  /** As peças são modeladas nas cores do carro laranja; aqui cada ponto delas vai para as da equipe. */
+  private tintParts() {
+    this.object.traverse((part) => {
+      if (!(part instanceof THREE.Mesh) || !(part.geometry as THREE.BufferGeometry).attributes.color) return;
+      const { geometry } = part as { geometry: THREE.BufferGeometry }, colours = geometry.attributes.color as THREE.BufferAttribute;
+      const spots = (geometry.userData.team ??= teamSpots(colours)) as ReturnType<typeof teamSpots>;
+      for (const key of ['base', 'accent'] as const) {
+        if (!spots[key].length) continue;
+        const { r, g, b } = new THREE.Color(this.team[key]);
+        for (const i of spots[key]) colours.setXYZ(i, r, g, b);
+        colours.needsUpdate = true;
+      }
+    });
   }
 
   /** Quanto o carro aparece: 1 é o carro normal; menos que isso, um fantasma sem sombra. */

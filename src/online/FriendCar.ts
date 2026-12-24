@@ -5,12 +5,15 @@ import { drawOpponent } from '../racing/Rival';
 import { describeGap } from '../racing/trackPosition';
 import type { Track } from '../tracks/Track';
 import type { Gt3Car } from '../vehicles/Gt3Car';
+import { CAR_COLOURS, type ColourId } from '../vehicles/carColours';
 
 /** O que cada aparelho conta sobre o próprio carro. */
 export interface CarReport {
+  /** Lugar na sala; a sala confere que cada um só fala do próprio carro. */
+  slot: number;
   /** Qual largada é esta: posições de uma corrida anterior não valem. */
   run: number;
-  /** Relógio de quem enviou, em ms. */
+  /** Hora da sala, em ms. */
   time: number;
   state: VehicleState;
   motion: FriendVehicle['motion'];
@@ -19,22 +22,22 @@ export interface CarReport {
   total: number;
 }
 
-const FIELDS = 26;
+const FIELDS = 27;
 /** Sem notícia por este tempo, o carro some da pista até ele voltar. */
 const HIDE_MS = 1500;
 /** Fantasma: some quando está em cima do jogador e aparece aos poucos, em metros. */
 const GHOST = { hidden: 2.5, full: 8, opacity: 0.5 };
 
-export function pack({ run, time, state, motion, braking, total }: CarReport) {
+export function pack({ slot, run, time, state, motion, braking, total }: CarReport) {
   const { position: p, rotation: q, drivetrain } = state, { velocity: v, spin: w } = motion;
   return Float64Array.of(
-    run, time, total, p.x, p.y, p.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z, state.steering ?? 0, Number(braking),
+    slot, run, time, total, p.x, p.y, p.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z, state.steering ?? 0, Number(braking),
     drivetrain?.rpm ?? 0, drivetrain?.gear ?? 0, drivetrain?.throttle ?? 0, drivetrain?.tyreSlip ?? 0,
     ...(state.wheelTravel ?? [0, 0, 0, 0]),
   );
 }
 
-/** O carro do amigo na pista deste aparelho. */
+/** O carro de um amigo na pista deste aparelho. */
 export class FriendCar {
   /** Linha para o painel de tempos. */
   readonly gapRow = document.createElement('div');
@@ -43,13 +46,28 @@ export class FriendCar {
   private lastNews = -Infinity;
   private total: number | null = null;
   private ghost = false;
+  colour: ColourId = 'laranja';
 
-  constructor(track: Track, private readonly vehicle: FriendVehicle, private readonly visual: Gt3Car) {
+  constructor(track: Track, private readonly vehicle: FriendVehicle, private readonly visual: Gt3Car, colour: ColourId) {
     this.length = track.nodes.length * track.spacing;
     this.gapRow.className = 'rival-gap';
-    this.gapRow.innerHTML = '<span>AMIGO</span><strong>—</strong>';
+    this.gapRow.innerHTML = '<span></span><strong>—</strong>';
     this.gapText = this.gapRow.querySelector('strong')!;
+    this.repaint(colour);
     this.leave();
+  }
+
+  /** Como ele aparece nos avisos e no resultado. */
+  get name() {
+    return `Carro ${CAR_COLOURS[this.colour].label.toLowerCase()}`;
+  }
+
+  repaint(colour: ColourId) {
+    this.colour = colour;
+    this.visual.repaint(CAR_COLOURS[colour].team);
+    const label = this.gapRow.querySelector('span')!;
+    label.textContent = CAR_COLOURS[colour].label.toUpperCase();
+    this.gapRow.style.setProperty('--car', CAR_COLOURS[colour].team.base);
   }
 
   /** Metros dele desde a linha; `null` sem notícia. */
@@ -81,8 +99,8 @@ export class FriendCar {
   }
 
   receive(data: Float64Array, run: number, toLocal: (time: number) => number) {
-    if (data.length !== FIELDS || data[0] !== run || !data.every(Number.isFinite)) return;
-    const [, time, total, px, py, pz, qx, qy, qz, qw, vx, vy, vz, wx, wy, wz, steering, braking, rpm, gear, throttle, tyreSlip, ...wheelTravel] = data;
+    if (data.length !== FIELDS || data[1] !== run || !data.every(Number.isFinite)) return;
+    const [, , time, total, px, py, pz, qx, qy, qz, qw, vx, vy, vz, wx, wy, wz, steering, braking, rpm, gear, throttle, tyreSlip, ...wheelTravel] = data;
     this.vehicle.receive({
       time: toLocal(time),
       position: { x: px, y: py, z: pz }, rotation: { x: qx, y: qy, z: qz, w: qw },

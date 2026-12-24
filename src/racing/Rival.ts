@@ -3,7 +3,7 @@ import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import type { Track } from '../tracks/Track';
 import { Gt3Car } from '../vehicles/Gt3Car';
-import { RIVAL_TEAM } from '../vehicles/gt3Livery';
+import type { Team } from '../vehicles/gt3Livery';
 import { DifficultyPicker, LEVELS } from './Difficulty';
 import { formatLapTime } from './LapTimer';
 import type { RacingLine } from './racingLine';
@@ -21,6 +21,8 @@ const GRID_METERS = -30;
 const GRID_SIDE = 3.4;
 /** Com pole definida, o segundo larga este tanto atrás. */
 const GRID_STAGGER = 8;
+/** Entre as duas filas da corrida online: cabe a câmera de quem está na frente. */
+const ONLINE_ROW = 10;
 /** Ao ser ligado no meio da volta, aparece este tanto à frente. */
 const JOIN_AHEAD = 45;
 /** Mais longe que isto ele não passa de um ponto na neblina, e não é desenhado. */
@@ -105,6 +107,18 @@ export class Rival {
     // Do lado contrário ao traçado: o caminho do jogador até a primeira curva fica livre.
     const side = -Math.sign(this.driver.lineOffsetAt(GRID_METERS + 200)) || 1;
     return this.driver.spotAhead(this.gridMeters, side * GRID_SIDE);
+  }
+
+  /** As quatro vagas da corrida online: duas lado a lado e duas atrás delas. */
+  get onlineGrid(): Track['spawn'][] {
+    this.driver.reset();
+    const side = -Math.sign(this.driver.lineOffsetAt(GRID_METERS + 200)) || 1;
+    return [0, 1, 2, 3].map((slot) => this.driver.spotAhead(GRID_METERS - (slot > 1 ? ONLINE_ROW : 0), slot % 2 ? side * GRID_SIDE : 0));
+  }
+
+  /** Muda a cor do carro dele. */
+  repaint(team: Team) {
+    this.visual?.repaint(team);
   }
 
   private get gridMeters() {
@@ -306,5 +320,5 @@ export function drawOpponent(visual: Gt3Car, state: VehicleState, braking: boole
   visual.update(delta, { speedKmh: state.speedKmh, steering: state.steering ?? 0, braking, wheelTravel: state.wheelTravel });
 }
 
-export const createRivalCar = (renderer: THREE.WebGLRenderer, reflections: THREE.Texture) =>
-  new Gt3Car(renderer, reflections, { team: RIVAL_TEAM, cockpit: false });
+export const createRivalCar = (renderer: THREE.WebGLRenderer, reflections: THREE.Texture, team: Team) =>
+  new Gt3Car(renderer, reflections, { team, cockpit: false });

@@ -5,7 +5,7 @@ import { CockpitDisplay, type CockpitReadout } from './cockpitDisplay';
 import { NOT_IN_MIRRORS } from '../graphics/layers';
 import { CockpitMirrors } from './CockpitMirrors';
 import { CONSOLE, carbonTexture, consoleSpot, consoleTexture, flockTexture, plaqueTexture } from './cockpitTextures';
-import { TEAM } from './gt3Livery';
+import { TEAM, type Team } from './gt3Livery';
 
 export type { CockpitReadout } from './cockpitDisplay';
 
@@ -253,6 +253,7 @@ export class Gt3Cockpit {
   readonly mirrors: CockpitMirrors;
   readonly object = new THREE.Group();
   private readonly wheel = new THREE.Group();
+  private readonly plaque = new THREE.MeshStandardMaterial({ map: plaqueTexture(), roughness: 0.6 });
   private readonly arms: THREE.InstancedMesh;
   private readonly display = new CockpitDisplay();
   private readonly hand = new THREE.Vector3();
@@ -288,8 +289,7 @@ export class Gt3Cockpit {
     const labels = consoleTexture(weave);
     add(fittings, new THREE.PlaneGeometry(CONSOLE.width, CONSOLE.height).applyMatrix4(CONSOLE_POSE),
       new THREE.MeshStandardMaterial({ map: labels, emissiveMap: labels, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.5 }));
-    add(fittings, new THREE.PlaneGeometry(0.19, 0.0356).rotateX(-0.18).translate(0.455, 0.756, -0.426),
-      new THREE.MeshStandardMaterial({ map: plaqueTexture(), roughness: 0.6 }));
+    add(fittings, new THREE.PlaneGeometry(0.19, 0.0356).rotateX(-0.18).translate(0.455, 0.756, -0.426), this.plaque);
 
     const tilt = new THREE.Group();
     tilt.position.copy(WHEEL_CENTRE);
@@ -309,6 +309,12 @@ export class Gt3Cockpit {
     fittings.add(this.arms);
     this.object.visible = false;
     this.object.traverse((part) => part.layers.set(NOT_IN_MIRRORS));
+  }
+
+  /** Placa com o número; as peças pintadas ficam por conta do carro. */
+  repaint(team: Team) {
+    this.plaque.map?.dispose();
+    this.plaque.map = plaqueTexture(team);
   }
 
   update(delta: number, steering: number, speedKmh: number, readout: CockpitReadout) {
