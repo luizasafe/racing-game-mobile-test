@@ -239,8 +239,6 @@ async function startGame() {
   sceneElement.append(diagnosticsPanel, fpsDisplay.badge);
   const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId }, track);
   recorder.onLap = (lap) => {
-    // Ele aprende só com voltas no seco: na chuva todo mundo é mais lento, e ele já desconta isso.
-    if (!wet) rival?.learn(lap);
     const result = qualifying.lap(lap.lapMs);
     if (!result) return;
     qualifyingResult = result;
@@ -361,6 +359,8 @@ async function startGame() {
       if (choice() !== 'yes' || !rivalChosen) return go();
       afterQualifying = go;
       qualifyingResult = null;
+      // O tempo dele depende da chuva, que só mudaria na ida ao grid.
+      setWeather(rainChoice?.() === 'rain');
       qualifying.start(rival.qualifyingLapMs);
       qualifyingPanel.show();
       // REINICIAR volta ao começo da volta sem perder o tempo já marcado.
@@ -617,6 +617,7 @@ async function startGame() {
     if (state) input.assist = assists?.update(state);
     if (running && state) {
       input = trial?.drive(delta, state) ?? input;
+      rival?.watch(delta, state);
       rival?.think(delta, state);
     }
     online?.sync();

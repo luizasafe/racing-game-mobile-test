@@ -1,3 +1,4 @@
+import { SECTOR_STARTS } from '../racing/SectorClock';
 import type { TrackGate } from '../racing/LapTimer';
 import { INTERLAGOS_CENTERLINE } from './interlagosData';
 
@@ -191,7 +192,7 @@ export function createInterlagos(): Track {
     id: 'interlagos',
     nodes, spacing, roadVertices, roadIndices, vergeVertices, vergeIndices, walls,
     finish: gate(0),
-    checkpoints: [0.25, 0.5, 0.75].map((t) => gate(Math.round(t * count))),
+    checkpoints: SECTOR_STARTS.slice(1).map((meters) => gate(Math.round(meters / spacing))),
     gateHalfWidth: 12,
     spawn: {
       x: spawnNode.x, y: spawnNode.y, z: spawnNode.z,

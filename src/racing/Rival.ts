@@ -4,16 +4,17 @@ import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import type { Track } from '../tracks/Track';
 import { Gt3Car } from '../vehicles/Gt3Car';
 import { RIVAL_TEAM } from '../vehicles/gt3Livery';
-import { DifficultyPicker, LEVELS, LEVEL_TROUBLE } from './Difficulty';
-import { DriverProfile, type LapSummary } from './DriverProfile';
+import { DifficultyPicker, LEVELS } from './Difficulty';
 import { formatLapTime } from './LapTimer';
 import type { RacingLine } from './racingLine';
 import { RivalDriver } from './RivalDriver';
+import { SectorClock } from './SectorClock';
+import { adaptiveSkills, SectorProfile } from './SectorProfile';
 import { around, describeGap } from './trackPosition';
 
 // O adversário na pista: um segundo GT3, com a mesma física, dirigido por um
-// piloto no nível escolhido. No adaptativo, ele imita o jogador e acompanha a
-// evolução das voltas dele.
+// piloto no nível escolhido. No adaptativo, ele procura repetir o melhor tempo
+// do jogador em cada setor da volta.
 
 /** Larga lado a lado com o jogador, a esta distância da linha. */
 const GRID_METERS = -30;
@@ -27,21 +28,17 @@ const DRAW_DISTANCE = 450;
 const NOTICE_SECONDS = 7;
 const WAITING: DrivingInput = { left: false, right: false, accelerate: false, brake: true, reverse: false };
 
-/**
- * Ritmo que rende a volta pedida, medido em simulação: sem erros, o ritmo 1
- * faz 1min45,5; cada 1% a menos custa 0,7 s, e as falhas do piloto custam até 10 s.
- */
-function paceFor(lapMs: number, steering: number, braking: number, trim: number) {
-  const mistakes = 10 * (1 - (steering + braking) / 200);
-  return Math.min(1.05, Math.max(0.7, 1 - (lapMs / 1000 - 105.5 - mistakes) / 70 + trim));
-}
+/** Rodas para fora: o centro do carro passou da borda por mais que isto, em metros. */
+const OFF_METERS = 1;
+/** Atrapalhado pelo jogador por mais tempo que isto, o setor dele não diz o ritmo, em segundos. */
+const HELD_UP_SECONDS = 1;
 
 export class Rival {
-  readonly profile: DriverProfile;
+  readonly profile = new SectorProfile();
   private readonly difficulty = new DifficultyPicker(() => this.applyProfile());
   /** Seletor de nível para o menu. */
   readonly difficultyControl = this.difficulty.element;
-  /** Linhas para o menu: as notas e o ritmo dele. */
+  /** Linhas para o menu: o que ele aprendeu e o ritmo dele. */
   readonly card = document.createElement('p');
   /** Linha para o painel de tempos. */
   readonly gapRow = document.createElement('div');
@@ -65,10 +62,9 @@ export class Rival {
   /** Metros que cada um andou desde a linha; a diferença é a distância na corrida. */
   private playerTotal = 0;
   private ownTotal = GRID_METERS;
-  private lapClock = 0;
-  private lapStarted = false;
-  /** Tempo desta volta em que o jogador esteve no caminho. */
-  private heldUp = 0;
+  private readonly playerClock: SectorClock;
+  private readonly ownClock: SectorClock;
+  private watchedNode = -1;
   private notice = { text: '', seconds: 0 };
 
   constructor(
@@ -79,9 +75,9 @@ export class Rival {
     private readonly createVisual: () => Gt3Car,
   ) {
     this.length = track.nodes.length * track.spacing;
-    this.profile = new DriverProfile(line, track.spacing);
+    this.playerClock = new SectorClock(this.length);
+    this.ownClock = new SectorClock(this.length);
     this.driver = new RivalDriver(track, line);
-    this.driver.troubleAt = (meters) => (this.adaptive ? this.profile.troubleAt(meters) : LEVEL_TROUBLE);
     this.card.className = 'rival-card';
     this.gapRow.className = 'rival-gap';
     this.gapRow.innerHTML = '<span>RIVAL</span><strong>—</strong>';
@@ -124,9 +120,10 @@ export class Rival {
   /** Volta típica dele, em torno da qual sai o tempo de classificação. */
   get qualifyingLapMs() {
     const level = this.difficulty.value;
-    const dry = level === 'adaptive' ? this.profile.targetMs : LEVELS[level].lapMs;
+    this.profile.wet = this.line.grip < 1;
+    if (level === 'adaptive') return this.profile.lapMs;
     // Na chuva a volta fica perto de 20% mais lenta.
-    return this.line.grip === 1 ? dry : dry * 1.2;
+    return LEVELS[level].lapMs * (this.line.grip === 1 ? 1 : 1.2);
   }
 
   /** Metros desde a linha, para a posição na corrida; `null` se ele não largou junto. */
@@ -160,6 +157,10 @@ export class Rival {
   /** Volta ao grid, junto com o jogador, e espera a largada. */
   restart() {
     this.started = false;
+    this.profile.wet = this.line.grip < 1;
+    this.playerClock.reset();
+    this.watchedNode = -1;
+    this.applyProfile();
     this.lineUp();
   }
 
@@ -177,7 +178,7 @@ export class Rival {
     this.ownMeters = this.length + this.gridMeters;
     this.ownTotal = this.gridMeters;
     this.fromGrid = true;
-    this.startLap(false);
+    this.ownClock.reset();
   }
 
   /** Entra na pista à frente do jogador, na velocidade dele. */
@@ -193,25 +194,25 @@ export class Rival {
     this.playerTotal = place.meters;
     this.ownMeters = (place.meters + JOIN_AHEAD) % this.length;
     this.ownTotal = place.meters + JOIN_AHEAD;
-    this.startLap(false);
+    this.ownClock.reset();
   }
 
-  private startLap(timed: boolean) {
-    this.lapClock = 0;
-    this.lapStarted = timed;
-    this.heldUp = 0;
-  }
-
-  /** O jogador completou uma volta: o adversário aprende com ela, mesmo desligado ou em um nível fixo. */
-  learn(lap: LapSummary) {
-    const before = this.profile.lapMs;
-    if (this.adaptive && this.enabled && this.reaction === null) {
-      this.profile.adapt((this.playerTotal - this.ownTotal) / this.length * (lap.lapMs / 1000));
-    }
-    this.profile.learn(lap);
+  /**
+   * Cronometra os setores do jogador, com ou sem adversário na pista: ele aprende
+   * só com o melhor de cada um, e já usa o tempo novo na hora.
+   */
+  watch(delta: number, player: VehicleState) {
+    const place = this.driver.locate(player.position, this.watchedNode);
+    this.watchedNode = place.index;
+    const { left, right } = this.track.nodes[place.index];
+    const off = place.lateral > left + OFF_METERS || -place.lateral > right + OFF_METERS;
+    const done = this.playerClock.update(delta, place.meters, player.speedKmh, off);
+    if (!done) return;
+    const gained = this.profile.learn(done.sector, done.ms, done.flawedSeconds);
     this.applyProfile();
-    const gained = before - this.profile.lapMs;
-    if (this.adaptive && gained >= 100) this.notice = { text: `evoluiu ${(gained / 1000).toFixed(1).replace('.', ',')} s`, seconds: NOTICE_SECONDS };
+    if (this.adaptive && gained >= 50) {
+      this.notice = { text: `S${done.sector + 1} evoluiu ${(gained / 1000).toFixed(1).replace('.', ',')} s`, seconds: NOTICE_SECONDS };
+    }
   }
 
   private applyProfile() {
@@ -220,15 +221,18 @@ export class Rival {
       const { skills, pace, lapMs, expert = false } = LEVELS[level];
       this.driver.skills = skills;
       this.driver.pace = pace;
-      this.driver.expert = expert;
+      this.driver.expertise = expert ? 1 : 0;
+      this.driver.racer = expert;
       this.card.textContent = `Faz voltas perto de ${formatLapTime(lapMs).slice(0, -4)} no seco. O carro dele é igual ao seu; muda só o piloto.`;
       return;
     }
-    const { skills, targetMs, trim } = this.profile;
-    this.driver.skills = skills;
-    this.driver.expert = false;
-    this.driver.pace = paceFor(targetMs, skills.steering, skills.braking, trim);
-    this.card.textContent = `Direção ${skills.steering} · Frenagem ${skills.braking} · Agressividade ${skills.aggression} · Volta ${formatLapTime(targetMs)} no seco. Ele aprende com cada volta sua, aperta quando você abre vantagem e alivia quando você fica para trás.`;
+    const strength = this.profile.strengthAt(Math.max(0, this.ownClock.current));
+    this.driver.skills = adaptiveSkills(strength);
+    this.driver.pace = Math.min(1, strength);
+    this.driver.expertise = Math.max(0, strength - 1);
+    this.driver.racer = true;
+    const bests = this.profile.bests.map((ms, i) => `S${i + 1} ${ms === null ? '—' : (ms / 1000).toFixed(1).replace('.', ',')}`).join(' · ');
+    this.card.textContent = `Seus melhores setores ${this.profile.wet ? 'na chuva' : 'no seco'}: ${bests}. Ele aprende só com o seu melhor em cada setor e busca a volta de ${formatLapTime(this.profile.lapMs).slice(0, -2)}.`;
   }
 
   /** Decide os comandos do adversário; chame antes de a física andar. */
@@ -249,27 +253,14 @@ export class Rival {
     this.vehicle.drive(this.driver.update(delta, state, {
       meters: place.meters, lateral: place.lateral, speed: Math.max(0, player.speedKmh / 3.6),
     }));
-    if (this.driver.heldUp) this.heldUp += delta;
     const own = this.driver.locate(state.position, this.driver.node);
-    const lap = Math.floor(this.ownTotal / this.length);
     this.ownTotal += around(own.meters - this.ownMeters, this.length);
     this.ownMeters = own.meters;
-    this.lapClock += delta;
-    if (Math.floor(this.ownTotal / this.length) > lap) this.finishLap();
+    const sector = this.ownClock.current;
+    const done = this.ownClock.update(delta, own.meters, state.speedKmh, this.driver.heldUp);
+    if (this.adaptive && done && done.flawedSeconds < HELD_UP_SECONDS) this.profile.correct(done.sector, done.ms);
+    if (this.ownClock.current !== sector) this.applyProfile();
     if (this.driver.stuck) this.rescue(player);
-  }
-
-  /** Compara a volta dele com a do jogador e acerta o ritmo aos poucos. */
-  private finishLap() {
-    const lapMs = this.lapClock * 1000;
-    // O tempo do jogador é o do seco; na chuva a comparação não vale.
-    if (this.adaptive && this.lapStarted && this.heldUp < 4 && this.line.grip === 1) {
-      const slower = (lapMs - this.profile.targetMs) / 1000;
-      this.profile.trim = Math.min(0.1, Math.max(-0.1, this.profile.trim + Math.min(1, Math.max(-1, slower / 3)) * 0.008));
-      this.profile.save();
-      this.applyProfile();
-    }
-    this.startLap(true);
   }
 
   /** Preso em um muro ou atrás do jogador parado: volta para o traçado, sem cair em cima dele. */
@@ -278,6 +269,7 @@ export class Rival {
     const blocked = Math.hypot(player.position.x - spot.x, player.position.z - spot.z) < 14;
     this.vehicle!.placeAt(blocked ? this.driver.spotAhead(30) : spot, 0);
     this.driver.reset();
+    this.ownClock.reset();
   }
 
   /** Desenha o carro onde a física o deixou. */

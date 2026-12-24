@@ -1,4 +1,4 @@
-import type { Skills } from './DriverProfile';
+import type { Skills } from './RivalDriver';
 import './Difficulty.css';
 
 // A dificuldade do adversário, escolhida pelo jogador. Nenhum nível mexe no
@@ -23,8 +23,6 @@ export const LEVELS: Record<Exclude<Difficulty, 'adaptive'>, Level> = {
   hard: { skills: { steering: 82, braking: 82, aggression: 60 }, pace: 1, lapMs: 108000 },
   expert: { skills: { steering: 97, braking: 97, aggression: 90 }, pace: 1, expert: true, lapMs: 97500 },
 };
-/** Nos níveis fixos ele erra por igual em toda curva, não onde o jogador costuma errar. */
-export const LEVEL_TROUBLE = 0.3;
 
 const NAMES: ReadonlyArray<[Difficulty, string]> = [
   ['easy', 'FÁCIL'], ['medium', 'MÉDIO'], ['hard', 'DIFÍCIL'], ['expert', 'MUITO DIFÍCIL'], ['adaptive', 'ADAPTATIVA'],
