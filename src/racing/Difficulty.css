@@ -1,0 +1,4 @@
+.difficulty-control { display: flex; align-items: center; gap: 5px; }
+.difficulty-control output { min-width: 112px; color: #ffd98f; text-align: center; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.difficulty-control button { font-size: 20px; line-height: 1; }
+.setup-rows .rival-card { margin: -2px 0 0; font-size: 11px; }

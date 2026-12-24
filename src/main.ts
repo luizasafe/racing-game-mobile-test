@@ -219,7 +219,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
-      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? 'ligado' : 'desligado'}` : ''}`,
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? `ligado (${rival.difficultyName})` : 'desligado'}` : ''}`,
     ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
@@ -295,6 +295,7 @@ async function startGame() {
     statusElement.textContent = 'Pronto para pilotar';
   }
   function showResult() {
+    online?.finish(session.timeMs);
     resultPanel.show(session.summary!, online?.connected ? 'Amigo' : 'Rival');
     controls.releaseAll();
     controls.stop();
@@ -305,6 +306,7 @@ async function startGame() {
     createVisual: () => createRivalCar(renderer, atmosphere.reflections),
     begin: (signal) => { if (menuOpen) menu.toggle(); signalLaps = signal.laps; raceStart.begin(signal); },
     laps: chosenLaps,
+    configure: () => raceSetup.open(),
     prepare: lineUp,
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => { if (connected) rival.setEnabled(false); refreshPause(); },
@@ -348,7 +350,9 @@ async function startGame() {
       if (!online?.connected) rival.setEnabled(on);
     }, {
       initial: true, labels: ['LIGADO', 'DESLIGADO'],
-    })), rival.card);
+    })));
+    raceSetup.add(settingsRow('Dificuldade', rival.difficultyControl));
+    raceSetup.add(rival.card);
   }
   const quitButton = document.createElement('button');
   quitButton.type = 'button';
@@ -438,7 +442,7 @@ async function startGame() {
     if (running) raceStart.update(delta);
     const input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
-    const stopped = raceStart.held || session.finished || (!paused && (menuOpen || !!online?.panel.open));
+    const stopped = raceStart.held || session.finished || (!paused && (menuOpen || raceSetup.isOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
     if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active;
     if (state) input.assist = assists?.update(state);
@@ -462,6 +466,7 @@ async function startGame() {
     if (running && session.update(delta, {
       lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
       otherMeters: online?.connected ? online.friendMeters : rival?.raceMeters ?? null,
+      online: online?.timing,
     })) showResult();
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,

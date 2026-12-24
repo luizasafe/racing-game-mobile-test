@@ -1,4 +1,4 @@
-## [0.27.1] — 2026-12-24
+## [0.28.2] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no computador do Asafe pendente**
 
 - Desempenho no computador, relatado pelo Asafe: caiu de 144 para cerca de 60 FPS, com travadas, depois da v0.26.0. A meta agora é acompanhar a tela, e não só 60 FPS.
@@ -8,6 +8,31 @@
 
 ### Validação
 - Build e navegador simulado nas duas versões. FPS real só no aparelho: teste no computador pendente.
+
+## [0.28.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste entre dois aparelhos de verdade pendente**
+
+- Corrigido na corrida com amigo: em uma chegada muito apertada, os dois viam "Você venceu!". Agora cada aparelho manda o próprio tempo, contado das mesmas luzes, e os dois mostram o mesmo vencedor.
+- Quem criou a sala agora escolhe as voltas antes de largar, sem precisar sair da sala.
+- Os dois precisam estar nesta versão para correr juntos; se não estiverem, o jogo avisa.
+
+### Validação
+- Dois navegadores com serviço de apresentação local: escolha de voltas, chegada com folga, chegada apertada (16 ms) e nova largada.
+
+## [0.28.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Dificuldade do adversário, a pedido do Asafe: Fácil, Médio, Difícil, Muito difícil ou Adaptativa. O seletor fica na tela "Configurar corrida", e a escolha fica salva no aparelho.
+- Nos quatro níveis fixos, ele faz voltas perto de 2min02, 1min54, 1min48 e 1min44, e erra menos quanto maior o nível.
+- A Adaptativa, que já vem escolhida, parte do que ele já fazia: aprender com as voltas do jogador. Agora, a cada volta completa, ele também aperta se o jogador abriu vantagem e alivia se o jogador ficou para trás.
+- O carro dele continua igual ao do jogador em todos os níveis: muda só o piloto, sem potência ou aderência extra.
+- O relatório da volta passa a dizer o nível do adversário.
+
+### Validação
+- Níveis fixos medidos em simulação sozinhos na pista, 8 voltas cada.
+- Adaptativa em corridas simuladas de 9 voltas contra pilotos de ritmos diferentes.
+- Limite conhecido: ele não baixa de cerca de 1min43,5. Quem andar mais rápido que isso abre vantagem mesmo no nível mais alto.
+- Teste no iPhone: pendente.
 
 ## [0.27.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
