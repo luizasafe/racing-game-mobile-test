@@ -1,3 +1,14 @@
+## [0.34.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste entre dois celulares pendente**
+
+- Corrida com amigo por código, a pedido do Asafe: "Correr com amigo" agora pergunta se é para criar a sala ou entrar com um código. A sala mostra 6 números, e o amigo digita no jogo dele, no teclado de números da própria tela, sem precisar abrir o link.
+- "Mandar convite" envia o código e o link juntos; "Copiar só o código" copia os números. O link continua entrando direto no computador.
+- No celular, quem abre o link pelo navegador vê o código da sala junto com o passo a passo para instalar.
+- Código errado ou sala fechada: o jogo avisa e deixa digitar outro.
+
+### Validação
+- Dois navegadores com serviço de apresentação local: criar sala, código errado, corrigir, entrar pelo código e sair. Tela de instalar com convite em iPhone simulado.
+
 ## [0.33.0] — 2026-12-24
 **Status: implementada e verificada no Chromium com iPhone e Android simulados — teste no celular pendente**
 

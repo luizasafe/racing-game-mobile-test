@@ -29,3 +29,5 @@
 }
 .install-gate .install-now { border-color: #c99b45; background: #c99b45; color: #111722; }
 .install-gate [hidden] { display: none; }
+.install-gate .install-room { padding: 12px 14px; border: 1px solid #c99b45; border-radius: 10px; color: #f4f6fa; }
+.install-gate .install-room strong { display: block; margin-top: 4px; color: #e4bd70; font-size: 28px; letter-spacing: .08em; }

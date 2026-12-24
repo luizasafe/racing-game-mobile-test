@@ -10,10 +10,26 @@
 }
 .online-panel [hidden], .online-panel[hidden], .online-toast[hidden] { display: none; }
 .is-online-panel .start-menu { display: none; }
-.online-panel .start-card { width: 300px; }
+.online-panel .start-card { width: 300px; max-height: 100%; overflow-y: auto; touch-action: pan-y; }
+.online-panel .start-card > * { flex-shrink: 0; }
 .online-panel h2 { font-size: 26px; }
 .online-panel .online-text { font-size: 13px; }
-.online-panel .online-link { color: #e4bd70; font-size: 11px; overflow-wrap: anywhere; }
+.online-panel .online-code { color: #e4bd70; font-size: 38px; font-weight: 800; line-height: 1.1; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.online-panel.is-typing { gap: 32px; background: rgba(5, 9, 16, .92); }
+.online-panel.is-typing .start-card { width: min(300px, 42vw); }
+.online-keypad { display: grid; grid-template-columns: repeat(3, minmax(56px, 84px)); gap: 8px; }
+.online-keypad button {
+  min-height: 56px;
+  border: 1px solid #52647a;
+  border-radius: 12px;
+  background: rgba(23, 37, 56, .92);
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.online-keypad button:active { background: #c99b45; color: #111722; }
 
 .online-toast {
   position: absolute;

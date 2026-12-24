@@ -26,11 +26,15 @@ export function showInstallGate(): boolean {
       'Feche o navegador e abra o <b>Racing Lab</b> pelo ícone novo.'];
   const browser = iPhone ? 'Safari' : 'Chrome';
 
+  // Veio por um convite: o código serve no jogo instalado, que não abre o link.
+  const room = new URLSearchParams(location.search).get('sala')?.match(/^\d{6}$/)?.[0];
+
   const gate = document.createElement('div');
   gate.className = 'install-gate';
   gate.innerHTML = `<section>
     <h2>Instale o Racing Lab</h2>
     <p>No celular o jogo abre só pelo ícone da tela de início, em tela cheia.</p>
+    ${room ? `<p class="install-room">Seu amigo chamou você para correr. No jogo, toque em <b>Correr com amigo</b>, depois em <b>Tenho um código</b> e digite <strong>${room.slice(0, 3)} ${room.slice(3)}</strong></p>` : ''}
     <ol>${steps.map((step) => `<li>${step}</li>`).join('')}</ol>
     <button type="button" class="install-now" hidden>INSTALAR</button>
     <button type="button" class="install-copy">COPIAR O ENDEREÇO</button>

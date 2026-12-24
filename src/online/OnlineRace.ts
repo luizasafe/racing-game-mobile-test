@@ -107,9 +107,8 @@ export class OnlineRace {
     return this.connected && this.room.role === 'guest' && !this.racing;
   }
 
-  /** Abre a tela; sem sala, já cria uma. */
+  /** Abre a tela; sem sala, ela pergunta se é para criar uma ou entrar com um código. */
   openPanel() {
-    if (!this.room.active) this.room.create();
     this.panel.setOpen(true);
   }
 
@@ -175,6 +174,7 @@ export class OnlineRace {
 
   dispose() {
     this.room.dispose();
+    this.panel.dispose();
     this.friend?.dispose();
   }
 
@@ -240,7 +240,7 @@ export class OnlineRace {
   }
 
   private refreshMenuButton() {
-    this.menuButton.textContent = this.connected ? 'LIGADO' : this.active ? 'VER SALA' : 'CRIAR SALA';
+    this.menuButton.textContent = this.connected ? 'LIGADO' : this.active ? 'VER SALA' : 'ABRIR';
   }
 
   /** Fora da sala, recarregar a página não deve voltar para ela. */
