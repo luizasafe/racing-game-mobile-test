@@ -41,6 +41,8 @@ export class TyreMarks {
   private readonly colors = new THREE.BufferAttribute(new Uint8Array(CAPACITY * 16), 4, true).setUsage(THREE.DynamicDrawUsage);
   private readonly trails: Trail[] = Array.from({ length: 4 }, () =>
     ({ active: false, x: 0, y: 0, z: 0, edge: [0, 0, 0, 0, 0, 0], hasEdge: false, alpha: 0 }));
+  /** Asfalto molhado não guarda risco de borracha; a grama continua marcando. */
+  wet = false;
   private next = 0;
   private used = 0;
 
@@ -71,7 +73,7 @@ export class TyreMarks {
     wheels.forEach((wheel, index) => {
       const trail = this.trails[index];
       const onGrass = wheel.surface === 'grass';
-      const alpha = !wheel.grounded ? 0 : onGrass ? 0.5 : Math.min(0.9, wheel.slide * 1.6);
+      const alpha = !wheel.grounded ? 0 : onGrass ? 0.5 : this.wet ? 0 : Math.min(0.9, wheel.slide * 1.6);
       if (alpha < 0.05) { trail.active = false; return; }
       if (!trail.active) { this.begin(trail, wheel); return; }
       const y = wheel.y + LIFT[wheel.surface];

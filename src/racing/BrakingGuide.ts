@@ -55,8 +55,8 @@ export class BrakingGuide {
   private nearest = -1;
   private enabled = true;
 
-  constructor(scene: THREE.Scene, track: Track, car: CarLimits) {
-    this.line = buildRacingLine(track.nodes, car);
+  constructor(scene: THREE.Scene, track: Track, limits: (grip: number) => CarLimits) {
+    this.line = buildRacingLine(track.nodes, limits);
     const { points } = this.line, count = points.length;
     this.ahead = Math.round(AHEAD_METERS / track.spacing);
     this.behind = Math.round(BEHIND_METERS / track.spacing);

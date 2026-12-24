@@ -74,7 +74,7 @@ export class Rival {
   constructor(
     private readonly scene: THREE.Scene,
     private readonly track: Track,
-    line: RacingLine,
+    private readonly line: RacingLine,
     private readonly player: Gt3Vehicle,
     private readonly createVisual: () => Gt3Car,
   ) {
@@ -124,7 +124,9 @@ export class Rival {
   /** Volta típica dele, em torno da qual sai o tempo de classificação. */
   get qualifyingLapMs() {
     const level = this.difficulty.value;
-    return level === 'adaptive' ? this.profile.targetMs : LEVELS[level].lapMs;
+    const dry = level === 'adaptive' ? this.profile.targetMs : LEVELS[level].lapMs;
+    // Na chuva a volta fica perto de 20% mais lenta.
+    return this.line.grip === 1 ? dry : dry * 1.2;
   }
 
   /** Metros desde a linha, para a posição na corrida; `null` se ele não largou junto. */
@@ -218,13 +220,13 @@ export class Rival {
       const { skills, pace, lapMs } = LEVELS[level];
       this.driver.skills = skills;
       this.driver.pace = pace;
-      this.card.textContent = `Faz voltas perto de ${formatLapTime(lapMs).slice(0, -4)}. O carro dele é igual ao seu; muda só o piloto.`;
+      this.card.textContent = `Faz voltas perto de ${formatLapTime(lapMs).slice(0, -4)} no seco. O carro dele é igual ao seu; muda só o piloto.`;
       return;
     }
     const { skills, targetMs, trim } = this.profile;
     this.driver.skills = skills;
     this.driver.pace = paceFor(targetMs, skills.steering, skills.braking, trim);
-    this.card.textContent = `Direção ${skills.steering} · Frenagem ${skills.braking} · Agressividade ${skills.aggression} · Volta ${formatLapTime(targetMs)}. Ele aprende com cada volta sua, aperta quando você abre vantagem e alivia quando você fica para trás.`;
+    this.card.textContent = `Direção ${skills.steering} · Frenagem ${skills.braking} · Agressividade ${skills.aggression} · Volta ${formatLapTime(targetMs)} no seco. Ele aprende com cada volta sua, aperta quando você abre vantagem e alivia quando você fica para trás.`;
   }
 
   /** Decide os comandos do adversário; chame antes de a física andar. */
@@ -258,7 +260,8 @@ export class Rival {
   /** Compara a volta dele com a do jogador e acerta o ritmo aos poucos. */
   private finishLap() {
     const lapMs = this.lapClock * 1000;
-    if (this.adaptive && this.lapStarted && this.heldUp < 4) {
+    // O tempo do jogador é o do seco; na chuva a comparação não vale.
+    if (this.adaptive && this.lapStarted && this.heldUp < 4 && this.line.grip === 1) {
       const slower = (lapMs - this.profile.targetMs) / 1000;
       this.profile.trim = Math.min(0.1, Math.max(-0.1, this.profile.trim + Math.min(1, Math.max(-1, slower / 3)) * 0.008));
       this.profile.save();

@@ -14,6 +14,7 @@ import { EngineAudio } from './audio/EngineAudio';
 import { ChaseCamera } from './camera/ChaseCamera';
 import { CockpitCamera } from './camera/CockpitCamera';
 import { CameraSwitch } from './camera/CameraSwitch';
+import { Rain } from './effects/Rain';
 import { TyreMarks } from './effects/TyreMarks';
 import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
@@ -22,18 +23,19 @@ import { IS_COMPUTER } from './graphics/quality';
 import { NOT_IN_MIRRORS } from './graphics/layers';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
 import { OnlineRace } from './online/OnlineRace';
-import { RaceStart } from './ui/RaceStart';
+import { RaceStart, type StartSignal } from './ui/RaceStart';
 import { Qualifying, type QualifyingResult } from './racing/Qualifying';
 import { QualifyingPanel } from './ui/QualifyingPanel';
 import { RaceSetup } from './ui/RaceSetup';
 import { RaceResultPanel } from './ui/RaceResultPanel';
+import { DRY, WET } from './racing/roadGrip';
 import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
 import { DrivingAssists } from './racing/DrivingAssists';
-import { GUIDE_LIMITS } from './racing/carLimits';
+import { guideLimits } from './racing/carLimits';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -79,6 +81,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     .catch(() => { /* Sem o serviço o jogo funciona igual. */ });
 }
 
+/** Mais longe que isto, em metros, a água do outro carro não faz diferença. */
+const SPRAY_SEEN = 140;
+
 async function startGame() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 960);
@@ -99,7 +104,7 @@ async function startGame() {
 
   const atmosphere = new Atmosphere(renderer, scene);
   const track = createInterlagos();
-  addTrackScene(scene, track, atmosphere.reflections);
+  const ground = addTrackScene(scene, track, atmosphere.reflections);
 
   const carVisual = new Gt3Car(renderer, atmosphere.reflections);
   const car = carVisual.object;
@@ -109,7 +114,7 @@ async function startGame() {
   const classicCar = new URLSearchParams(window.location.search).get('carro') === 'antigo';
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
-  const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, GUIDE_LIMITS);
+  const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
   const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
   const rival = brakingGuide && vehicle instanceof Gt3Vehicle
     ? new Rival(scene, track, brakingGuide.line, vehicle, () => createRivalCar(renderer, atmosphere.reflections))
@@ -125,7 +130,20 @@ async function startGame() {
   resetButton.textContent = 'REINICIAR';
   resetButton.setAttribute('aria-label', 'Reiniciar veículo');
   sceneElement.appendChild(resetButton);
+  /** Muda pista, céu, som e adversário entre seco e chuva; só entre uma corrida e outra. */
+  function setWeather(rain: boolean) {
+    if (rain === wet || !(vehicle instanceof Gt3Vehicle)) return;
+    wet = rain;
+    const grip = wet ? WET : DRY;
+    vehicle.setGrip(grip);
+    brakingGuide?.line.setGrip(grip.road);
+    atmosphere.setRain(wet);
+    ground.setWet(wet);
+    fallingRain.visible = tyreMarks.wet = tyreSmoke.wet = Gt3Car.lightsOn = engineAudio.wet = wet;
+    lapTimer.useRecord(recordKey(wet));
+  }
   function lineUp() {
+    setWeather(online?.connected && signal ? signal.wet : rainChoice?.() === 'rain');
     vehicle.reset();
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
     if (rival) rival.pole = online?.connected ? null : raceSetup.pole;
@@ -134,7 +152,7 @@ async function startGame() {
     rival?.restart();
     if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
     online?.lineUp();
-    session.reset(online?.connected ? signalLaps : qualifying.active ? 0 : chosenLaps());
+    session.reset(online?.connected ? signal?.laps ?? 0 : qualifying.active ? 0 : chosenLaps());
     odometer.reset();
     lapTimer.resetRun();
     recorder.restart();
@@ -146,7 +164,9 @@ async function startGame() {
   }
   resetButton.addEventListener('click', () => restartRace());
 
-  const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v2`);
+  let wet = false;
+  const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${rain ? '-chuva' : ''}`;
+  const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
   const lapDisplay = document.createElement('div');
   lapDisplay.className = 'lap-display';
   lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>—</strong></div>
@@ -168,8 +188,8 @@ async function startGame() {
   const totalRow = lapDisplay.querySelector<HTMLElement>('[data-total-row]')!;
   const session = new RaceSession(track.nodes.length * track.spacing);
   const odometer = createOdometer(track);
-  /** Voltas que vieram de quem criou a sala. */
-  let signalLaps = 0;
+  /** Voltas e tempo que vieram de quem criou a sala. */
+  let signal: StartSignal | null = null;
 
   const speedDisplay = document.createElement('div');
   speedDisplay.className = 'speed-display';
@@ -181,6 +201,7 @@ async function startGame() {
   const cameraSwitch = new CameraSwitch(sceneElement, camera);
   const tyreMarks = new TyreMarks(scene);
   const tyreSmoke = new TyreSmoke(scene);
+  const fallingRain = new Rain(scene);
   const visualPosition = new THREE.Vector3();
   const visualQuaternion = new THREE.Quaternion();
   const clock = new THREE.Clock();
@@ -210,7 +231,8 @@ async function startGame() {
   sceneElement.append(diagnosticsPanel, fpsDisplay.badge);
   const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId }, track);
   recorder.onLap = (lap) => {
-    rival?.learn(lap);
+    // Ele aprende só com voltas no seco: na chuva todo mundo é mais lento, e ele já desconta isso.
+    if (!wet) rival?.learn(lap);
     const result = qualifying.lap(lap.lapMs);
     if (!result) return;
     qualifyingResult = result;
@@ -279,6 +301,11 @@ async function startGame() {
     key: 'laps', label: 'Voltas', initial: '3',
     options: [['1', '1'], ['3', '3'], ['5', '5'], ['10', '10'], ['0', 'Livre']],
   });
+  const rainChoice = classicCar ? null : raceSetup.addChoice({
+    key: 'weather', label: 'Tempo', initial: 'dry', options: [['dry', 'Seco'], ['rain', 'Chuva']],
+    onChange: (choice) => setWeather(choice === 'rain'),
+  });
+  setWeather(rainChoice?.() === 'rain');
   const chosenLaps = () => Number(lapChoice());
   const resultPanel = new RaceResultPanel(sceneElement, { again: () => requestStart(), menu: () => quitRace() });
   /** LARGAR na tela de configuração. */
@@ -354,8 +381,9 @@ async function startGame() {
   const online: OnlineRace | null = rival && vehicle instanceof Gt3Vehicle ? new OnlineRace({
     parent: sceneElement, track, scene, player: vehicle, guestSpot: rival.gridSpot,
     createVisual: () => createRivalCar(renderer, atmosphere.reflections),
-    begin: (signal) => { if (menuOpen) menu.toggle(); endQualifying(); signalLaps = signal.laps; raceStart.begin(signal); },
+    begin: (agreed) => { if (menuOpen) menu.toggle(); endQualifying(); signal = agreed; raceStart.begin(agreed); },
     laps: chosenLaps,
+    wet: () => rainChoice?.() === 'rain',
     configure: () => raceSetup.open(),
     prepare: lineUp,
     // O amigo toma o lugar do adversário do jogo.
@@ -531,6 +559,11 @@ async function startGame() {
     });
     if (running && state.wheels) {
       tyreMarks.update(state.wheels);
+      if (wet) {
+        tyreSmoke.spray(delta, vehicle, state);
+        const other = online?.read() ?? rival?.read();
+        if (other && Math.hypot(other.position.x - state.position.x, other.position.z - state.position.z) < SPRAY_SEEN) tyreSmoke.spray(delta, 'other', other);
+      }
       tyreSmoke.update(delta, state.wheels);
     }
     atmosphere.follow(visualPosition, visualQuaternion);
@@ -565,6 +598,7 @@ async function startGame() {
     if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, gamepad.lookBack);
     else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack);
 
+    fallingRain.update(running ? delta : 0, camera, cameraSwitch.inside && !gamepad.lookBack);
     rival?.render(running ? delta : 0, camera);
     online?.render(running ? delta : 0, camera);
 
@@ -572,7 +606,7 @@ async function startGame() {
     const frameMs = now - lastFrame;
     frames++; total += frameMs; lastFrame = now;
     resolution.frame(frameMs);
-    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [] });
+    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [], wet });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const fps = String(Math.round(frames * 1000 / duration));
@@ -607,6 +641,7 @@ async function startGame() {
     carVisual.dispose();
     tyreMarks.dispose();
     tyreSmoke.dispose();
+    fallingRain.dispose();
     brakingGuide?.dispose();
     atmosphere.dispose();
     resizeObserver.disconnect();

@@ -28,6 +28,8 @@ export interface OnlineRaceOptions {
   configure(): void;
   /** Voltas escolhidas neste aparelho; vale quando ele dá a largada. */
   laps(): number;
+  /** Chuva escolhida neste aparelho; vale quando ele dá a largada. */
+  wet(): boolean;
   /** Leva os dois ao grid e acende as luzes na hora combinada. */
   begin(signal: StartSignal): void;
   /** Põe os carros no grid, sem largar. */
@@ -178,7 +180,7 @@ export class OnlineRace {
 
   private start() {
     if (!this.connected) return;
-    const signal = { at: performance.now() + START_DELAY_MS, hold: drawHold(), laps: this.options.laps() };
+    const signal = { at: performance.now() + START_DELAY_MS, hold: drawHold(), laps: this.options.laps(), wet: this.options.wet() };
     this.room.send({ t: 'start', run: this.run + 1, ...signal });
     this.begin(this.run + 1, signal);
   }
@@ -192,9 +194,9 @@ export class OnlineRace {
       if (message.run === this.run && Number.isFinite(message.timeMs)) this.friendFinishMs = message.timeMs;
       return;
     }
-    const { run, at, hold, laps } = message;
+    const { run, at, hold, laps, wet } = message;
     if (this.room.role !== 'guest' || ![run, at, hold, laps].every(Number.isFinite)) return;
-    this.begin(run, { at: this.room.toLocal(at), hold, laps });
+    this.begin(run, { at: this.room.toLocal(at), hold, laps, wet: wet === true });
   }
 
   private begin(run: number, signal: StartSignal) {
