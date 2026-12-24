@@ -11,12 +11,15 @@ export class RaceResultPanel {
   private readonly title: HTMLElement;
   private readonly table: HTMLElement;
   private readonly againButton: HTMLElement;
+  private readonly menuButton: HTMLElement;
+  private readonly note: HTMLElement;
 
   constructor(private readonly parent: HTMLElement, actions: { again(): void; menu(): void }) {
     this.overlay.className = 'race-setup race-result';
     this.overlay.hidden = true;
     this.overlay.innerHTML = `<section class="setup-card" role="dialog" aria-label="Resultado da corrida">
       <h2 aria-live="polite"></h2>
+      <p class="result-note"></p>
       <dl></dl>
       <div class="setup-actions">
         <button type="button" class="setup-back">MENU</button>
@@ -25,7 +28,9 @@ export class RaceResultPanel {
     </section>`;
     this.title = this.overlay.querySelector('h2')!;
     this.table = this.overlay.querySelector('dl')!;
-    this.overlay.querySelector('.setup-back')!.addEventListener('click', () => actions.menu());
+    this.note = this.overlay.querySelector('.result-note')!;
+    this.menuButton = this.overlay.querySelector('.setup-back')!;
+    this.menuButton.addEventListener('click', () => actions.menu());
     this.againButton = this.overlay.querySelector('.setup-go')!;
     this.againButton.addEventListener('click', () => actions.again());
     parent.append(this.overlay);
@@ -35,15 +40,15 @@ export class RaceResultPanel {
     return !this.overlay.hidden;
   }
 
-  /** Pode ser chamado de novo quando mais alguém chegar. */
-  show({ laps, position, timeMs, lapTimesMs, others }: RaceResult) {
+  /** Pode ser chamado de novo quando mais alguém chegar. `careerNote`: o que a prova da carreira rendeu. */
+  show({ laps, position, timeMs, lapTimesMs, others }: RaceResult, careerNote: string | null = null) {
     const rows: [string, string][] = [
       [`Tempo total (${laps} ${laps === 1 ? 'volta' : 'voltas'})`, formatLapTime(timeMs)],
     ];
     if (lapTimesMs.length > 1) rows.push(['Melhor volta', formatLapTime(Math.min(...lapTimesMs))]);
     for (const { name, timeMs: other } of others) rows.push([name, other === null ? 'ainda na pista' : `${other < timeMs ? '−' : '+'}${seconds(other - timeMs)} s`]);
     rows.push(...lapTimesMs.map((ms, i): [string, string] => [`Volta ${i + 1}`, formatLapTime(ms)]));
-    this.open(position === null ? 'Bandeirada!' : position === 1 ? 'Você venceu!' : `Você chegou em ${position}º`, rows, 'CORRER DE NOVO');
+    this.open(position === null ? 'Bandeirada!' : position === 1 ? 'Você venceu!' : `Você chegou em ${position}º`, rows, 'CORRER DE NOVO', careerNote);
   }
 
   /** Tomada de tempo com amigos; o tempo é nulo em quem ainda não terminou. */
@@ -58,9 +63,11 @@ export class RaceResultPanel {
     this.open(title, rows, 'DE NOVO');
   }
 
-  private open(title: string, rows: [string, string][], again: string) {
+  private open(title: string, rows: [string, string][], again: string, careerNote: string | null = null) {
     this.title.textContent = title;
     this.againButton.textContent = again;
+    this.note.textContent = careerNote;
+    this.menuButton.textContent = careerNote === null ? 'MENU' : 'CARREIRA';
     this.table.replaceChildren(...rows.map(([label, value]) => {
       const row = document.createElement('div');
       const dt = document.createElement('dt'), dd = document.createElement('dd');

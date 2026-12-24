@@ -48,3 +48,11 @@
 }
 .start-lights i { width: 30px; height: 30px; border-radius: 50%; background: #2a1213; }
 .start-lights i.is-lit { background: #ff2a1f; box-shadow: 0 0 16px rgba(255, 42, 31, .8); }
+
+/* Com cinco botões, a tela baixa do celular pede menos altura em cada um. */
+@media (max-height: 420px) {
+  .start-card { gap: 7px; }
+  .start-card h2 { font-size: 30px; }
+  .start-card button { min-height: 42px; padding-block: 6px; }
+  .start-card .start-race { min-height: 50px; margin-top: 2px; }
+}

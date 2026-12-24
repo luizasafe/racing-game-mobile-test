@@ -26,20 +26,14 @@ export class DriveHud {
   private readonly me: SVGCircleElement;
   private readonly others: SVGCircleElement[];
 
-  constructor(parent: HTMLElement, track: Track, private readonly redline: number, hasEngine: boolean) {
+  constructor(parent: HTMLElement, track: Track, private redline: number, hasEngine: boolean) {
     const arc = `M ${onCircle(ARC_START, RADIUS)} A ${RADIUS} ${RADIUS} 0 1 1 ${onCircle(ARC_START + ARC_SWEEP, RADIUS)}`;
-    // Um número a cada mil giros, por dentro do arco.
-    let marks = '';
-    for (let value = 0; value * 1000 <= redline; value++) {
-      const [x, y] = onCircle(ARC_START + (ARC_SWEEP * value * 1000) / redline, 39).split(' ');
-      marks += `<text x="${x}" y="${y}">${value}</text>`;
-    }
     this.cluster.className = 'drive-cluster';
     this.cluster.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true">
         <path class="dial" d="${arc}"/>
         <path class="red-zone" d="${arc}" pathLength="100" stroke-dasharray="0 ${SHIFT_AT * 100} 100"/>
         <path class="revs" d="${arc}" pathLength="100" stroke-dasharray="0 100"/>
-        <g class="marks">${marks}</g>
+        <g class="marks"></g>
       </svg>
       <strong class="speed">0</strong><span class="unit">KM/H</span>
       <strong class="gear">N</strong><span class="rpm"></span>`;
@@ -48,6 +42,8 @@ export class DriveHud {
     this.gear = this.cluster.querySelector('.gear')!;
     this.rpm = this.cluster.querySelector('.rpm')!;
     this.revs = this.cluster.querySelector('.revs')!;
+
+    this.setRedline(redline);
 
     const xs = track.nodes.map((node) => node.x), zs = track.nodes.map((node) => node.z);
     const left = Math.min(...xs), top = Math.min(...zs);
@@ -64,6 +60,17 @@ export class DriveHud {
     this.me = this.map.querySelector('.me')!;
     this.others = [...this.map.querySelectorAll<SVGCircleElement>('.other')];
     parent.append(this.cluster, this.map);
+  }
+
+  /** Giro máximo do carro: um número a cada mil giros, por dentro do arco. */
+  setRedline(redline: number) {
+    this.redline = redline;
+    let marks = '';
+    for (let value = 0; value * 1000 <= redline; value++) {
+      const [x, y] = onCircle(ARC_START + (ARC_SWEEP * value * 1000) / redline, 39).split(' ');
+      marks += `<text x="${x}" y="${y}">${value}</text>`;
+    }
+    this.cluster.querySelector('.marks')!.innerHTML = marks;
   }
 
   /** Dentro do carro o painel grande sai. */

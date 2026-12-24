@@ -1,5 +1,6 @@
 import { NOT_IN_MIRRORS } from '../graphics/layers';
 import * as THREE from 'three';
+import type { CarModel } from '../physics/carSpecs';
 import type { Track } from '../tracks/Track';
 import { buildRacingLine, type CarLimits, type RacingLine } from './racingLine';
 
@@ -55,7 +56,7 @@ export class BrakingGuide {
   private nearest = -1;
   private enabled = true;
 
-  constructor(scene: THREE.Scene, track: Track, limits: (grip: number) => CarLimits) {
+  constructor(scene: THREE.Scene, track: Track, limits: (car: CarModel, grip: number) => CarLimits) {
     this.line = buildRacingLine(track.nodes, limits);
     const { points } = this.line, count = points.length;
     this.ahead = Math.round(AHEAD_METERS / track.spacing);

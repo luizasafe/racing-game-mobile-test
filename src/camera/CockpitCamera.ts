@@ -26,6 +26,8 @@ export const stickLooksBack = (stick: LookStick) => Math.abs(lookAngle(stick)) >
  * das freadas.
  */
 export class CockpitCamera {
+  /** Olhos do piloto do carro em uso. */
+  eye: { x: number; y: number; z: number } = DRIVER_EYE;
   private readonly offset = new THREE.Vector3();
   private readonly look = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly turn = new THREE.Quaternion();
@@ -51,7 +53,7 @@ export class CockpitCamera {
     this.fast += (Math.min(Math.abs(speedKmh) / FAST_KMH, 1) - this.fast) * (1 - Math.exp(-2.5 * delta));
 
     // Freando, o corpo vai para a frente (-z); na curva, para o lado de fora.
-    this.offset.set(DRIVER_EYE.x + this.sway.x, DRIVER_EYE.y, DRIVER_EYE.z + this.sway.y);
+    this.offset.set(this.eye.x + this.sway.x, this.eye.y, this.eye.z + this.sway.y);
     if (lookBack) this.offset.set(REAR_EYE.x, REAR_EYE.y, REAR_EYE.z);
     this.camera.position.copy(this.offset).applyQuaternion(car.quaternion).add(car.position);
     this.look.set(PITCH, lookBack ? Math.PI : this.yaw - this.head, 0);

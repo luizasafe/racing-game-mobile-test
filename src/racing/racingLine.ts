@@ -1,3 +1,4 @@
+import { CARS, type CarModel } from '../physics/carSpecs';
 import type { TrackNode } from '../tracks/Track';
 
 /** O que o carro consegue fazer. Velocidades em m/s, acelerações em m/s². */
@@ -19,6 +20,9 @@ export interface RacingLine {
   /** Aderência do asfalto usada em `maxSpeed`: 1 no seco. */
   readonly grip: number;
   setGrip(grip: number): void;
+  /** Carro para o qual as velocidades valem. */
+  readonly car: CarModel;
+  setCar(car: CarModel): void;
 }
 
 const G = 9.81;
@@ -75,13 +79,17 @@ function curvatureOf(points: LinePoint[]) {
   });
 }
 
-export function buildRacingLine(nodes: TrackNode[], limits: (grip: number) => CarLimits): RacingLine {
+export function buildRacingLine(nodes: TrackNode[], limits: (car: CarModel, grip: number) => CarLimits): RacingLine {
   const points = idealPath(nodes), curvature = curvatureOf(points);
   const line = {
-    points, curvature, maxSpeed: [] as number[], grip: 1,
+    points, curvature, maxSpeed: [] as number[], grip: 1, car: CARS.gt3,
     setGrip(grip: number) {
       line.grip = grip;
-      line.maxSpeed = speedsOf(nodes, points, curvature, limits(grip));
+      line.maxSpeed = speedsOf(nodes, points, curvature, limits(line.car, grip));
+    },
+    setCar(car: CarModel) {
+      line.car = car;
+      line.setGrip(line.grip);
     },
   };
   line.setGrip(1);

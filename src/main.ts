@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import './style.css';
 import { ClassicVehicle } from './physics/ClassicVehicle';
-import { GT3, Gt3Vehicle } from './physics/Gt3Vehicle';
+import { CARS, type CarId } from './physics/carSpecs';
+import { Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
 import { GamepadControls } from './input/GamepadControls';
@@ -19,6 +20,12 @@ import { Rain } from './effects/Rain';
 import { TyreMarks } from './effects/TyreMarks';
 import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
+import { HatchCar } from './vehicles/HatchCar';
+import type { CarVisual } from './vehicles/CarVisual';
+import { UNLOCK_POSITION, type CareerEvent, type Category } from './career/careerData';
+import { CareerProgress } from './career/CareerProgress';
+import { CareerPanel } from './career/CareerPanel';
+import { garageView } from './career/garageCamera';
 import { Atmosphere } from './graphics/Atmosphere';
 import { IS_COMPUTER } from './graphics/quality';
 import { NOT_IN_MIRRORS } from './graphics/layers';
@@ -128,8 +135,10 @@ async function startGame() {
   }
   applyGraphics();
 
-  const carVisual = new Gt3Car(renderer, atmosphere.reflections);
-  const car = carVisual.object;
+  /** Modelo de cada carro que o jogador já usou nesta visita. */
+  const carVisuals = new Map<CarId, CarVisual>([['gt3', new Gt3Car(renderer, atmosphere.reflections)]]);
+  let carVisual = carVisuals.get('gt3')!;
+  let car = carVisual.object;
   scene.add(car);
   const carColour = new CarColour();
 
@@ -140,7 +149,9 @@ async function startGame() {
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
   const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
   const rival = brakingGuide && vehicle instanceof Gt3Vehicle
-    ? new Rival(scene, track, brakingGuide.line, vehicle, () => createRivalCar(renderer, atmosphere.reflections, rivalTeam()))
+    ? new Rival(scene, track, brakingGuide.line, vehicle, (id) => (id === 'gt3'
+      ? createRivalCar(renderer, atmosphere.reflections, rivalTeam())
+      : new HatchCar(atmosphere.reflections, rivalTeam(), { cockpit: false })))
     : null;
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
@@ -166,17 +177,21 @@ async function startGame() {
     lapTimer.useRecord(recordKey(wet));
   }
   function lineUp() {
-    setWeather(online?.connected && signal ? signal.wet : rainChoice?.() === 'rain');
+    setWeather(careerRace ? careerRace.event.rain : online?.connected && signal ? signal.wet : rainChoice?.() === 'rain');
     vehicle.reset();
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
-    if (rival) rival.pole = online?.connected ? null : raceSetup.pole;
+    if (rival) {
+      rival.pole = online?.connected || careerRace ? null : raceSetup.pole;
+      rival.fixedLevel = careerRace?.event.level ?? null;
+    }
     // Na classificação e na tomada de tempo o jogador anda sozinho.
-    rival?.setEnabled(rivalChosen && !online?.connected && !qualifying.active && !trial?.active);
+    // Na garagem da carreira só aparece o carro dele; nas provas, sempre há adversário.
+    rival?.setEnabled((rivalChosen || !!careerRace) && !careerPanel?.isOpen && !online?.connected && !qualifying.active && !trial?.active);
     rival?.restart();
     if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
     online?.lineUp();
     if (trial?.active) trial.place();
-    session.reset(online?.connected ? signal?.laps ?? 0 : qualifying.active || trial?.active ? 0 : chosenLaps());
+    session.reset(online?.connected ? signal?.laps ?? 0 : careerRace ? careerRace.event.laps : qualifying.active || trial?.active ? 0 : chosenLaps());
     odometer.reset();
     lapTimer.resetRun();
     recorder.restart();
@@ -189,7 +204,11 @@ async function startGame() {
   resetButton.addEventListener('click', () => restartRace());
 
   let wet = false;
-  const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${rain ? '-chuva' : ''}`;
+  /** Prova da carreira em andamento. */
+  let careerRace: { category: Category; event: CareerEvent } | null = null;
+  let careerPanel: CareerPanel | null = null;
+  const carId = (): CarId => (vehicle instanceof Gt3Vehicle ? vehicle.car.spec.id : 'gt3');
+  const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${carId() === 'gt3' ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
   const lapDisplay = document.createElement('div');
   lapDisplay.className = 'lap-display';
@@ -215,7 +234,7 @@ async function startGame() {
   /** Voltas e tempo que vieram de quem criou a sala. */
   let signal: StartSignal | null = null;
 
-  const driveHud = new DriveHud(sceneElement, track, GT3.engine.redline, !classicCar);
+  const driveHud = new DriveHud(sceneElement, track, CARS.gt3.spec.engine.redline, !classicCar);
 
   const chaseCamera = new ChaseCamera(camera);
   const cockpitCamera = new CockpitCamera(camera);
@@ -312,6 +331,7 @@ async function startGame() {
   const raceStart = new RaceStart(sceneElement, {
     prepare: () => { raceSetup.close(); resultPanel.close(); lineUp(); },
     start: () => raceSetup.open(),
+    career: rival ? () => openCareer() : undefined,
     trial: rival ? () => startTrial() : undefined,
     online: rival ? () => online?.openPanel() : undefined,
     go: () => { controls.start(); rival?.go(); session.go(); },
@@ -385,11 +405,14 @@ async function startGame() {
     raceSetup.quit = endQualifying;
   }
   function restartRace() {
+    careerNote = null;
     if (raceSetup.restart) raceSetup.restart();
     else requestStart();
   }
   /** Abandona a corrida e volta ao menu de abertura. */
   function quitRace() {
+    const from = careerRace?.category;
+    careerRace = null;
     raceSetup.quit();
     endTrial();
     resultPanel.close();
@@ -397,11 +420,69 @@ async function startGame() {
     raceStart.showMenu();
     lineUp();
     statusElement.textContent = 'Pronto para pilotar';
+    if (from) openCareer(from);
+  }
+  /** Põe o jogador e o adversário em outro carro; quem chama leva os dois ao grid em seguida. */
+  function useCar(id: CarId) {
+    if (!(vehicle instanceof Gt3Vehicle) || vehicle.car === CARS[id]) return;
+    vehicle.setCar(CARS[id]);
+    brakingGuide?.line.setCar(CARS[id]);
+    rival?.setCar(CARS[id]);
+    car.visible = false;
+    carVisual = carVisuals.get(id) ?? new HatchCar(atmosphere.reflections, CAR_COLOURS[ownColour()].team);
+    carVisuals.set(id, carVisual);
+    car = carVisual.object;
+    car.visible = true;
+    scene.add(car);
+    cockpitCamera.eye = carVisual.eye;
+    driveHud.setRedline(CARS[id].spec.engine.redline);
+    lapTimer.useRecord(recordKey(wet));
+    repaintCars();
+  }
+  // Carreira: categorias, garagem e provas, com o progresso guardado no aparelho.
+  const careerProgress = new CareerProgress();
+  if (rival) {
+    careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
+      preview: ({ cars }) => { useCar(cars[0].id!); lineUp(); },
+      race: (category, event) => {
+        careerRace = { category, event };
+        careerNote = null;
+        careerPanel!.close();
+        raceStart.begin();
+      },
+      back: () => { useCar('gt3'); lineUp(); },
+    });
+  }
+  function openCareer(category: Category | null = null) {
+    // A carreira é de um jogador só; com amigos ligados, primeiro é preciso sair da sala.
+    if (online?.connected) return online.openPanel();
+    careerPanel!.open(category);
+    // Atualiza os botões de cor que acabaram de entrar na tela.
+    repaintCars();
+  }
+  /** Sai da carreira para outro modo, que corre sempre de GT3. */
+  function leaveCareer() {
+    careerRace = null;
+    careerPanel?.close();
+    useCar('gt3');
+  }
+  /** O que a prova da carreira rendeu, para a tela de resultado. */
+  let careerNote: string | null = null;
+  function careerResult() {
+    if (!careerRace) return null;
+    if (careerNote !== null) return careerNote;
+    const { category, event } = careerRace, result = session.summary!;
+    const opened = careerProgress.finish(category, event, result);
+    const last = event === category.events[category.events.length - 1];
+    careerNote = opened ? `Prova aberta: ${opened.name}`
+      : (result.position ?? Infinity) > UNLOCK_POSITION ? `Chegue em 1º ou ${UNLOCK_POSITION}º para abrir a próxima prova.`
+        : last ? `Você completou as provas de ${category.name}!` : 'Prova concluída.';
+    return careerNote;
   }
   /** Chamada de novo quando mais alguém chega. */
   function showResult() {
     online?.finish(session.timeMs);
-    resultPanel.show(session.summary!);
+    resultPanel.show(session.summary!, careerResult());
     controls.releaseAll();
     controls.stop();
   }
@@ -482,6 +563,7 @@ async function startGame() {
     begin: (agreed) => {
       if (menuOpen) menu.toggle();
       endQualifying();
+      leaveCareer();
       signal = agreed;
       if (agreed.mode === 'trial') return beginTrial(agreed);
       endTrial();
@@ -501,7 +583,10 @@ async function startGame() {
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => {
       if (connected) {
+        const inCareer = careerRace !== null || careerPanel?.isOpen;
+        leaveCareer();
         rival.setEnabled(false);
+        if (inCareer) quitRace();
         // Quem andava sozinho volta ao menu; em uma tomada com o amigo, a ligação só caiu e voltou.
         if (trial?.active && !trialShared) quitRace();
         else if (!trial?.active) endQualifying();
@@ -519,7 +604,7 @@ async function startGame() {
     return CAR_COLOURS[ownColour() === 'azul' ? 'laranja' : 'azul'].team;
   }
   function repaintCars() {
-    carVisual.repaint(CAR_COLOURS[ownColour()].team);
+    for (const visual of carVisuals.values()) visual.repaint(CAR_COLOURS[ownColour()].team);
     rival?.repaint(rivalTeam());
     carColour.show(ownColour(), online?.takenColours ?? []);
   }
@@ -540,6 +625,7 @@ async function startGame() {
   function advance() {
     if (qualifyingPanel.open) raceFromQualifying();
     else if (resultPanel.isOpen) restartRace();
+    else if (careerPanel?.isOpen) careerPanel.confirm();
     else if (raceSetup.isOpen) startFromSetup();
     else if (raceStart.inMenu) raceSetup.open();
     else return false;
@@ -572,7 +658,7 @@ async function startGame() {
     }
     menu.add(1, settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
       rivalChosen = on;
-      if (!online?.connected && !trial?.active) rival.setEnabled(on);
+      if (!online?.connected && !trial?.active && !careerRace && !careerPanel?.isOpen) rival.setEnabled(on);
     }, {
       initial: true, labels: ['LIGADO', 'DESLIGADO'],
     })));
@@ -703,8 +789,8 @@ async function startGame() {
       braking: input.brake || (input.assist?.brake ?? 0) > 0.1,
       wheelTravel: state.wheelTravel,
       // No retrovisor o carro é visto por fora, sem o interior.
-      cockpit: cameraSwitch.inside && !rearView
-        ? { rpm: state.drivetrain?.rpm, gear: state.drivetrain?.gear, redline: GT3.engine.redline, lapMs: lapState.elapsedMs }
+      cockpit: cameraSwitch.inside && !rearView && !careerPanel?.isOpen
+        ? { rpm: state.drivetrain?.rpm, gear: state.drivetrain?.gear, redline: CARS[carId()].spec.engine.redline, lapMs: lapState.elapsedMs }
         : undefined,
     });
     if (running && state.wheels) {
@@ -738,7 +824,8 @@ async function startGame() {
     }
     refreshUpdateNotice();
 
-    if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, rearView, gamepad.look);
+    if (careerPanel?.isOpen) garageView(delta, camera, car);
+    else if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, rearView, gamepad.look);
     else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack, gamepad.look);
 
     fallingRain.update(running ? delta : 0, camera, cameraSwitch.inside && !rearView);
@@ -783,7 +870,7 @@ async function startGame() {
     vehicle.dispose();
     rival?.dispose();
     online?.dispose();
-    carVisual.dispose();
+    for (const visual of carVisuals.values()) visual.dispose();
     tyreMarks.dispose();
     tyreSmoke.dispose();
     fallingRain.dispose();

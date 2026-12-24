@@ -35,6 +35,8 @@ export interface RaceStartActions {
   start(): void;
   /** Só com corrida online disponível: abre a sala. */
   online?(): void;
+  /** Modo carreira, quando o carro permite. */
+  career?(): void;
   /** Tomada de tempo, quando o carro permite. */
   trial?(): void;
 
@@ -59,12 +61,14 @@ export class RaceStart {
       <h2>Racing Lab</h2>
       <p>Interlagos</p>
       <button type="button" class="start-race">COMEÇAR CORRIDA</button>
+      ${actions.career ? '<button type="button" class="start-career">CARREIRA</button>' : ''}
       ${actions.trial ? '<button type="button" class="start-trial">TOMADA DE TEMPO</button>' : ''}
       ${actions.online ? '<button type="button" class="start-online">CORRER COM AMIGOS</button>' : ''}
       <button type="button" class="start-settings">OPÇÕES</button>
       <p class="start-pad-hint">No controle: A/✕ ou Start para começar.</p>
     </div>`;
     this.menu.querySelector('.start-race')!.addEventListener('click', () => this.actions.start());
+    this.menu.querySelector('.start-career')?.addEventListener('click', () => this.actions.career?.());
     this.menu.querySelector('.start-trial')?.addEventListener('click', () => this.actions.trial?.());
     this.menu.querySelector('.start-online')?.addEventListener('click', () => this.actions.online?.());
     this.menu.querySelector('.start-settings')!.addEventListener('click', () => this.actions.openSettings());

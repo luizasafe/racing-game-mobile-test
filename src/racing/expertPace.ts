@@ -1,4 +1,3 @@
-import { carLimits } from '../physics/Gt3Vehicle';
 import type { Track } from '../tracks/Track';
 import { speedsOf, type RacingLine } from './racingLine';
 
@@ -21,7 +20,7 @@ const BLEND = 6;
 /** Velocidade máxima deste piloto em cada ponto da linha, em m/s. */
 export function expertSpeeds(track: Track, line: RacingLine): number[] {
   const { nodes, spacing } = track, count = nodes.length, length = count * spacing;
-  const reserve = line.grip < 1 ? WET_RESERVE : RESERVE;
+  const { limits } = line.car, reserve = line.grip < 1 ? WET_RESERVE : RESERVE;
   const grip = nodes.map((_, i) => {
     let nearest = Infinity, value = 1;
     for (const [meters, used] of CORNERS) {
@@ -38,8 +37,8 @@ export function expertSpeeds(track: Track, line: RacingLine): number[] {
     return bend / (sum / (2 * BLEND + 1));
   });
   return speedsOf(nodes, line.points, curvature, {
-    topSpeed: carLimits.topSpeed,
-    lateralAccel: (speed) => carLimits.cornering(speed, line.grip),
-    brakeDecel: (speed) => carLimits.braking(speed, line.grip) * reserve,
+    topSpeed: limits.topSpeed,
+    lateralAccel: (speed) => limits.cornering(speed, line.grip),
+    brakeDecel: (speed) => limits.braking(speed, line.grip) * reserve,
   });
 }
