@@ -1,5 +1,4 @@
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
-import type { LapSummary } from '../racing/DriverProfile';
 import type { LapSnapshot } from '../racing/LapTimer';
 import { formatLapTime } from '../racing/LapTimer';
 import type { Track } from '../tracks/Track';
@@ -69,7 +68,7 @@ const emptyAttempt = (): Attempt => ({
 
 export class TelemetryRecorder {
   /** Chamado a cada volta completa, com o resumo dela. */
-  onLap: ((lap: LapSummary) => void) | null = null;
+  onLap: ((lap: { lapMs: number }) => void) | null = null;
   private current = emptyAttempt();
   private finished: (Attempt & { lap: number; lapMs: number }) | null = null;
   private lap = 0;

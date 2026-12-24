@@ -1,3 +1,17 @@
+## [0.38.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste do Asafe pendente**
+
+- Adaptativa refeita, a pedido do Asafe: o adversário se adapta a cada setor, não mais a cada volta, e aprende só com o melhor tempo do jogador em cada um dos três setores. Se o melhor setor 3 foi na terceira volta, é esse que vale.
+- Um tempo novo já muda o ritmo dele naquele setor, e o painel avisa ("S3 evoluiu 0,4 s"). Os melhores setores ficam guardados no aparelho, separados entre seco e chuva, e aparecem em "Configurar corrida".
+- Conta qualquer volta do jogador: corrida, classificação, tomada de tempo ou com amigo. Não conta setor com mais de 1 segundo fora da pista nem o que começa parado, como o primeiro da largada.
+- Antes ele parava em 1:43,5, por mais que o jogador andasse. Agora acompanha até o ritmo do "Muito difícil", perto de 1:37, e ultrapassa como ele.
+- Saíram as notas de direção, frenagem e agressividade e o aperto ou alívio conforme a distância na corrida: ele não alivia mais quando o jogador fica para trás.
+- Os setores do relatório da volta passam a ser estes mesmos três, em vez de quatro partes iguais.
+- Corrigido: na primeira classificação com chuva, o tempo do adversário era o do seco.
+
+### Validação
+- Ritmo de cada setor medido em simulação, no seco e na chuva. Em corridas simuladas de 5 voltas contra quatro pilotos, depois da primeira volta ele ficou em geral a menos de 1 segundo do alvo em cada setor.
+
 ## [0.37.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste do Asafe pendente**
 
