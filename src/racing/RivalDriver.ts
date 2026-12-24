@@ -2,6 +2,7 @@ import { carLimits, steerLimitAt, WHEELBASE } from '../physics/Gt3Vehicle';
 import { rotateVector, type DrivingInput, type VehicleState } from '../physics/VehicleBody';
 import type { Track } from '../tracks/Track';
 import type { Skills } from './DriverProfile';
+import { expertSpeeds } from './expertPace';
 import type { RacingLine } from './racingLine';
 import { locateOnTrack } from './trackPosition';
 
@@ -24,12 +25,45 @@ const SQUEEZED = 2.5;
 const REACT_SECONDS = 0.5;
 /** Comprimento de um carro. */
 const CAR_LENGTH = 4.6;
-/** Em uma curva, só não cede se estiver pelo menos este tanto à frente, em metros. */
-const YIELD_MARGIN = 2;
+
+/** Como o piloto disputa posição com outro carro. */
+interface Racecraft {
+  /** Em uma curva, só não cede se estiver pelo menos este tanto à frente, em metros. */
+  yieldMargin: number;
+  /** A que distância da curva ele decide se cede, em metros. */
+  yieldBefore: number;
+  /** Distância lateral que ele exige antes de emparelhar, em metros. */
+  apart: number;
+  /** Troca de faixa, em m/s: para passar, na volta ao traçado e, atrás do outro carro, no meio de uma curva. */
+  changeLane: number;
+  returnToLine: number;
+  inCorner: number;
+}
+const COMMON: Racecraft = { yieldMargin: 2, yieldBefore: 140, apart: 2.2, changeLane: 3.2, returnToLine: 3.2, inCorner: 3.2 };
+/**
+ * O muito difícil sai de trás na reta, freia por dentro e só cede quando a curva
+ * chega. No meio dela não troca de faixa: no limite do pneu, isso o jogaria para fora.
+ */
+const EXPERT: Racecraft = { yieldMargin: 1, yieldBefore: 90, apart: 2.7, changeLane: 5, returnToLine: 2, inCorner: 0.4 };
+/** Traçado mais fechado que isto (1/m) já é meio de curva para a troca de faixa. */
+const BENT = 0.0035;
+/** Ele escolhe o lado de dentro da curva que está a menos que isto, em metros. */
+const INSIDE_BEFORE = 200;
 /** Curva: trecho em que a linha pede menos que isto, em m/s. */
 const CORNER_SPEED = 190 / 3.6;
 /** O piloto decide o que vai fazer na curva este tanto antes dela, em segundos. */
 const DECISION_SECONDS = 3.2;
+
+/**
+ * Volante do piloto muito difícil: gira um pouco mais quando a frente escorrega
+ * com a velocidade (`slip`) e corrige quando o carro vira menos ou mais do que
+ * ele pediu (`turn`). `smooth` tira o ruído do giro medido, em segundos.
+ */
+const EXPERT_STEERING = { slip: 0.002, turn: 0.15, smooth: 0.05 };
+/** Quando erra, ele erra menos: fração do erro de um piloto comum. */
+const EXPERT_MISTAKE = 0.3;
+/** Fora do traçado as curvas são mais fechadas: quanto ele alivia por metro de desvio, e no máximo. */
+const OFF_LINE = { perMeter: 0.025, most: 0.1 };
 
 export interface Opponent {
   /** Metros ao longo da pista, de 0 até o comprimento da volta. */
@@ -54,6 +88,8 @@ export class RivalDriver {
   /** 1 é o ritmo da linha de frenagem. */
   pace = 1;
   skills: Skills = { steering: 50, braking: 50, aggression: 50 };
+  /** Pilota no limite do carro, sem a folga da linha de frenagem. */
+  expert = false;
   /** De 0 a 1: quanto o jogador costuma errar em cada ponto da pista. */
   troubleAt: (meters: number) => number = () => 0;
 
@@ -77,6 +113,11 @@ export class RivalDriver {
   private clock = 0;
   private lateral = 0;
   private stopped = 0;
+  /** Rumo do carro no quadro anterior e giro medido, em rad/s: positivo à direita. */
+  private heading: number | null = null;
+  private turning = 0;
+  /** Velocidades do piloto muito difícil, para a aderência em que foram calculadas. */
+  private expertPace: { grip: number; speeds: number[] } | null = null;
   /** O jogador está fazendo este carro andar mais devagar. */
   heldUp = false;
 
@@ -110,6 +151,8 @@ export class RivalDriver {
     this.drift = 0;
     this.lastSeen = null;
     this.stopped = 0;
+    this.heading = null;
+    this.turning = 0;
   }
 
   /** Parado há alguns segundos, preso em um muro ou de lado: precisa voltar para a pista. */
@@ -134,7 +177,7 @@ export class RivalDriver {
   }
 
   update(delta: number, state: VehicleState, opponent: Opponent | null): DrivingInput {
-    const { points, maxSpeed } = this.line, { nodes, spacing } = this.track, count = points.length;
+    const { points } = this.line, maxSpeed = this.speeds, { nodes, spacing } = this.track, count = points.length;
     const { x, z } = state.position, wet = this.line.grip < 1;
     const speed = Math.max(0, state.speedKmh / 3.6);
     const here = this.locate(state.position, this.nearest);
@@ -155,6 +198,7 @@ export class RivalDriver {
     let limit = Infinity;
     for (let i = 0; i <= lead; i++) limit = Math.min(limit, maxSpeed[(here.index + i) % count]);
     if (limit < carLimits.topSpeed * 0.97) limit *= this.pace * this.mistake.pace;
+    if (this.expert && limit < carLimits.topSpeed * 0.97) limit *= 1 - Math.min(OFF_LINE.most, Math.abs(this.shift) * OFF_LINE.perMeter);
     // Fora da pista, tira o pé até voltar.
     if (off) limit = Math.min(limit, 27);
     this.heldUp = traffic < limit;
@@ -176,8 +220,9 @@ export class RivalDriver {
     const sideways = dz * forward.x - dx * forward.z;
     const facing = dx * forward.x + dz * forward.z;
     const curvature = (2 * sideways) / Math.max(dx * dx + dz * dz, 1);
+    const angle = WHEELBASE * curvature + this.correction(delta, forward, speed, curvature);
     // De costas para a pista, vira tudo até apontar para ela.
-    const steering = facing < 0 ? Math.sign(sideways || 1) : clamp((WHEELBASE * curvature) / steerLimitAt(speed, this.line.grip), -1, 1);
+    const steering = facing < 0 ? Math.sign(sideways || 1) : clamp(angle / steerLimitAt(speed, this.line.grip), -1, 1);
 
     return {
       left: false, right: false, accelerate: true, brake: false, reverse: false, steering,
@@ -186,9 +231,37 @@ export class RivalDriver {
     };
   }
 
+  /** Velocidade máxima em cada ponto, para este piloto. */
+  private get speeds() {
+    const { grip, maxSpeed } = this.line;
+    if (!this.expert) return maxSpeed;
+    if (this.expertPace?.grip !== grip) this.expertPace = { grip, speeds: expertSpeeds(this.track, this.line) };
+    return this.expertPace.speeds;
+  }
+
+  /** Volante a mais, em radianos, para o carro virar o que foi pedido mesmo escorregando. */
+  private correction(delta: number, forward: { x: number; z: number }, speed: number, curvature: number) {
+    const heading = Math.atan2(forward.x, -forward.z), before = this.heading ?? heading;
+    this.heading = heading;
+    if (delta > 0) {
+      const turned = Math.atan2(Math.sin(heading - before), Math.cos(heading - before)) / delta;
+      this.turning += (turned - this.turning) * Math.min(1, delta / EXPERT_STEERING.smooth);
+    }
+    if (!this.expert) return 0;
+    const { slip, turn } = EXPERT_STEERING;
+    return slip * speed * speed * curvature + turn * (curvature * speed - this.turning);
+  }
+
   private cornerWithin(meters: number, distance: number) {
     const { spacing, nodes } = this.track, length = nodes.length * spacing;
     return this.corners.some((apex) => (apex * spacing - meters + length) % length < distance);
+  }
+
+  /** Lado de dentro da próxima curva (1 é a esquerda), ou 0 se não há uma por perto. */
+  private insideOfNext(meters: number, distance: number) {
+    const { spacing, nodes } = this.track, length = nodes.length * spacing;
+    const corner = this.corners.find((apex) => (apex * spacing - meters + length) % length < distance);
+    return corner === undefined ? 0 : Math.sign(nodes[corner].curvature);
   }
 
   /** Antes de cada curva, sorteia se vai fazer direito, frear tarde, frear cedo ou abrir demais. */
@@ -210,11 +283,12 @@ export class RivalDriver {
     if (random() < (1 - braking / 100) * 0.55 * trouble) {
       const size = 0.4 + random() * 0.6;
       const late = random() < 0.35 + aggression / 200;
-      this.mistake.pace = late ? 1 + 0.14 * size : 1 - 0.14 * size;
+      const error = 0.14 * size * (this.expert ? EXPERT_MISTAKE : 1);
+      this.mistake.pace = late ? 1 + error : 1 - error;
     }
     if (random() < (1 - steering / 100) * 0.45 * trouble) {
       const outside = -Math.sign(this.track.nodes[corner].curvature);
-      this.mistake.wide = outside * (1 + random() * 1.8);
+      this.mistake.wide = outside * (1 + random() * 1.8) * (this.expert ? EXPERT_MISTAKE : 1);
     }
   }
 
@@ -237,6 +311,7 @@ export class RivalDriver {
     const closing = opponent ? clamp(opponent.speed - speed, 0, 10) : 0;
     const beside = gap < CAR_LENGTH + 1.4 && gap > -CAR_LENGTH - 5 - closing * 1.5;
     const aggression = this.skills.aggression / 100;
+    const craft = this.expert ? EXPERT : COMMON;
     if (opponent && delta > 0) {
       const moved = this.lastSeen === null ? 0 : clamp((opponent.lateral - this.lastSeen) / delta, -6, 6);
       this.drift += (moved - this.drift) * Math.min(1, delta * 8);
@@ -246,7 +321,8 @@ export class RivalDriver {
       // Lado: o que já ocupa, se couber; senão, o que tem mais espaço.
       const room = (side: number) => (side > 0 ? high - opponent.lateral : opponent.lateral - low);
       if (!this.passingSide) {
-        const mine = Math.sign((beside ? this.lateral : offset) - opponent.lateral) || 1;
+        const inside = this.expert && !beside ? this.insideOfNext(here.meters, INSIDE_BEFORE) : 0;
+        const mine = inside || Math.sign((beside ? this.lateral : offset) - opponent.lateral) || 1;
         this.passingSide = room(mine) >= CAR_ROOM ? mine : room(-mine) > room(mine) ? -mine : mine;
       } else if (!beside && room(this.passingSide) < CAR_ROOM && room(-this.passingSide) > room(this.passingSide) + 1) {
         this.passingSide *= -1;
@@ -258,20 +334,25 @@ export class RivalDriver {
       const clear = this.passingSide > 0 ? Math.max(offset, goal, lane) : Math.min(offset, goal, lane);
       wanted = clamp(clear, low, high) - offset;
       const apart = (this.lateral - opponent.lateral) * this.passingSide;
-      if (gap > 0 && apart < 2.2) {
+      if (gap > 0 && apart < craft.apart) {
         // Atrás dele e ainda sem espaço: guarda distância. Quem é agressivo chega mais perto.
-        const free = gap - CAR_LENGTH - (5 - aggression * 3.5);
+        // Por dentro da curva o caminho é mais curto que o do centro da pista.
+        const bend = nodes[Math.round(here.meters / spacing) % nodes.length].curvature * this.lateral;
+        const distance = this.expert ? gap * (1 - clamp(bend, 0, 0.5)) : gap;
+        const free = distance - CAR_LENGTH - (5 - aggression * 3.5);
         limit = free > 0 ? Math.sqrt(opponent.speed ** 2 + 2 * 7 * free) : Math.max(gap > CAR_LENGTH + 0.8 ? 2.5 : 0, opponent.speed - (gap < CAR_LENGTH ? 1 : 2 - free));
       }
       // Espremido pelo outro carro e sem estar na frente: alivia antes de encostar.
-      if (beside && gap > -YIELD_MARGIN && apart < SQUEEZED) limit = Math.min(limit, Math.max(3, opponent.speed - 4));
+      if (beside && gap > -COMMON.yieldMargin && apart < SQUEEZED) limit = Math.min(limit, Math.max(3, opponent.speed - 4));
       // Chegando lado a lado em uma curva sem estar na frente, cede e entra atrás.
-      if (beside && gap > -YIELD_MARGIN && this.cornerWithin(here.meters, 140)) limit = Math.min(limit, Math.max(3, opponent.speed - 3));
+      if (beside && gap > -craft.yieldMargin && this.cornerWithin(here.meters, craft.yieldBefore)) limit = Math.min(limit, Math.max(3, opponent.speed - 3));
     } else {
       this.passingSide = 0;
     }
     // Muda de lado aos poucos, como quem gira o volante com calma.
-    const step = 3.2 * delta;
+    const { curvature } = this.line;
+    const bent = Math.max(curvature[ahead], curvature[Math.round(here.meters / spacing) % nodes.length]) > BENT;
+    const step = (!beside && bent ? craft.inCorner : this.passingSide ? craft.changeLane : craft.returnToLine) * delta;
     this.shift += clamp(wanted - this.shift, -step, step);
     // Lado a lado, o espaço do outro carro vale já: o traçado nunca o leva para cima dele.
     if (opponent && beside) {

@@ -12,6 +12,8 @@ export interface LinePoint { x: number; y: number; z: number }
 /** O traçado é sempre o mesmo; as velocidades mudam com a pista seca ou molhada. */
 export interface RacingLine {
   readonly points: LinePoint[];
+  /** Quanto o traçado vira em cada ponto (1/m), sem sinal. */
+  readonly curvature: number[];
   /** Velocidade máxima em cada ponto que ainda permite fazer o que vem depois (m/s). */
   readonly maxSpeed: number[];
   /** Aderência do asfalto usada em `maxSpeed`: 1 no seco. */
@@ -76,7 +78,7 @@ function curvatureOf(points: LinePoint[]) {
 export function buildRacingLine(nodes: TrackNode[], limits: (grip: number) => CarLimits): RacingLine {
   const points = idealPath(nodes), curvature = curvatureOf(points);
   const line = {
-    points, maxSpeed: [] as number[], grip: 1,
+    points, curvature, maxSpeed: [] as number[], grip: 1,
     setGrip(grip: number) {
       line.grip = grip;
       line.maxSpeed = speedsOf(nodes, points, curvature, limits(grip));
@@ -86,7 +88,8 @@ export function buildRacingLine(nodes: TrackNode[], limits: (grip: number) => Ca
   return line;
 }
 
-function speedsOf(nodes: TrackNode[], points: LinePoint[], curvature: number[], car: CarLimits) {
+/** Velocidade máxima em cada ponto de um traçado, para um carro com estes limites. */
+export function speedsOf(nodes: TrackNode[], points: LinePoint[], curvature: number[], car: CarLimits) {
   const count = points.length;
 
   // Limite em cada curva. A aderência pode depender da velocidade (asas), por isso repete.
