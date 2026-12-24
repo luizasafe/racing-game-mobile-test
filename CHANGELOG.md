@@ -1,3 +1,20 @@
+## [0.24.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Carro refeito por fora, a pedido do Asafe, para parecer mais um GT3 de verdade. Vale para o carro do jogador e para o adversário; o desenho e as marcas continuam fictícios.
+- Carroceria: capô mais longo com a cabine recuada, para-lamas largos com cintura nas portas, bico e traseira arredondados vistos de cima.
+- Frente e traseira com aberturas de verdade: grade, entradas de ar, faixa das lanternas, difusor e escapamentos.
+- Faróis e lanternas em filetes de LED, saídas de ar no capô e nos para-lamas, aletas, divisor dianteiro e placas da asa novos.
+- Rodas de raios bipartidos, disco e pinça de freio, pneus com letras no flanco.
+- Pintura nova, com número no capô, faixa no para-brisa, recortes, travas e parafusos. Sombras suaves nos cantos da lataria.
+- Corrigido: dava para ver através do carro por cima das rodas.
+- A câmera de dentro recuou junto com a cabine. Mecânica, tamanho para batidas e pilotagem não mudaram.
+
+### Validação
+- Build e imagens em navegador simulado (844×390): jogador, adversário, câmera de dentro e carro antigo, sem erros.
+- Peso: cerca de 7 mil triângulos a mais no carro do jogador e 5 mil no adversário, com duas chamadas a mais por carro.
+- FPS real só no aparelho. Teste no iPhone: pendente.
+
 ## [0.23.0] — 2026-12-23
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
