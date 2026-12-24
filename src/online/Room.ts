@@ -7,7 +7,7 @@ import type { DataConnection, Peer } from 'peerjs';
 /** Mude quando o formato das mensagens mudar: versões diferentes não se entendem. */
 const PROTOCOL = 4;
 const PEER_PREFIX = 'racing-lab-sala-';
-const CODE_LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
+const ID_LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const STATE_CHANNEL = 100;
 const RETRY_MS = 2500;
 const ATTEMPT_MS = 15000;
@@ -28,13 +28,18 @@ type Message = RaceMessage | { t: 'ping'; at: number } | { t: 'pong'; at: number
 const PROBLEMS = {
   service: 'O serviço gratuito que apresenta os dois aparelhos não respondeu. Confira a internet e tente de novo daqui a pouco.',
   network: 'Achei seu amigo, mas a rede de um de vocês não deixou ligar os aparelhos. Troquem para outro Wi-Fi, ou para o 4G/5G, e tentem de novo.',
-  gone: 'Não encontrei seu amigo nesta sala. Peça um link novo.',
+  gone: 'Não encontrei seu amigo nesta sala. Peça um código novo.',
   full: 'Esta sala já tem dois jogadores.',
   version: 'Vocês estão com versões diferentes do jogo. Fechem e abram o jogo de novo, os dois.',
   browser: 'Este navegador não consegue jogar online.',
 };
 
-const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => CODE_LETTERS[n % CODE_LETTERS.length]).join('');
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => ID_LETTERS[n % ID_LETTERS.length]).join('');
+/** Só números, para ditar e digitar fácil no celular. */
+export const CODE_LENGTH = 6;
+const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10 ** CODE_LENGTH).padStart(CODE_LENGTH, '0');
+/** "123456" vira "123 456". */
+export const readableCode = (code: string) => (code.length === CODE_LENGTH ? `${code.slice(0, 3)} ${code.slice(3)}` : code);
 const now = () => performance.now();
 
 /** Quem é este jogador, para reconhecê-lo quando a conexão cai e volta. */
@@ -43,11 +48,11 @@ function playerId() {
   try {
     const saved = sessionStorage.getItem(key);
     if (saved) return saved;
-    const created = newCode();
+    const created = newId();
     sessionStorage.setItem(key, created);
     return created;
   } catch {
-    return newCode();
+    return newId();
   }
 }
 
@@ -214,6 +219,10 @@ export class Room {
         this.dropAttempt();
         this.setStatus(this.status);
         this.retryLater();
+      } else if (error.type === 'unavailable-id' && this.status === 'creating') {
+        // Outra sala já usa este código: tenta outro.
+        this.code = newCode();
+        void this.openPeer();
       } else if (error.type !== 'webrtc') this.retryLater();
     });
     // O serviço pode aceitar a conexão e nunca responder.
