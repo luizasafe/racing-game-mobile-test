@@ -18,6 +18,8 @@ import { TyreMarks } from './effects/TyreMarks';
 import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { Atmosphere } from './graphics/Atmosphere';
+import { IS_COMPUTER } from './graphics/quality';
+import { NOT_IN_MIRRORS } from './graphics/layers';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
 import { OnlineRace } from './online/OnlineRace';
 import { RaceStart } from './ui/RaceStart';
@@ -74,8 +76,18 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 async function startGame() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 960);
+  camera.layers.enable(NOT_IN_MIRRORS);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  const resolution = new AdaptiveResolution(renderer);
+  // Cada quadro soma a cena e os retrovisores; as contagens do diagnóstico valem para tudo.
+  renderer.info.autoReset = false;
+  /** O aparelho não segurou o ritmo: retrovisores mais espaçados e, no computador, sombra mais leve. */
+  let economy = false;
+  const resolution = new AdaptiveResolution(renderer, () => {
+    if (economy || (!IS_COMPUTER && !cameraSwitch.inside)) return false;
+    economy = true;
+    if (IS_COMPUTER) atmosphere.lighten();
+    return true;
+  });
   renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   sceneElement.appendChild(renderer.domElement);
@@ -190,7 +202,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
-      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? 'ligado' : 'desligado'}` : ''}`,
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? 'ligado' : 'desligado'}` : ''}`,
     ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
@@ -440,7 +452,13 @@ async function startGame() {
       metric('device')!.textContent = `Tela: ${innerWidth} × ${innerHeight} · WebGL ${renderer.capabilities.isWebGL2 ? '2' : '1'}`;
       frames = 0; total = 0; last = now;
     }
+    renderer.info.reset();
+    // As posições são calculadas uma vez e servem para todos os desenhos do quadro.
+    scene.updateMatrixWorld();
+    scene.matrixWorldAutoUpdate = false;
+    carVisual.renderMirrors(renderer, scene, economy);
     renderer.render(scene, camera);
+    scene.matrixWorldAutoUpdate = true;
   });
 
   window.addEventListener('pagehide', () => {

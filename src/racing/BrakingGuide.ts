@@ -1,3 +1,4 @@
+import { NOT_IN_MIRRORS } from '../graphics/layers';
 import * as THREE from 'three';
 import type { Track } from '../tracks/Track';
 import { buildRacingLine, type CarLimits, type RacingLine } from './racingLine';
@@ -91,6 +92,7 @@ export class BrakingGuide {
     this.mesh.frustumCulled = false;
     // Desenhada depois do emborrachado do asfalto, que também é transparente.
     this.mesh.renderOrder = 1;
+    this.mesh.layers.set(NOT_IN_MIRRORS);
     scene.add(this.mesh);
 
     this.toggleButton = document.createElement('button');
@@ -156,7 +158,7 @@ export class BrakingGuide {
       }
     }
     this.colors.clearUpdateRanges();
-    this.colors.addUpdateRange(start * 8, (length + 1) * 8);
+    this.colors.addUpdateRange(start * 8, Math.min((length + 1) * 8, array.length - start * 8));
     this.colors.needsUpdate = true;
     this.mesh.geometry.setDrawRange(start * 6, length * 6);
   }

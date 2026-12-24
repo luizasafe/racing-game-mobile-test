@@ -1,3 +1,20 @@
+## [0.26.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone e no computador pendente**
+
+- Os três retrovisores da câmera de dentro agora mostram de verdade o que vem atrás, a pedido do Asafe: pista, adversário, amigo online, fumaça e a lateral do próprio carro.
+- O retrovisor da direita fica mais à frente do que visto de fora, porque no lugar real ele sairia da tela.
+- Interior refeito: painel em tecido fosco com costura, frente e portas em carbono, mostrador emoldurado, console com botões iluminados e seletores, volante com placa de carbono, gaiola com chapas e espuma, saídas de ar, chave geral e luvas novas.
+- O jogo reconhece se está no celular ou no computador. No computador: sombra mais nítida e em área maior, mais árvores e grama, pintura e asfalto mais nítidos, e os três retrovisores redesenhados em todo quadro.
+- No computador a nitidez automática mira 60 FPS ou mais. Se não segurar, primeiro alivia sombra e retrovisores, depois a resolução. No celular o mínimo continua 30 FPS, e os retrovisores se revezam, um por quadro.
+- O relatório da volta diz qual dos dois gráficos está em uso, e as contagens de triângulos e chamadas agora incluem sombras e retrovisores, então ficam maiores que as de antes. Para comparar, `?graficos=celular` e `?graficos=computador` forçam um deles.
+- Corrigido: no fim da volta, a linha de frenagem tentava atualizar além do próprio tamanho.
+- A mecânica não mudou.
+
+### Validação
+- Build e navegador simulado, com telas de celular e de computador, parado e andando a até 184 km/h, com o adversário atrás: os três retrovisores mostram o carro certo do lado certo.
+- Peso no celular simulado, na largada: por dentro, de 276 para cerca de 400 mil triângulos e de 151 para cerca de 250 chamadas por quadro; por fora, igual.
+- FPS real só no aparelho. Teste no iPhone e no computador: pendente.
+
 ## [0.25.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste entre dois aparelhos de verdade pendente**
 
