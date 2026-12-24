@@ -13,6 +13,9 @@ import { locateOnTrack } from './trackPosition';
 const BRAKE_LEAD_SECONDS = 0.2;
 /** Distância mínima entre o centro do carro e a borda do asfalto. */
 const EDGE = 1.2;
+/** Na chuva ele fica mais longe da borda e freia mais leve na grama: molhada, ela roda o carro. */
+const WET_EDGE = 1.2;
+const WET_GRASS_BRAKE = 0.15;
 /** Largura de um carro mais uma folga, em metros. */
 const CAR_ROOM = 2.9;
 /** Comprimento de um carro. */
@@ -120,7 +123,7 @@ export class RivalDriver {
 
   update(delta: number, state: VehicleState, opponent: Opponent | null): DrivingInput {
     const { points, maxSpeed } = this.line, { nodes, spacing } = this.track, count = points.length;
-    const { x, z } = state.position;
+    const { x, z } = state.position, wet = this.line.grip < 1;
     const speed = Math.max(0, state.speedKmh / 3.6);
     const here = this.locate(state.position, this.nearest);
     this.nearest = here.index;
@@ -154,19 +157,20 @@ export class RivalDriver {
     // O erro de direção pode levar para fora; o resto fica dentro do asfalto.
     const offset = this.lineOffset[ahead];
     this.wide += clamp((this.passingSide ? 0 : this.mistake.wide) - this.wide, -3 * delta, 3 * delta);
-    const wanted = clamp(offset + this.shift + wobble, -targetNode.right + EDGE, targetNode.left - EDGE) - offset + this.wide;
+    const edge = EDGE + (wet ? WET_EDGE : 0);
+    const wanted = clamp(offset + this.shift + wobble, -targetNode.right + edge, targetNode.left - edge) - offset + this.wide;
     const dx = target.x + targetNode.tz * wanted - x, dz = target.z - targetNode.tx * wanted - z;
     const forward = rotateVector(state.rotation, { x: 0, y: 0, z: -1 });
     const sideways = dz * forward.x - dx * forward.z;
     const facing = dx * forward.x + dz * forward.z;
     const curvature = (2 * sideways) / Math.max(dx * dx + dz * dz, 1);
     // De costas para a pista, vira tudo até apontar para ela.
-    const steering = facing < 0 ? Math.sign(sideways || 1) : clamp((WHEELBASE * curvature) / steerLimitAt(speed), -1, 1);
+    const steering = facing < 0 ? Math.sign(sideways || 1) : clamp((WHEELBASE * curvature) / steerLimitAt(speed, this.line.grip), -1, 1);
 
     return {
       left: false, right: false, accelerate: true, brake: false, reverse: false, steering,
       // Na grama, freio leve: no fundo o carro roda.
-      assist: { brake: clamp(excess / 1.6, 0, off ? 0.35 : 1), throttle: clamp(-excess, 0, 1) },
+      assist: { brake: clamp(excess / 1.6, 0, off ? (wet ? WET_GRASS_BRAKE : 0.35) : 1), throttle: clamp(-excess, 0, 1) },
     };
   }
 

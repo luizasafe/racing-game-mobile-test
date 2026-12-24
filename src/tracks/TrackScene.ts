@@ -37,6 +37,7 @@ export function findBrakingZones(track: Track) {
   return zones;
 }
 
+/** Desenha a pista e o que há em volta; devolve os materiais do chão, que mudam com a chuva. */
 export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THREE.Texture) {
   const { nodes } = track;
   const double = { side: THREE.DoubleSide };
@@ -134,6 +135,7 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   const city = createCity(ground);
   addCity(scene, ground, city);
   addTrees(scene, ground, track, city);
+  return materials;
 }
 
 /** Asfalto, com os dados que o material usa para desenhar o traçado emborrachado e as freadas. */

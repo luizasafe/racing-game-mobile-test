@@ -1,6 +1,7 @@
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import { Gt3Sound } from './Gt3Sound';
 import { IDLE_RPM, Gearbox } from './gearbox';
+import { RainSound } from './RainSound';
 
 // Liga o som ao jogo. Lê apenas o estado que o veículo expõe e o acelerador; não altera a física.
 // Com motor simulado (GT3), usa a rotação, a marcha, o acelerador e o escorregamento reais.
@@ -34,6 +35,9 @@ export class EngineAudio {
   private master: GainNode | null = null;
   private sound: Gt3Sound | null = null;
   private rivalSound: Gt3Sound | null = null;
+  private rainSound: RainSound | null = null;
+  /** Está chovendo. */
+  wet = false;
   private readonly gearbox = new Gearbox();
   private lastGear = 1;
 
@@ -77,6 +81,7 @@ export class EngineAudio {
     if (this.context.state !== 'running') return;
 
     const speed = Math.abs(state.speedKmh);
+    this.rainSound?.update(this.wet, speed);
     const drivetrain = state.drivetrain;
     const throttle = drivetrain?.throttle ?? (input.accelerate || input.reverse ? 1 : 0);
     let shift = this.gearbox.update(delta, speed, throttle);
@@ -174,6 +179,7 @@ export class EngineAudio {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.sound?.dispose();
     this.rivalSound?.dispose();
+    this.rainSound?.dispose();
     void this.context?.close();
     this.toggleButton.remove();
   }
@@ -207,6 +213,7 @@ export class EngineAudio {
     this.master = master;
     this.sound = new Gt3Sound(this.context, master);
     this.rivalSound = new Gt3Sound(this.context, master, { pitch: RIVAL_PITCH, volume: 0 });
+    this.rainSound = new RainSound(this.context, master);
     this.refreshButton();
   }
 

@@ -25,7 +25,7 @@ import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
 import { DrivingAssists } from './racing/DrivingAssists';
-import { GUIDE_LIMITS } from './racing/carLimits';
+import { guideLimits } from './racing/carLimits';
 
 const mount = document.querySelector<HTMLDivElement>('#scene');
 const status = document.querySelector<HTMLSpanElement>('#status');
@@ -92,7 +92,7 @@ async function startGame() {
   const classicCar = new URLSearchParams(window.location.search).get('carro') === 'antigo';
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
-  const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, GUIDE_LIMITS);
+  const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
   const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
   const rival = brakingGuide && vehicle instanceof Gt3Vehicle
     ? new Rival(scene, track, brakingGuide.line, vehicle, () => createRivalCar(renderer, atmosphere.reflections))

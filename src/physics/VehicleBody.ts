@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
+import { DRY, type RoadGrip } from '../racing/roadGrip';
 import { WALL_THICKNESS, type Track } from '../tracks/Track';
 
 export interface DrivingInput {
@@ -91,6 +92,8 @@ export function alongGround(v: { x: number; y: number; z: number }, n: { x: numb
 export interface Surroundings {
   world: RAPIER.World;
   roadColliderHandle: number;
+  /** Seco ou molhado: vale para todos os carros deste mundo. */
+  grip: RoadGrip;
 }
 
 /** Mundo físico da pista: asfalto, laterais e muros. */
@@ -125,7 +128,7 @@ export async function createSurroundings(track: Track, timestep: number): Promis
     );
   }
 
-  return { world, roadColliderHandle: roadCollider.handle };
+  return { world, roadColliderHandle: roadCollider.handle, grip: DRY };
 }
 
 /** Partes comuns a qualquer carro: passo fixo, interpolação e reinício. */
