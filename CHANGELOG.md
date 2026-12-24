@@ -1,4 +1,4 @@
-## [0.30.1] — 2026-12-24
+## [0.31.1] — 2026-12-24
 **Status: implementada e verificada em simulação — medição no computador do Asafe pendente**
 
 - O painel de FPS completo e o relatório da volta agora mostram quanto o processador e a placa de vídeo trabalham por quadro, qual placa o navegador está usando e o que segura o FPS: o jogo ou a tela e o navegador.
@@ -6,6 +6,17 @@
 
 ### Validação
 - Build e navegador simulado. A medida da placa de vídeo só existe em alguns navegadores, como o Chrome no computador.
+
+## [0.31.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Classificação antes da corrida, a pedido do Asafe: opção "Classificação" (Não/Sim) na tela "Configurar corrida". Começa em "Não".
+- O jogador anda sozinho. A cada volta completa aparece o grid, com a melhor volta dele e o tempo do adversário, que acompanha a dificuldade escolhida (e fica cerca de 20% mais lento na chuva). "Mais uma volta" continua já lançado; "Ir para a corrida" leva ao grid.
+- Quem faz o menor tempo larga na frente; o outro larga 8 m atrás. REINICIAR volta ao começo sem perder o tempo marcado.
+- Não há classificação na corrida com um amigo nem com o adversário desligado. O tempo do adversário é calculado, ele não é visto na pista durante a classificação.
+
+### Validação
+- Build e navegador simulado (844×390): escolha, tabela do grid, pole do jogador e do adversário, reiniciar. As voltas foram simuladas, não dirigidas. Teste no iPhone: pendente.
 
 ## [0.30.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone com o controle pendente**

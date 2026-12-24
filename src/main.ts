@@ -25,6 +25,8 @@ import { NOT_IN_MIRRORS } from './graphics/layers';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
 import { OnlineRace } from './online/OnlineRace';
 import { RaceStart, type StartSignal } from './ui/RaceStart';
+import { Qualifying, type QualifyingResult } from './racing/Qualifying';
+import { QualifyingPanel } from './ui/QualifyingPanel';
 import { RaceSetup } from './ui/RaceSetup';
 import { RaceResultPanel } from './ui/RaceResultPanel';
 import { DRY, WET } from './racing/roadGrip';
@@ -147,11 +149,12 @@ async function startGame() {
     vehicle.reset();
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
     if (rival) rival.pole = online?.connected ? null : raceSetup.pole;
-    rival?.setEnabled(rivalChosen && !online?.connected);
+    // Na classificação o jogador anda sozinho.
+    rival?.setEnabled(rivalChosen && !online?.connected && !qualifying.active);
     rival?.restart();
     if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
     online?.lineUp();
-    session.reset(online?.connected ? signal?.laps ?? 0 : chosenLaps());
+    session.reset(online?.connected ? signal?.laps ?? 0 : qualifying.active ? 0 : chosenLaps());
     odometer.reset();
     lapTimer.resetRun();
     recorder.restart();
@@ -230,8 +233,17 @@ async function startGame() {
   const fpsDisplay = new FpsDisplay(diagnosticsPanel);
   sceneElement.append(diagnosticsPanel, fpsDisplay.badge);
   const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId }, track);
-  // Ele aprende só com voltas no seco: na chuva todo mundo é mais lento, e ele já desconta isso.
-  recorder.onLap = (lap) => { if (!wet) rival?.learn(lap); };
+  recorder.onLap = (lap) => {
+    // Ele aprende só com voltas no seco: na chuva todo mundo é mais lento, e ele já desconta isso.
+    if (!wet) rival?.learn(lap);
+    const result = qualifying.lap(lap.lapMs);
+    if (!result) return;
+    qualifyingResult = result;
+    qualifyingPanel.showResult(result);
+    controls.releaseAll();
+    controls.stop();
+    refreshPause();
+  };
   const telemetryControls = document.createElement('div');
   telemetryControls.className = 'telemetry-controls';
   telemetryControls.innerHTML = `
@@ -260,7 +272,7 @@ async function startGame() {
   // Com um amigo ligado a corrida não para: o carro só freia.
   let menuOpen = false, paused = false;
   function refreshPause() {
-    paused = (menuOpen || !!online?.panel.open) && !online?.connected;
+    paused = (menuOpen || !!online?.panel.open || qualifyingPanel.open) && !online?.connected;
     menu.setNote(online?.connected ? 'A corrida continua' : 'Jogo pausado');
   }
   const menu = new SettingsMenu(sceneElement, (open) => {
@@ -312,6 +324,44 @@ async function startGame() {
   function requestStart() {
     if (!online?.requestStart()) raceStart.begin();
   }
+  // Classificação: voltas sozinho antes da corrida; a melhor decide o grid.
+  const qualifying = new Qualifying();
+  let qualifyingResult: QualifyingResult | null = null;
+  const qualifyingPanel = new QualifyingPanel(sceneElement, {
+    again: () => refreshPause(),
+    race: () => raceFromQualifying(),
+  });
+  let afterQualifying: () => void = () => {};
+  function raceFromQualifying() {
+    const onPole = qualifyingResult?.playerOnPole;
+    endQualifying();
+    raceSetup.pole = onPole ? 'player' : 'rival';
+    afterQualifying();
+  }
+  function endQualifying() {
+    qualifying.stop();
+    qualifyingPanel.hide();
+    raceSetup.restart = null;
+    refreshPause();
+  }
+  if (rival) {
+    const choice = raceSetup.addChoice({
+      key: 'qualifying', label: 'Classificação', initial: 'no', options: [['no', 'Não'], ['yes', 'Sim']],
+    });
+    raceSetup.beforeStart = (go) => {
+      raceSetup.pole = null;
+      // Sem adversário não há com quem disputar o grid.
+      if (choice() !== 'yes' || !rivalChosen) return go();
+      afterQualifying = go;
+      qualifyingResult = null;
+      qualifying.start(rival.qualifyingLapMs);
+      qualifyingPanel.show();
+      // REINICIAR volta ao começo da volta sem perder o tempo já marcado.
+      raceSetup.restart = () => { qualifyingPanel.show(); refreshPause(); raceStart.begin(); };
+      raceStart.begin();
+    };
+    raceSetup.quit = endQualifying;
+  }
   function restartRace() {
     if (raceSetup.restart) raceSetup.restart();
     else requestStart();
@@ -335,18 +385,19 @@ async function startGame() {
   const online: OnlineRace | null = rival && vehicle instanceof Gt3Vehicle ? new OnlineRace({
     parent: sceneElement, track, scene, player: vehicle, guestSpot: rival.gridSpot,
     createVisual: () => createRivalCar(renderer, atmosphere.reflections),
-    begin: (agreed) => { if (menuOpen) menu.toggle(); signal = agreed; raceStart.begin(agreed); },
+    begin: (agreed) => { if (menuOpen) menu.toggle(); endQualifying(); signal = agreed; raceStart.begin(agreed); },
     laps: chosenLaps,
     wet: () => rainChoice?.() === 'rain',
     configure: () => raceSetup.open(),
     prepare: lineUp,
     // O amigo toma o lugar do adversário do jogo.
-    presence: (connected) => { if (connected) rival.setEnabled(false); refreshPause(); },
+    presence: (connected) => { if (connected) { rival.setEnabled(false); endQualifying(); } refreshPause(); },
     panelToggled: () => { controls.releaseAll(); refreshPause(); },
   }) : null;
   /** A/✕ ou Start nas telas fora da pista; devolve `false` durante a pilotagem. */
   function advance() {
-    if (resultPanel.isOpen) requestStart();
+    if (qualifyingPanel.open) raceFromQualifying();
+    else if (resultPanel.isOpen) requestStart();
     else if (raceSetup.isOpen) startFromSetup();
     else if (raceStart.inMenu) raceSetup.open();
     else return false;
