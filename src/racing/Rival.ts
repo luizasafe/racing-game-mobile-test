@@ -121,6 +121,14 @@ export class Rival {
     return this.driver.spotAhead(GRID_METERS - GRID_STAGGER, 0);
   }
 
+  /** Volta típica dele, em torno da qual sai o tempo de classificação. */
+  get qualifyingLapMs() {
+    const level = this.difficulty.value;
+    const dry = level === 'adaptive' ? this.profile.targetMs : LEVELS[level].lapMs;
+    // Na chuva a volta fica perto de 20% mais lenta.
+    return this.line.grip === 1 ? dry : dry * 1.2;
+  }
+
   /** Metros desde a linha, para a posição na corrida; `null` se ele não largou junto. */
   get raceMeters() {
     return this.enabled && this.fromGrid ? this.ownTotal : null;
