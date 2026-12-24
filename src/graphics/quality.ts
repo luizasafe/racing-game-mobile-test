@@ -17,5 +17,5 @@ export const IS_COMPUTER = detectComputer();
  * só muda o que quase não pesa por quadro, como a nitidez das texturas.
  */
 export const QUALITY = IS_COMPUTER
-  ? { anisotropy: 16, mirrorDensity: 1800 }
-  : { anisotropy: 8, mirrorDensity: 1100 };
+  ? { anisotropy: 16, mirrorWidth: 640 }
+  : { anisotropy: 8, mirrorWidth: 512 };

@@ -3,7 +3,7 @@ import { AXLE, GROUND, HUB_Y, TRACK, WHEEL_RADIUS } from './carShape';
 import { blackParts, buildShell, carbonParts, grilles, headlights, mirrorPods, paintedParts, tailLights } from './carParts';
 import { wheelGeometries } from './carWheels';
 import { QUALITY } from '../graphics/quality';
-import { NOT_IN_MIRRORS } from '../graphics/layers';
+import { NOT_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
 import { Gt3Cockpit, type CockpitReadout } from './Gt3Cockpit';
 import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM } from './gt3Livery';
 
@@ -116,7 +116,10 @@ export class Gt3Car {
     this.placeWheels();
     this.object.add(this.contact);
     // Nos retrovisores, do próprio carro só aparecem a lateral e a asa.
-    if (cockpit) for (const part of this.object.children) if (!body.includes(part)) part.layers.set(NOT_IN_MIRRORS);
+    if (cockpit) {
+      for (const part of this.object.children) part.layers.set(NOT_IN_MIRRORS);
+      for (const part of body) part.layers.enable(OWN_BODY);
+    }
   }
 
   update(deltaSeconds: number, input: CarVisualInput) {
