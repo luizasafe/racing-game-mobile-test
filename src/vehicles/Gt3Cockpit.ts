@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { interpolateTable, type SectionPoint } from './bodyLoft';
-import { box, CABIN, merge, range, tint } from './carShape';
+import { box, CABIN, CABIN_SHIFT, merge, range, tint } from './carShape';
 import { CockpitDisplay, type CockpitReadout } from './cockpitDisplay';
 import { TEAM } from './gt3Livery';
 
 export type { CockpitReadout } from './cockpitDisplay';
 
 /** Olhos do piloto, no lado esquerdo do carro. */
-export const DRIVER_EYE = { x: -0.34, y: 1.085, z: 0.27 };
+export const DRIVER_EYE = { x: -0.34, y: 1.085, z: 0.27 + CABIN_SHIFT };
 
+// Daqui para baixo, z conta a partir do recuo da cabine.
 const WHEEL_CENTRE = new THREE.Vector3(-0.34, 0.825, -0.17);
 const WHEEL_TILT = -0.38;
 /** Giro do volante com o comando no fim do curso, parado e a 250 km/h. */
@@ -199,16 +200,19 @@ export class Gt3Cockpit {
       return mesh;
     };
     add(this.object, shell, lining);
-    add(this.object, fixedParts(), trim);
-    add(this.object, mirrorGlass(), new THREE.MeshBasicMaterial({ map: mirrorTexture() })).receiveShadow = false;
+    const fittings = new THREE.Group();
+    fittings.position.z = CABIN_SHIFT;
+    this.object.add(fittings);
+    add(fittings, fixedParts(), trim);
+    add(fittings, mirrorGlass(), new THREE.MeshBasicMaterial({ map: mirrorTexture() })).receiveShadow = false;
     const screen = new THREE.PlaneGeometry(0.23, 0.23 * 0.55).rotateX(-0.16).translate(WHEEL_CENTRE.x, 0.9245, -0.4085);
-    add(this.object, screen, new THREE.MeshBasicMaterial({ map: this.display.texture }));
+    add(fittings, screen, new THREE.MeshBasicMaterial({ map: this.display.texture }));
 
     const tilt = new THREE.Group();
     tilt.position.copy(WHEEL_CENTRE);
     tilt.rotation.x = WHEEL_TILT;
     tilt.add(this.wheel);
-    this.object.add(tilt);
+    fittings.add(tilt);
     add(this.wheel, wheelParts(), trim);
 
     const sleeve = tint(new THREE.CylinderGeometry(0.042, 0.028, 1, 12, 1, true).rotateX(Math.PI / 2), COLOUR.sleeve);
@@ -216,7 +220,7 @@ export class Gt3Cockpit {
     this.arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.arms.receiveShadow = true;
     this.arms.frustumCulled = false;
-    this.object.add(this.arms);
+    fittings.add(this.arms);
     this.object.visible = false;
   }
 
