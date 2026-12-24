@@ -4,6 +4,7 @@ import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import type { Track } from '../tracks/Track';
 import { Gt3Car } from '../vehicles/Gt3Car';
 import { RIVAL_TEAM } from '../vehicles/gt3Livery';
+import { DifficultyPicker, LEVELS, LEVEL_TROUBLE } from './Difficulty';
 import { DriverProfile, type LapSummary } from './DriverProfile';
 import { formatLapTime } from './LapTimer';
 import type { RacingLine } from './racingLine';
@@ -11,7 +12,8 @@ import { RivalDriver } from './RivalDriver';
 import { around, describeGap } from './trackPosition';
 
 // O adversário na pista: um segundo GT3, com a mesma física, dirigido por um
-// piloto que imita o jogador e acompanha a evolução das voltas dele.
+// piloto no nível escolhido. No adaptativo, ele imita o jogador e acompanha a
+// evolução das voltas dele.
 
 /** Larga lado a lado com o jogador, a esta distância da linha. */
 const GRID_METERS = -30;
@@ -36,6 +38,9 @@ function paceFor(lapMs: number, steering: number, braking: number, trim: number)
 
 export class Rival {
   readonly profile: DriverProfile;
+  private readonly difficulty = new DifficultyPicker(() => this.applyProfile());
+  /** Seletor de nível para o menu. */
+  readonly difficultyControl = this.difficulty.element;
   /** Linhas para o menu: as notas e o ritmo dele. */
   readonly card = document.createElement('p');
   /** Linha para o painel de tempos. */
@@ -76,13 +81,22 @@ export class Rival {
     this.length = track.nodes.length * track.spacing;
     this.profile = new DriverProfile(line, track.spacing);
     this.driver = new RivalDriver(track, line);
-    this.driver.troubleAt = (meters) => this.profile.troubleAt(meters);
+    this.driver.troubleAt = (meters) => (this.adaptive ? this.profile.troubleAt(meters) : LEVEL_TROUBLE);
     this.card.className = 'rival-card';
     this.gapRow.className = 'rival-gap';
     this.gapRow.innerHTML = '<span>RIVAL</span><strong>—</strong>';
     this.gapRow.hidden = true;
     this.gapText = this.gapRow.querySelector('strong')!;
     this.applyProfile();
+  }
+
+  private get adaptive() {
+    return this.difficulty.value === 'adaptive';
+  }
+
+  /** Nome do nível, para o relatório da volta. */
+  get difficultyName() {
+    return this.difficulty.name;
   }
 
   get active() {
@@ -180,20 +194,31 @@ export class Rival {
     this.heldUp = 0;
   }
 
-  /** O jogador completou uma volta: o adversário aprende com ela, mesmo desligado. */
+  /** O jogador completou uma volta: o adversário aprende com ela, mesmo desligado ou em um nível fixo. */
   learn(lap: LapSummary) {
     const before = this.profile.lapMs;
+    if (this.adaptive && this.enabled && this.reaction === null) {
+      this.profile.adapt((this.playerTotal - this.ownTotal) / this.length * (lap.lapMs / 1000));
+    }
     this.profile.learn(lap);
     this.applyProfile();
     const gained = before - this.profile.lapMs;
-    if (gained >= 100) this.notice = { text: `evoluiu ${(gained / 1000).toFixed(1).replace('.', ',')} s`, seconds: NOTICE_SECONDS };
+    if (this.adaptive && gained >= 100) this.notice = { text: `evoluiu ${(gained / 1000).toFixed(1).replace('.', ',')} s`, seconds: NOTICE_SECONDS };
   }
 
   private applyProfile() {
-    const { skills, lapMs, trim } = this.profile;
+    const level = this.difficulty.value;
+    if (level !== 'adaptive') {
+      const { skills, pace, lapMs } = LEVELS[level];
+      this.driver.skills = skills;
+      this.driver.pace = pace;
+      this.card.textContent = `Faz voltas perto de ${formatLapTime(lapMs).slice(0, -4)}. O carro dele é igual ao seu; muda só o piloto.`;
+      return;
+    }
+    const { skills, targetMs, trim } = this.profile;
     this.driver.skills = skills;
-    this.driver.pace = paceFor(lapMs, skills.steering, skills.braking, trim);
-    this.card.textContent = `Direção ${skills.steering} · Frenagem ${skills.braking} · Agressividade ${skills.aggression} · Volta ${formatLapTime(lapMs)}. Ele aprende com cada volta sua.`;
+    this.driver.pace = paceFor(targetMs, skills.steering, skills.braking, trim);
+    this.card.textContent = `Direção ${skills.steering} · Frenagem ${skills.braking} · Agressividade ${skills.aggression} · Volta ${formatLapTime(targetMs)}. Ele aprende com cada volta sua, aperta quando você abre vantagem e alivia quando você fica para trás.`;
   }
 
   /** Decide os comandos do adversário; chame antes de a física andar. */
@@ -227,8 +252,8 @@ export class Rival {
   /** Compara a volta dele com a do jogador e acerta o ritmo aos poucos. */
   private finishLap() {
     const lapMs = this.lapClock * 1000;
-    if (this.lapStarted && this.heldUp < 4) {
-      const slower = (lapMs - this.profile.lapMs) / 1000;
+    if (this.adaptive && this.lapStarted && this.heldUp < 4) {
+      const slower = (lapMs - this.profile.targetMs) / 1000;
       this.profile.trim = Math.min(0.1, Math.max(-0.1, this.profile.trim + Math.min(1, Math.max(-1, slower / 3)) * 0.008));
       this.profile.save();
       this.applyProfile();
