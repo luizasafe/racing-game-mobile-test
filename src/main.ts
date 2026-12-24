@@ -34,6 +34,7 @@ import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { setupFullscreen } from './ui/fullscreen';
+import { showInstallGate } from './ui/InstallGate';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
 import { DrivingAssists } from './racing/DrivingAssists';
@@ -660,9 +661,12 @@ async function startGame() {
   }, { once: true });
 }
 
-startGame().catch((error: unknown) => {
-  console.error(error);
-  statusElement.textContent = 'Falha ao iniciar a física. Atualize a página.';
-  document.querySelector('#app')?.classList.remove('is-ready');
-  statusElement.parentElement?.classList.add('error');
-});
+// No celular, fora do app instalado, o jogo nem começa.
+if (!showInstallGate()) {
+  startGame().catch((error: unknown) => {
+    console.error(error);
+    statusElement.textContent = 'Falha ao iniciar a física. Atualize a página.';
+    document.querySelector('#app')?.classList.remove('is-ready');
+    statusElement.parentElement?.classList.add('error');
+  });
+}

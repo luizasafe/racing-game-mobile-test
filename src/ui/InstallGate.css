@@ -1,0 +1,31 @@
+/* Celular no navegador: só a tela de instalar, em pé ou deitado. */
+.needs-install :is(#app, #rotate-prompt, #update-notice, #build-info) { display: none !important; }
+.install-gate {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: #080d16;
+  color: #f4f6fa;
+  touch-action: pan-y;
+}
+.install-gate section { display: flex; flex-direction: column; gap: 12px; width: min(420px, 100%); margin: auto; }
+.install-gate h2 { margin: 0; font-size: 28px; letter-spacing: -.03em; }
+.install-gate p { margin: 0; color: #b6c2d1; font-size: 14px; line-height: 1.45; }
+.install-gate ol { margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.5; }
+.install-gate li + li { margin-top: 8px; }
+.install-gate button {
+  min-height: 48px;
+  border: 1px solid #52647a;
+  border-radius: 10px;
+  background: #172538;
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+.install-gate .install-now { border-color: #c99b45; background: #c99b45; color: #111722; }
+.install-gate [hidden] { display: none; }
