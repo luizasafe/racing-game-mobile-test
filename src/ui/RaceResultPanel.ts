@@ -4,6 +4,8 @@ import type { RaceResult } from '../racing/RaceSession';
 
 // A tela de resultado, depois da bandeirada.
 
+const seconds = (ms: number) => (Math.abs(ms) / 1000).toFixed(3).replace('.', ',');
+
 export class RaceResultPanel {
   private readonly overlay = document.createElement('div');
   private readonly title: HTMLElement;
@@ -33,30 +35,26 @@ export class RaceResultPanel {
     return !this.overlay.hidden;
   }
 
-  /** `otherName` é o outro carro na corrida, se houver. Pode ser chamado de novo quando ele chegar. */
-  show(result: RaceResult, otherName: string) {
-    const { laps, position, timeMs, lapTimesMs, otherTimeMs } = result;
+  /** Pode ser chamado de novo quando mais alguém chegar. */
+  show({ laps, position, timeMs, lapTimesMs, others }: RaceResult) {
     const rows: [string, string][] = [
       [`Tempo total (${laps} ${laps === 1 ? 'volta' : 'voltas'})`, formatLapTime(timeMs)],
     ];
     if (lapTimesMs.length > 1) rows.push(['Melhor volta', formatLapTime(Math.min(...lapTimesMs))]);
-    if (position !== null) {
-      rows.push([otherName, otherTimeMs === null
-        ? 'ainda na pista'
-        : `${otherTimeMs < timeMs ? '−' : '+'}${(Math.abs(otherTimeMs - timeMs) / 1000).toFixed(3).replace('.', ',')} s`]);
-    }
-    if (lapTimesMs.length > 0) {
-      rows.push(...lapTimesMs.map((ms, i): [string, string] => [`Volta ${i + 1}`, formatLapTime(ms)]));
-    }
-    this.open(position === null ? 'Bandeirada!' : position === 1 ? 'Você venceu!' : 'Você chegou em 2º', rows, 'CORRER DE NOVO');
+    for (const { name, timeMs: other } of others) rows.push([name, other === null ? 'ainda na pista' : `${other < timeMs ? '−' : '+'}${seconds(other - timeMs)} s`]);
+    rows.push(...lapTimesMs.map((ms, i): [string, string] => [`Volta ${i + 1}`, formatLapTime(ms)]));
+    this.open(position === null ? 'Bandeirada!' : position === 1 ? 'Você venceu!' : `Você chegou em ${position}º`, rows, 'CORRER DE NOVO');
   }
 
-  /** Tomada de tempo com um amigo; `friendMs` é nulo enquanto ele não termina. */
-  showTrial(ownMs: number, friendMs: number | null) {
-    const title = friendMs === null ? 'Tomada de tempo'
-      : ownMs === friendMs ? 'Tempos iguais!' : ownMs < friendMs ? 'Você foi mais rápido!' : 'Seu amigo foi mais rápido';
-    const rows: [string, string][] = [['Sua volta', formatLapTime(ownMs)], ['Amigo', friendMs === null ? 'ainda na volta' : formatLapTime(friendMs)]];
-    if (friendMs !== null) rows.push(['Diferença', `${(Math.abs(friendMs - ownMs) / 1000).toFixed(3).replace('.', ',')} s`]);
+  /** Tomada de tempo com amigos; o tempo é nulo em quem ainda não terminou. */
+  showTrial(ownMs: number, others: readonly { name: string; timeMs: number | null }[]) {
+    const done = others.filter((other): other is { name: string; timeMs: number } => other.timeMs !== null).sort((a, b) => a.timeMs - b.timeMs);
+    const best = done[0];
+    const title = !best || done.length < others.length ? 'Tomada de tempo'
+      : ownMs === best.timeMs ? 'Tempos iguais!' : ownMs < best.timeMs ? 'Você foi mais rápido!' : `${best.name} foi mais rápido`;
+    const rows: [string, string][] = [['Sua volta', formatLapTime(ownMs)]];
+    for (const { name, timeMs } of done) rows.push([name, `${formatLapTime(timeMs)} (${timeMs < ownMs ? '−' : '+'}${seconds(timeMs - ownMs)} s)`]);
+    for (const { name, timeMs } of others) if (timeMs === null) rows.push([name, 'ainda na volta']);
     this.open(title, rows, 'DE NOVO');
   }
 

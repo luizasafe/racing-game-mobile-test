@@ -61,6 +61,9 @@ function towards(from: Vector, to: Vector, step: number): Vector {
   return length <= step ? to : plus(from, change, step / length);
 }
 
+/** Grupo 2, que bate em todos menos no próprio grupo: 16 bits do grupo e 16 do filtro. */
+const FRIENDS = 0x0002fffd;
+
 export class FriendVehicle extends VehicleBody {
   private latest: FriendState | null = null;
   /** Hora da simulação: anda a passos fixos e segue o relógio de verdade de perto. */
@@ -68,6 +71,11 @@ export class FriendVehicle extends VehicleBody {
 
   constructor(surroundings: Surroundings, track: Track, private readonly step: number, collider: RAPIER.ColliderDesc) {
     super(surroundings, track, step, RAPIER.RigidBodyDesc.dynamic().setGravityScale(0).setCanSleep(false), collider);
+  }
+
+  /** Um amigo não bate em outro aqui: essa batida acontece nos aparelhos deles. */
+  protected override get touches() {
+    return FRIENDS;
   }
 
   get braking() {

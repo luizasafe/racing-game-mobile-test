@@ -1,7 +1,9 @@
 import './OnlinePanel.css';
-import { CODE_LENGTH, readableCode, type Room } from './Room';
+import type { CarColour } from '../ui/CarColour';
+import { CAR_COLOURS } from '../vehicles/carColours';
+import { CODE_LENGTH, MAX_PLAYERS, readableCode, type Room } from './Room';
 
-// A tela da sala: criar ou entrar com um código, convidar, esperar o amigo e largar.
+// A tela da sala: criar ou entrar com um código, convidar, esperar os amigos e largar.
 
 export interface OnlinePanelActions {
   /** Quem criou a sala escolhe as voltas e larga. */
@@ -20,7 +22,7 @@ interface View {
   leave: string;
 }
 
-const inviteText = (code: string) => `Bora correr comigo no Racing Lab? Abra o jogo, toque em "Correr com amigo", depois em "Tenho um código" e digite ${readableCode(code)}. No computador, este link já entra na sala:`;
+const inviteText = (code: string) => `Bora correr comigo no Racing Lab? Abra o jogo, toque em "Correr com amigos", depois em "Tenho um código" e digite ${readableCode(code)}. No computador, este link já entra na sala:`;
 const ERASE = '⌫';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', ERASE];
 
@@ -32,6 +34,10 @@ export class OnlinePanel {
   private readonly text: HTMLElement;
   private readonly code: HTMLElement;
   private readonly keypad: HTMLElement;
+  /** Quem está na sala, o código para chamar mais gente e a cor do carro. */
+  private readonly side: HTMLElement;
+  /** Entrou com a corrida dos outros em andamento. */
+  private late = false;
   private readonly secondButton: HTMLButtonElement;
   private readonly mainButton: HTMLButtonElement;
   private readonly leaveButton: HTMLButtonElement;
@@ -41,10 +47,10 @@ export class OnlinePanel {
   /** Números já digitados; `null` fora da tela de digitar o código. */
   private typed: string | null = null;
 
-  constructor(private readonly parent: HTMLElement, private readonly room: Room, private readonly actions: OnlinePanelActions) {
+  constructor(private readonly parent: HTMLElement, private readonly room: Room, carColour: CarColour, private readonly actions: OnlinePanelActions) {
     this.overlay.className = 'online-panel';
     this.overlay.hidden = true;
-    this.overlay.innerHTML = `<section class="start-card" role="dialog" aria-modal="true" aria-label="Correr com amigo">
+    this.overlay.innerHTML = `<section class="start-card" role="dialog" aria-modal="true" aria-label="Correr com amigos">
       <h2></h2>
       <p class="online-text" aria-live="polite"></p>
       <p class="online-code"></p>
@@ -53,6 +59,11 @@ export class OnlinePanel {
       <button type="button" class="online-close">VOLTAR À PISTA</button>
       <button type="button" class="online-leave"></button>
     </section>
+    <aside class="online-side">
+      <ul class="online-players"></ul>
+      <p class="online-spare"></p>
+      <p>Cor do seu carro</p>
+    </aside>
     <div class="online-keypad" role="group" aria-label="Números do código">${KEYS.map((key) => (key
       ? `<button type="button" data-key="${key}"${key === ERASE ? ' aria-label="Apagar"' : ''}>${key}</button>` : '<span></span>')).join('')}</div>`;
     const find = <T extends HTMLElement>(selector: string) => this.overlay.querySelector<T>(selector)!;
@@ -60,6 +71,8 @@ export class OnlinePanel {
     this.text = find('.online-text');
     this.code = find('.online-code');
     this.keypad = find('.online-keypad');
+    this.side = find('.online-side');
+    this.side.append(carColour.createPicker());
     this.secondButton = find('.online-second');
     this.mainButton = find('.start-race');
     this.leaveButton = find('.online-leave');
@@ -117,6 +130,28 @@ export class OnlinePanel {
     this.mainButton.textContent = main?.label ?? '';
     this.leaveButton.textContent = leave;
     this.closeButton.hidden = !this.racing || !room.active;
+    this.refreshSide();
+  }
+
+  setLate(late: boolean) {
+    if (late === this.late) return;
+    this.late = late;
+    this.refresh();
+  }
+
+  private refreshSide() {
+    const { room } = this;
+    this.side.hidden = !room.connected;
+    if (!room.connected) return;
+    this.side.querySelector('.online-players')!.replaceChildren(...room.players.map(({ slot, colour }) => {
+      const row = document.createElement('li');
+      row.style.setProperty('--car', CAR_COLOURS[colour].team.base);
+      row.textContent = `${CAR_COLOURS[colour].label}${slot === room.slot ? ' (você)' : ''}${slot ? '' : ' · criou a sala'}`;
+      return row;
+    }));
+    const spare = MAX_PLAYERS - room.players.length, note = this.side.querySelector<HTMLElement>('.online-spare')!;
+    note.hidden = !spare;
+    note.textContent = `${spare === 1 ? 'Cabe mais 1' : `Cabem mais ${spare}`}. Código: ${readableCode(room.code)}`;
   }
 
   notify(text: string) {
@@ -134,8 +169,8 @@ export class OnlinePanel {
     switch (room.status) {
       case 'off':
         return {
-          title: 'Correr com amigo',
-          text: 'Um cria a sala e manda o código. O outro digita o código no jogo dele.',
+          title: 'Correr com amigos',
+          text: 'Um cria a sala e manda o código. Os outros digitam o código no jogo deles. Cabem até quatro jogadores.',
           main: { label: 'CRIAR SALA', run: () => room.create() },
           second: { label: 'TENHO UM CÓDIGO', run: () => this.showTyped('') },
           leave: 'VOLTAR',
@@ -144,10 +179,10 @@ export class OnlinePanel {
         return {
           title: 'Sala pronta',
           text: {
-            nothing: 'Mande este código para seu amigo e volte para esta tela. Quando ele entrar, a sala avisa aqui.',
-            invite: 'Convite copiado! Cole na conversa com seu amigo e volte para esta tela.',
-            code: 'Código copiado! Cole na conversa com seu amigo e volte para esta tela.',
-            failed: 'Não consegui copiar sozinho. Mande estes números para seu amigo:',
+            nothing: 'Mande este código para até três amigos e volte para esta tela. Quando alguém entrar, a sala avisa aqui.',
+            invite: 'Convite copiado! Cole na conversa com seus amigos e volte para esta tela.',
+            code: 'Código copiado! Cole na conversa com seus amigos e volte para esta tela.',
+            failed: 'Não consegui copiar sozinho. Mande estes números para seus amigos:',
           }[this.copied],
           main: { label: 'MANDAR CONVITE', run: () => void this.share() },
           second: { label: 'COPIAR SÓ O CÓDIGO', run: () => void this.copy(room.code, 'code') },
@@ -164,9 +199,9 @@ export class OnlinePanel {
         };
       case 'connected':
         return {
-          title: 'Vocês estão ligados',
-          text: `Você é o carro laranja e seu amigo é o azul. Atraso entre vocês: ${Math.max(1, Math.round(room.delay))} ms.${
-            room.role === 'host' ? '' : ' Espere: quem criou a sala dá a largada.'}`,
+          title: `${room.players.length} jogadores na sala`,
+          text: `${room.role === 'host' ? 'Quando todos estiverem aqui, dê a largada.'
+            : this.late ? 'Os outros já estão correndo. Você entra na próxima largada.' : 'Espere: quem criou a sala dá a largada.'} Atraso: ${Math.max(1, Math.round(room.delay))} ms.`,
           main: room.role === 'host' ? { label: 'ESCOLHER VOLTAS E LARGAR', run: () => this.actions.configure() } : undefined,
           second: room.role === 'host' ? { label: 'TOMADA DE TEMPO', run: () => this.actions.trial() } : undefined,
           leave: 'SAIR DA SALA',

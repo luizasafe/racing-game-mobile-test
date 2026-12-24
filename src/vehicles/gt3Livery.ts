@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CAR_COLOURS } from './carColours';
 import { CABIN_SHIFT } from './carShape';
 
 /** Área do carro coberta pela pintura, em metros: comprimento e contorno. */
@@ -6,10 +7,8 @@ const LENGTH = 4.6, GIRTH = 3.4;
 const WIDTH_PX = 2048, HEIGHT_PX = 1536;
 
 /** Cores da equipe fictícia do jogo. */
-export const TEAM = { base: '#e4520f', dark: '#14171c', light: '#f3f1ea', accent: '#ffb320', number: '27' };
-export type Team = typeof TEAM;
-/** O adversário: as mesmas faixas em azul, com o número espelhado. */
-export const RIVAL_TEAM: Team = { base: '#1457d6', dark: '#11151d', light: '#f1f4f8', accent: '#37e0d0', number: '72' };
+export interface Team { base: string; dark: string; light: string; accent: string; number: string }
+export const TEAM: Team = CAR_COLOURS.laranja.team;
 
 export function liveryUv(z: number, arc: number): [number, number] {
   return [z / LENGTH + 0.5, 0.5 + arc / GIRTH];

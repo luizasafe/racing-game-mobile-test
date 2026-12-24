@@ -1,3 +1,19 @@
+## [0.40.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste com quatro aparelhos pendente**
+
+- Corrida online para até quatro jogadores, a pedido do Asafe: todos entram com o mesmo código. O terceiro carro é verde e o quarto, vermelho. O grid tem duas filas de dois.
+- Quem criou a sala é o centro da ligação e repassa as posições de um para os outros. A largada, as posições e o resultado são os mesmos em todos os aparelhos.
+- Dá para escolher a cor do carro (laranja, azul, verde, vermelho, amarelo ou roxo) na sala ou no menu da engrenagem. O número muda junto com a cor. Na sala ninguém repete a cor de outro. Sozinho, o adversário do jogo é azul, ou laranja quando o jogador escolhe azul.
+- A sala mostra quem está nela e, enquanto houver vaga, o código para chamar mais alguém. Quem entra com a corrida em andamento larga na próxima.
+- Com três ou quatro na sala, só quem a criou pode recomeçar a corrida.
+- Os outros carros aparecem no mapa com a cor deles, e as distâncias ficam ao lado do painel de tempos.
+- Tomada de tempo com até três fantasmas.
+- Mudou o formato das mensagens: todos na sala precisam desta versão.
+
+### Validação
+- Quatro jogos abertos ao mesmo tempo no computador, em ligação local: entrada, sala cheia para o quinto, troca de cor, largada junta, a mesma ordem de chegada em todos (com 0,017 s entre dois carros), queda e volta de um jogador, saída e sala fechada.
+- Não testado: quatro aparelhos em redes diferentes e o FPS do iPhone com quatro carros.
+
 ## [0.39.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste do Asafe pendente**
 

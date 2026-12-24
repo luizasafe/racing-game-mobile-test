@@ -225,8 +225,13 @@ export abstract class VehicleBody {
     this.refreshCollisions();
   }
 
+  /** Em quem este carro bate. */
+  protected get touches() {
+    return EVERYTHING;
+  }
+
   private refreshCollisions() {
-    this.chassis.collider(0).setCollisionGroups(this.present && !this.ghost ? EVERYTHING : NOTHING);
+    this.chassis.collider(0).setCollisionGroups(this.present && !this.ghost ? this.touches : NOTHING);
   }
 
   get present() {

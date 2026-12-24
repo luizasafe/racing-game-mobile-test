@@ -39,6 +39,8 @@ import { GraphicsOptions } from './ui/GraphicsOptions';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { DriveHud } from './ui/DriveHud';
 import { setupFullscreen } from './ui/fullscreen';
+import { CarColour } from './ui/CarColour';
+import { CAR_COLOURS } from './vehicles/carColours';
 import { showInstallGate } from './ui/InstallGate';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
@@ -129,6 +131,7 @@ async function startGame() {
   const carVisual = new Gt3Car(renderer, atmosphere.reflections);
   const car = carVisual.object;
   scene.add(car);
+  const carColour = new CarColour();
 
   statusElement.textContent = 'Preparando física Rapier…';
   const classicCar = new URLSearchParams(window.location.search).get('carro') === 'antigo';
@@ -137,7 +140,7 @@ async function startGame() {
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
   const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
   const rival = brakingGuide && vehicle instanceof Gt3Vehicle
-    ? new Rival(scene, track, brakingGuide.line, vehicle, () => createRivalCar(renderer, atmosphere.reflections))
+    ? new Rival(scene, track, brakingGuide.line, vehicle, () => createRivalCar(renderer, atmosphere.reflections, rivalTeam()))
     : null;
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
@@ -270,7 +273,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
-      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}, ${graphics.summary}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? `ligado (${rival.difficultyName})` : 'desligado'}` : ''}`,
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}, ${graphics.summary}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigos online' : rival.active ? `ligado (${rival.difficultyName})` : 'desligado'}` : ''}`,
       `Por quadro: ${budget.summary()} · placa: ${budget.graphicsCard}`,
     ]);
     try {
@@ -298,6 +301,7 @@ async function startGame() {
   });
   engineAudio.toggleButton.style.cssText = '';
   menu.add(0, settingsRow('Câmera', cameraSwitch.menuButton), settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl));
+  if (!classicCar) menu.add(0, settingsRow('Cor do carro', carColour.createPicker()));
   if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
   if (fullscreenButton) menu.add(0, settingsRow('Tela cheia', fullscreenButton));
   if (assists) {
@@ -394,13 +398,23 @@ async function startGame() {
     lineUp();
     statusElement.textContent = 'Pronto para pilotar';
   }
+  /** Chamada de novo quando mais alguém chega. */
   function showResult() {
     online?.finish(session.timeMs);
-    resultPanel.show(session.summary!, online?.connected ? 'Amigo' : 'Rival');
+    resultPanel.show(session.summary!);
     controls.releaseAll();
     controls.stop();
   }
-  // Tomada de tempo: uma volta lançada, sozinho ou com o amigo como fantasma.
+  /** Para a tela da tomada: os amigos que estão nela ou já terminaram. */
+  function trialRivals() {
+    return (online?.rivals ?? []).filter(({ meters, finishMs }) => meters !== null || finishMs !== null)
+      .map(({ name, finishMs }) => ({ name, timeMs: finishMs }));
+  }
+  function bestFriendMs() {
+    const times = trialRivals().flatMap(({ timeMs }) => timeMs ?? []);
+    return times.length ? Math.min(...times) : null;
+  }
+  // Tomada de tempo: uma volta lançada, sozinho ou com os amigos como fantasmas.
   const trialHistory = new TrialHistory();
   const trialPanel = new TimeTrialPanel(sceneElement, trialHistory);
   raceStart.add(trialPanel.card);
@@ -424,7 +438,7 @@ async function startGame() {
       trialPanel.announce(formatLapTime(lapMs), before === null ? 'Sua primeira marca'
         : lapMs < before ? `Novo recorde! ${seconds(before - lapMs)} s mais rápido` : `${seconds(lapMs - before)} s acima do seu melhor`);
       if (trialShared) online?.finish(lapMs);
-      const friendMs = trialShared ? online?.timing?.friendFinishMs : null;
+      const friendMs = trialShared ? bestFriendMs() : null;
       if (friendMs) trialHistory.setFriend(friendMs);
       trialPanel.refresh();
       controls.releaseAll();
@@ -433,7 +447,7 @@ async function startGame() {
     over: () => {
       if (!trialShared) return quitRace();
       trialPanel.quiet();
-      resultPanel.showTrial(trialLapMs!, trialHistory.recent[0].friendMs ?? null);
+      resultPanel.showTrial(trialLapMs!, trialRivals());
     },
   }) : null;
   /** Botão do menu e REINICIAR durante a tomada. Com um amigo ligado, os dois saem juntos. */
@@ -462,8 +476,9 @@ async function startGame() {
   }
   let rivalChosen = false;
   const online: OnlineRace | null = rival && vehicle instanceof Gt3Vehicle ? new OnlineRace({
-    parent: sceneElement, track, scene, player: vehicle, guestSpot: rival.gridSpot,
-    createVisual: () => createRivalCar(renderer, atmosphere.reflections),
+    parent: sceneElement, track, scene, player: vehicle, grid: rival.onlineGrid, carColour,
+    createVisual: (colour) => createRivalCar(renderer, atmosphere.reflections, CAR_COLOURS[colour].team),
+    repaint: () => repaintCars(),
     begin: (agreed) => {
       if (menuOpen) menu.toggle();
       endQualifying();
@@ -472,11 +487,12 @@ async function startGame() {
       endTrial();
       raceStart.begin(agreed);
     },
-    friendFinished: (timeMs) => {
-      if (!trialShared || trialLapMs === null) return;
-      trialHistory.setFriend(timeMs);
+    friendFinished: () => {
+      const friendMs = bestFriendMs();
+      if (!trialShared || trialLapMs === null || friendMs === null) return;
+      trialHistory.setFriend(friendMs);
       trialPanel.refresh();
-      if (trial?.active && resultPanel.isOpen) resultPanel.showTrial(trialLapMs, timeMs);
+      if (trial?.active && resultPanel.isOpen) resultPanel.showTrial(trialLapMs, trialRivals());
     },
     laps: chosenLaps,
     wet: () => rainChoice?.() === 'rain',
@@ -494,6 +510,32 @@ async function startGame() {
     },
     panelToggled: () => { controls.releaseAll(); refreshPause(); },
   }) : null;
+  /** Cor do carro deste jogador: na sala, a que coube a ele; fora dela, a que escolheu. */
+  function ownColour() {
+    return online?.colour ?? carColour.value ?? 'laranja';
+  }
+  /** O adversário do jogo é azul, a menos que o jogador seja. */
+  function rivalTeam() {
+    return CAR_COLOURS[ownColour() === 'azul' ? 'laranja' : 'azul'].team;
+  }
+  function repaintCars() {
+    carVisual.repaint(CAR_COLOURS[ownColour()].team);
+    rival?.repaint(rivalTeam());
+    carColour.show(ownColour(), online?.takenColours ?? []);
+  }
+  carColour.onChange = () => {
+    online?.wishColour(carColour.value);
+    repaintCars();
+  };
+  carColour.onChange();
+  /** Os outros carros na pista, do mais perto para o mais longe. */
+  function otherCars({ x, z }: { x: number; z: number }) {
+    const bot = rival?.read();
+    const cars = (online?.read() ?? []).map(({ id, state: other, colour }) => ({ id: `amigo ${id}`, state: other, colour: CAR_COLOURS[colour].team.base }));
+    if (bot) cars.push({ id: 'rival', state: bot, colour: rivalTeam().base });
+    return cars.map((other) => ({ ...other, distance: Math.hypot(other.state.position.x - x, other.state.position.z - z) }))
+      .sort((a, b) => a.distance - b.distance);
+  }
   /** A/✕ ou Start nas telas fora da pista; devolve `false` durante a pilotagem. */
   function advance() {
     if (qualifyingPanel.open) raceFromQualifying();
@@ -526,7 +568,7 @@ async function startGame() {
   if (rival) {
     if (online) {
       online.menuButton.addEventListener('click', () => { menu.toggle(); online.openPanel(); });
-      menu.add(1, settingsRow('Correr com amigo', online.menuButton));
+      menu.add(1, settingsRow('Correr com amigos', online.menuButton));
     }
     menu.add(1, settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
       rivalChosen = on;
@@ -637,7 +679,8 @@ async function startGame() {
     if (running) online?.report(state);
     // Pausado: o motor fica em marcha lenta.
     engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);
-    engineAudio.updateRival(running ? online?.read() ?? rival?.read() ?? null : null, state);
+    const others = otherCars(state.position);
+    engineAudio.updateRival(running ? others[0]?.state ?? null : null, state);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.quaternion.copy(visualQuaternion);
@@ -649,8 +692,8 @@ async function startGame() {
     const meters = odometer.update(state.position);
     if (running && session.update(delta, {
       lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
-      otherMeters: online?.connected ? online.friendMeters : rival?.raceMeters ?? null,
-      online: online?.timing,
+      others: online?.connected ? online.rivals : rival ? [{ id: 0, name: 'Rival', meters: rival.raceMeters }] : [],
+      clockMs: online?.clockMs,
     })) showResult();
     if (running) trial?.update(delta, lapState, meters, state.speedKmh);
     const rearView = gamepad.lookBack || stickLooksBack(gamepad.look);
@@ -668,8 +711,7 @@ async function startGame() {
       tyreMarks.update(state.wheels);
       if (wet) {
         tyreSmoke.spray(delta, vehicle, state);
-        const other = online?.read() ?? rival?.read();
-        if (other && Math.hypot(other.position.x - state.position.x, other.position.z - state.position.z) < SPRAY_SEEN) tyreSmoke.spray(delta, 'other', other);
+        for (const other of others) if (other.distance < SPRAY_SEEN) tyreSmoke.spray(delta, other.id, other.state);
       }
       tyreSmoke.update(delta, state.wheels);
     }
@@ -677,7 +719,7 @@ async function startGame() {
     brakingGuide?.update(state.position, state.speedKmh);
     currentSpeedKmh = Math.abs(state.speedKmh);
     driveHud.setInside(cameraSwitch.inside);
-    driveHud.update(state.speedKmh, state.drivetrain, state.position, (online?.read() ?? rival?.read())?.position);
+    driveHud.update(state.speedKmh, state.drivetrain, { point: state.position, colour: CAR_COLOURS[ownColour()].team.base }, others.map(({ state: other, colour }) => ({ point: other.position, colour })));
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
       rival?.showGap(currentSpeedKmh);

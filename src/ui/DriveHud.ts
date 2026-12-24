@@ -4,7 +4,7 @@ import type { Track } from '../tracks/Track';
 // Painel de instrumentos (velocidade, giro e marcha) e mapa da pista.
 // Dentro do carro o volante já tem painel, então aqui fica só a caixa pequena.
 
-type Point = { x: number; z: number };
+export interface MapDot { point: { x: number; z: number }; colour: string }
 
 /** Acima desta fração do giro máximo, o arco fica vermelho: hora de trocar. */
 const SHIFT_AT = 0.93;
@@ -24,7 +24,7 @@ export class DriveHud {
   private readonly rpm: HTMLElement;
   private readonly revs: SVGPathElement;
   private readonly me: SVGCircleElement;
-  private readonly other: SVGCircleElement;
+  private readonly others: SVGCircleElement[];
 
   constructor(parent: HTMLElement, track: Track, private readonly redline: number, hasEngine: boolean) {
     const arc = `M ${onCircle(ARC_START, RADIUS)} A ${RADIUS} ${RADIUS} 0 1 1 ${onCircle(ARC_START + ARC_SWEEP, RADIUS)}`;
@@ -58,11 +58,11 @@ export class DriveHud {
     this.map.innerHTML = `<svg viewBox="${left - 7 * unit} ${top - 7 * unit} ${width + 14 * unit} ${height + 14 * unit}" aria-hidden="true">
         <polygon points="${outline}" stroke-width="${3.5 * unit}"/>
         <circle class="start" cx="${track.nodes[0].x}" cy="${track.nodes[0].z}" r="${2.6 * unit}"/>
-        <circle class="other" r="${5 * unit}" hidden/>
+        ${`<circle class="other" r="${5 * unit}" hidden/>`.repeat(3)}
         <circle class="me" r="${5.5 * unit}" stroke-width="${1.6 * unit}"/>
       </svg>`;
     this.me = this.map.querySelector('.me')!;
-    this.other = this.map.querySelector('.other')!;
+    this.others = [...this.map.querySelectorAll<SVGCircleElement>('.other')];
     parent.append(this.cluster, this.map);
   }
 
@@ -71,7 +71,7 @@ export class DriveHud {
     this.cluster.classList.toggle('is-inside', inside);
   }
 
-  update(speedKmh: number, engine: { gear: number; rpm: number } | undefined, me: Point, other: Point | undefined) {
+  update(speedKmh: number, engine: { gear: number; rpm: number } | undefined, me: MapDot, others: readonly MapDot[]) {
     write(this.speed, String(Math.round(Math.abs(speedKmh))));
     if (engine) {
       const revs = Math.min(1, engine.rpm / this.redline);
@@ -81,8 +81,10 @@ export class DriveHud {
       this.cluster.classList.toggle('shift', revs > SHIFT_AT);
     }
     place(this.me, me);
-    this.other.toggleAttribute('hidden', !other);
-    if (other) place(this.other, other);
+    this.others.forEach((dot, i) => {
+      dot.toggleAttribute('hidden', !others[i]);
+      if (others[i]) place(dot, others[i]);
+    });
   }
 }
 
@@ -90,7 +92,8 @@ function write(element: HTMLElement, text: string) {
   if (element.textContent !== text) element.textContent = text;
 }
 
-function place(dot: SVGCircleElement, point: Point) {
+function place(dot: SVGCircleElement, { point, colour }: MapDot) {
+  if (dot.style.fill !== colour) dot.style.fill = colour;
   dot.setAttribute('cx', point.x.toFixed(0));
   dot.setAttribute('cy', point.z.toFixed(0));
 }

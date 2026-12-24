@@ -11,7 +11,7 @@ const HOLD = { min: 0.6, max: 2.4 };
 /** As luzes apagadas ainda ficam na tela por este tempo. */
 const FADE_SECONDS = 1;
 
-/** Largada combinada entre dois aparelhos: `at` é a hora da contagem, em `performance.now()`. */
+/** Largada combinada entre aparelhos: `at` é a hora da contagem, em `performance.now()`. */
 export interface StartSignal {
   at: number;
   hold: number;
@@ -60,7 +60,7 @@ export class RaceStart {
       <p>Interlagos</p>
       <button type="button" class="start-race">COMEÇAR CORRIDA</button>
       ${actions.trial ? '<button type="button" class="start-trial">TOMADA DE TEMPO</button>' : ''}
-      ${actions.online ? '<button type="button" class="start-online">CORRER COM AMIGO</button>' : ''}
+      ${actions.online ? '<button type="button" class="start-online">CORRER COM AMIGOS</button>' : ''}
       <button type="button" class="start-settings">OPÇÕES</button>
       <p class="start-pad-hint">No controle: A/✕ ou Start para começar.</p>
     </div>`;
