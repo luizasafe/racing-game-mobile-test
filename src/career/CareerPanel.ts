@@ -1,5 +1,6 @@
 import './CareerPanel.css';
 import { formatLapTime } from '../racing/LapTimer';
+import type { CarId } from '../physics/carSpecs';
 import { CATEGORIES, FUTURE_CATEGORIES, type CareerEvent, type Category, type CategoryId } from './careerData';
 import type { CareerProgress } from './CareerProgress';
 
@@ -19,8 +20,8 @@ type Tab = (typeof TABS)[number][0];
 
 export interface CareerActions {
   race(category: Category, event: CareerEvent): void;
-  /** O carro da categoria aparece na pista, ao lado do menu. */
-  preview(category: Category): void;
+  /** O carro escolhido aparece na pista, ao lado do menu. */
+  preview(car: CarId): void;
   back(): void;
 }
 
@@ -58,7 +59,7 @@ export class CareerPanel {
   open(category: Category | null = null) {
     this.overlay.hidden = false;
     this.parent.classList.add('is-race-setup');
-    this.actions.preview(category ?? CATEGORIES.find(({ id }) => id === this.progress.category)!);
+    this.preview(category ?? CATEGORIES.find(({ id }) => id === this.progress.category)!);
     this.enter(category);
   }
 
@@ -75,6 +76,10 @@ export class CareerPanel {
     else this.press('race', '');
   }
 
+  private preview(category: Category) {
+    this.actions.preview(this.progress.carOf(category).id);
+  }
+
   private enter(category: Category | null) {
     this.category = category;
     this.tab = 'events';
@@ -88,10 +93,14 @@ export class CareerPanel {
     if (action === 'category') {
       const category = CATEGORIES.find((other) => other.id === id)!;
       this.progress.category = category.id;
-      this.actions.preview(category);
+      this.preview(category);
       this.enter(category);
     } else if (action === 'tab') {
       this.tab = id as Tab;
+      this.draw();
+    } else if (action === 'car') {
+      this.progress.chooseCar(this.category!, id as CarId);
+      this.preview(this.category!);
       this.draw();
     } else if (action === 'event') {
       this.chosen = this.category!.events.find((event) => event.id === id)!;
@@ -108,8 +117,13 @@ export class CareerPanel {
 
   private draw() {
     const { category } = this;
+    const before = this.card.querySelector('.career-body')?.scrollTop ?? 0, sameList = this.card.dataset.tab === this.tab;
     this.card.innerHTML = category ? this.categoryScreen(category) : this.categoriesScreen();
     this.card.querySelector('[data-colours]')?.append(this.colours);
+    // Escolher um carro no fim da lista não a leva de volta ao começo.
+    this.card.dataset.tab = this.tab;
+    if (sameList) this.card.querySelector('.career-body')!.scrollTop = before;
+    this.card.querySelector('[data-do="car"][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   }
 
   private doneCount({ events }: Category) {
@@ -130,6 +144,7 @@ export class CareerPanel {
     const body = this.tab === 'events' ? this.eventList(category) : this.tab === 'garage' ? this.garage(category)
       : `<div class="career-note"><strong>Em breve</strong><p>Aqui você vai poder melhorar motor, freios e pneus do seu carro. Por enquanto, ele corre como saiu da oficina.</p></div>`;
     return `<h2>${category.name}</h2><div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>
+      ${this.tab === 'garage' ? '<div class="career-colours"><span>Cor</span><div data-colours></div></div>' : ''}
       <div class="career-body">${body}</div>
       <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
         ${this.tab === 'events' ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : ''}</div>`;
@@ -143,12 +158,13 @@ export class CareerPanel {
         <b>${i + 1}</b><span><strong>${event.name}</strong><small>${event.laps} voltas · ${event.levelName} · ${event.rain ? 'Chuva' : 'Seco'}</small></span>
         <em>${state}</em></button>`;
     }).join('');
-    return `${rows}<p class="career-hint">Interlagos, contra um rival com o mesmo carro. Chegue em 1º ou 2º para abrir a próxima prova.</p>`;
+    return `${rows}<p class="career-hint">Interlagos, de ${this.progress.carOf(category).name}, contra um rival com o mesmo carro. Chegue em 1º ou 2º para abrir a próxima prova.</p>`;
   }
 
-  private garage({ cars }: Category) {
-    const rows = cars.map(({ id, name, about }) => `<div class="career-car${id ? ' is-owned' : ''}">
-        <span><strong>${name}</strong><small>${about}</small></span><em>${id ? 'Selecionado' : 'Em breve'}</em></div>`).join('');
-    return `<div class="career-colours"><span>Cor</span><div data-colours></div></div>${rows}`;
+  private garage(category: Category) {
+    const chosen = this.progress.carOf(category);
+    const rows = category.cars.map((car) => `<button type="button" class="career-event" data-do="car" data-id="${car.id}" aria-pressed="${car === chosen}">
+        <span><strong>${car.name}</strong><small>${car.about}</small>${car === chosen ? `<small>${car.style}</small>` : ''}</span><em>${car === chosen ? 'Escolhido' : ''}</em></button>`).join('');
+    return rows;
   }
 }

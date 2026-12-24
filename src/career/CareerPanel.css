@@ -6,7 +6,7 @@
 .career strong { display: block; color: #f4f6fa; font-size: 14px; }
 .career small { display: block; margin-top: 2px; color: #a9b2bf; font-size: 11px; font-weight: 600; }
 .career em { margin-left: auto; color: #e4bd70; font-size: 11px; font-style: normal; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.setup-card :is(.career-category, .career-event), .career-car {
+.setup-card :is(.career-category, .career-event) {
   display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid #3a4049; border-radius: 10px; background: rgba(28, 32, 39, .92); text-align: left;
 }
 .setup-card .career-category { min-height: 62px; border-color: #c99b45; }
@@ -17,13 +17,10 @@
 .career-future strong { font-size: 12px; }
 .career-tabs { display: flex; gap: 6px; }
 .career-tabs button { flex: 1; }
-.setup-card .career-event { min-height: 50px; }
+.setup-card .career-event { min-height: 46px; padding-block: 5px; }
 .setup-card .career-event:disabled { opacity: .45; }
 .career-event b { width: 16px; color: #e4bd70; font-size: 17px; }
 .career-hint { margin: 2px 0 0; color: #a9b2bf; font-size: 11px; line-height: 1.4; }
-.career-car { opacity: .5; }
-.career-car.is-owned { border-color: #c99b45; opacity: 1; }
-.career-car:not(.is-owned) { padding-block: 5px; }
 .career-colours { display: flex; align-items: center; justify-content: space-between; color: #a9b2bf; font-size: 12px; font-weight: 700; }
 .career-note { padding: 14px; border: 1px dashed #c99b45; border-radius: 10px; }
 .career-note p { margin: 6px 0 0; color: #a9b2bf; font-size: 12px; line-height: 1.5; }

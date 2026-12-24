@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { HatchId } from '../physics/carSpecs';
 import { ANISOTROPY } from '../graphics/quality';
 import { smoothCurve } from './bodyLoft';
 import { box, GROUND, merge, tint } from './carShape';
@@ -7,20 +8,19 @@ import { CockpitDisplay } from './cockpitDisplay';
 import { CONTACT_LIFT, contactShadow, Gt3Car } from './Gt3Car';
 import type { Team } from './gt3Livery';
 import {
-  hatchAccents, hatchBody, hatchBumpers, hatchCabin, hatchHeadlights, hatchTailLights, hatchTrim, hubHeight, TROVAO_SHAPE,
+  hatchAccents, hatchBody, hatchBumpers, hatchCabin, HATCHES, hatchHeadlights, hatchPlates, hatchTailLights, hatchTrim, hubHeight,
   type HatchShape,
 } from './hatchShape';
 
 const MAX_STEER = 0.5;
 const TYRE_WIDTH = 0.19;
-const SPOKES = 5;
 const WHEEL_CENTRE = { x: -0.34, y: 0.8, z: -0.24 };
 
 const lathe = (points: [number, number][], segments: number) =>
   new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), segments).rotateZ(-Math.PI / 2);
 
-/** Roda de rua, com a face externa para +x: pneu fino e cinco raios largos. */
-function streetWheel(r: number) {
+/** Roda de rua, com a face externa para +x: pneu fino e raios retos. */
+function streetWheel({ wheelRadius: r, style: { wheel: { spokes, width, colour } } }: HatchShape) {
   const half = TYRE_WIDTH / 2, rim = r * 0.7;
   const tyre = lathe([[rim, -half], [r * 0.93, -half - 0.004], [r, -half + 0.025], [r, half - 0.025], [r * 0.93, half + 0.004], [rim, half]], 32);
   const metal = [
@@ -28,8 +28,8 @@ function streetWheel(r: number) {
     tint(new THREE.CylinderGeometry(rim * 0.72, rim * 0.72, 0.03, 24).rotateZ(Math.PI / 2), 0x6f7378),
     tint(new THREE.CylinderGeometry(0.045, 0.06, 0.04, 16).rotateZ(-Math.PI / 2).translate(half - 0.035, 0, 0), 0xc3c7cc),
   ];
-  for (let i = 0; i < SPOKES; i++) {
-    metal.push(tint(box(0.03, rim * 0.95, 0.062, half - 0.045, rim * 0.5, 0).rotateX((i / SPOKES) * Math.PI * 2), 0xb7bcc2));
+  for (let i = 0; i < spokes; i++) {
+    metal.push(tint(box(0.03, rim * 0.95, width, half - 0.045, rim * 0.5, 0).rotateX((i / spokes) * Math.PI * 2), colour));
   }
   return { tyre, metal: merge(metal) };
 }
@@ -69,7 +69,7 @@ class HatchCockpit {
     column.position.set(WHEEL_CENTRE.x, WHEEL_CENTRE.y, WHEEL_CENTRE.z);
     column.rotation.x = -0.4;
     column.add(this.wheel);
-    this.object.add(new THREE.Mesh(body, [lining, clear]), new THREE.Mesh(cabin, [lining, clear]), new THREE.Mesh(parts, plastic), screen, column);
+    this.object.add(new THREE.Mesh(body, [lining, clear]), new THREE.Mesh(cabin, [lining, clear, lining]), new THREE.Mesh(parts, plastic), screen, column);
   }
 
   update(delta: number, steering: number, speedKmh: number, readout: NonNullable<CarVisualInput['cockpit']>) {
@@ -93,18 +93,21 @@ export class HatchCar implements CarVisual {
   private readonly wheel = new THREE.Object3D();
   private readonly contact = contactShadow();
   private readonly cockpit: HatchCockpit | null = null;
+  private readonly shape: HatchShape;
   private steering = 0;
   private spin = 0;
 
-  constructor(envMap: THREE.Texture, team: Team, { cockpit = true } = {}, private readonly shape: HatchShape = TROVAO_SHAPE) {
+  constructor(id: HatchId, envMap: THREE.Texture, team: Team, { cockpit = true } = {}) {
+    const shape = this.shape = HATCHES[id];
     this.paint = new THREE.MeshPhysicalMaterial({ envMap, metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.06, shadowSide: THREE.DoubleSide });
     this.accent = new THREE.MeshStandardMaterial({ envMap, roughness: 0.45 });
     const glass = new THREE.MeshStandardMaterial({ envMap, color: 0x0d1116, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.5, shadowSide: THREE.DoubleSide });
     const black = new THREE.MeshStandardMaterial({ envMap, color: 0x101114, roughness: 0.7, envMapIntensity: 0.6 });
+    const gloss = new THREE.MeshStandardMaterial({ envMap, color: 0x0c0d10, roughness: 0.2, envMapIntensity: 1.1 });
     const rubber = new THREE.MeshStandardMaterial({ envMap, color: 0x141517, roughness: 0.88, envMapIntensity: 0.5 });
     const alloy = new THREE.MeshStandardMaterial({ envMap, vertexColors: true, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide });
-    const light = new THREE.MeshStandardMaterial({ envMap, color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.1 });
-    this.brakeLight = new THREE.MeshStandardMaterial({ envMap, color: 0x6a0c0c, emissive: 0xff1a10, emissiveIntensity: 0.4, roughness: 0.3 });
+    const light = new THREE.MeshStandardMaterial({ envMap, color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.1, side: THREE.DoubleSide });
+    this.brakeLight = new THREE.MeshStandardMaterial({ envMap, color: 0x6a0c0c, emissive: 0xff1a10, emissiveIntensity: 0.4, roughness: 0.3, side: THREE.DoubleSide });
     const add = (geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], castShadow = false) => {
       const part = new THREE.Mesh(geometry, material);
       part.castShadow = castShadow;
@@ -115,20 +118,20 @@ export class HatchCar implements CarVisual {
     const body = hatchBody(shape), cabin = hatchCabin(shape);
     const clear = new THREE.MeshBasicMaterial({ visible: false });
     add(body, [this.paint, clear], true);
-    add(cabin, [this.paint, glass], true);
+    add(cabin, [this.paint, glass, shape.style.darkRoof ? gloss : this.paint], true);
     add(hatchBumpers(shape), this.paint);
     add(hatchTrim(shape), black, true).receiveShadow = true;
     add(hatchAccents(shape), this.accent);
     add(hatchHeadlights(shape), light);
     add(hatchTailLights(shape), this.brakeLight);
-    add(this.plates(), new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.6 }));
+    add(this.plates(), new THREE.MeshStandardMaterial({ map: plateTexture(shape.style.plate), roughness: 0.6 }));
     if (cockpit) {
       this.cockpit = new HatchCockpit(body, cabin, clear, envMap);
       this.cockpit.object.visible = false;
       this.object.add(this.cockpit.object);
     }
 
-    const { tyre, metal } = streetWheel(shape.wheelRadius);
+    const { tyre, metal } = streetWheel(shape);
     this.wheelMeshes = [new THREE.InstancedMesh(tyre, rubber, 4), new THREE.InstancedMesh(metal, alloy, 4)];
     this.wheelMeshes[0].castShadow = true;
     for (const mesh of this.wheelMeshes) {
@@ -143,10 +146,10 @@ export class HatchCar implements CarVisual {
   }
 
   private plates() {
-    const { body } = this.shape, nose = body[0][0], tail = body[body.length - 1][0];
+    const { front, rear } = hatchPlates(this.shape);
     return merge([
-      new THREE.PlaneGeometry(0.4, 0.12).rotateY(Math.PI).translate(0, 0.42, nose - 0.105),
-      new THREE.PlaneGeometry(0.4, 0.12).translate(0, 0.72, tail + 0.008),
+      new THREE.PlaneGeometry(0.4, 0.12).rotateY(Math.PI).translate(0, front.y, front.z),
+      new THREE.PlaneGeometry(0.4, 0.12).translate(0, rear.y, rear.z),
     ]);
   }
 
@@ -193,14 +196,14 @@ export class HatchCar implements CarVisual {
   }
 }
 
-function plateTexture() {
+function plateTexture(name: string) {
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 76;
   const c = canvas.getContext('2d')!;
   c.fillStyle = '#e9ebee'; c.fillRect(0, 0, 256, 76);
   c.fillStyle = '#1d2a4d'; c.fillRect(0, 0, 256, 14);
   c.fillStyle = '#15171b'; c.font = '900 46px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('TROVÃO', 128, 47);
+  c.fillText(name, 128, 47);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = ANISOTROPY;
