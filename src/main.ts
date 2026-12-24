@@ -97,7 +97,7 @@ async function startGame() {
   const budget = new FrameBudget(renderer.getContext());
   /** O aparelho não segurou o ritmo: retrovisores mais espaçados. */
   let economy = false;
-  const resolution = new AdaptiveResolution(renderer, () => {
+  const resolution = new AdaptiveResolution(renderer, budget, () => {
     if (economy || !cameraSwitch.inside) return false;
     economy = true;
     return true;

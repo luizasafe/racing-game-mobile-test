@@ -13,9 +13,9 @@ function detectComputer() {
 export const IS_COMPUTER = detectComputer();
 
 /**
- * O computador acompanha a tela, que pode ter 144 Hz: a cena é a mesma do celular, e
- * só muda o que quase não pesa por quadro, como a nitidez das texturas.
+ * O computador acompanha a tela, que pode ter 144 Hz, muitas vezes com vídeo integrado
+ * ao processador: a cena e as texturas são as mesmas do celular.
  */
 export const QUALITY = IS_COMPUTER
-  ? { anisotropy: 16, mirrorWidth: 640 }
+  ? { anisotropy: 8, mirrorWidth: 640 }
   : { anisotropy: 8, mirrorWidth: 512 };
