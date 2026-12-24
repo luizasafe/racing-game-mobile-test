@@ -1,3 +1,18 @@
+## [0.43.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
+
+- Carreira, etapa 3, a pedido do Asafe: cada carro de Novatos agora tem o próprio motor sonoro, em vez do som do GT3.
+- Trovão GT, Solenne, Bravor RS e Ágata SE: quatro cilindros em linha, cada um com afinação, escapamento e ruído próprios. A Ágata SE tem o ronco mais áspero.
+- Faísca TB (1.0 turbo): três cilindros, com assobio de turbo que sobe com o giro.
+- O motor do adversário segue o mesmo carro do jogador, com o tom mais grave de sempre.
+- O som do GT3 não mudou: os laços gerados são idênticos aos da v0.42.0.
+- Amostra para ouvir no computador: `audio/novatos-amostra-v0.43.0.mp3` (os cinco carros, 3.000 rpm com acelerador).
+
+### Validação
+- Renderização em computador (sem iPhone): os cinco motores têm timbres distintos entre si e do GT3. O GT3 gera laços idênticos aos da versão anterior.
+- Build (TypeScript e Vite) passou.
+- Não foi ouvido em iPhone.
+
 ## [0.42.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
 
