@@ -1,3 +1,13 @@
+## [0.28.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste entre dois aparelhos de verdade pendente**
+
+- Corrigido na corrida com amigo: em uma chegada muito apertada, os dois viam "Você venceu!". Agora cada aparelho manda o próprio tempo, contado das mesmas luzes, e os dois mostram o mesmo vencedor.
+- Quem criou a sala agora escolhe as voltas antes de largar, sem precisar sair da sala.
+- Os dois precisam estar nesta versão para correr juntos; se não estiverem, o jogo avisa.
+
+### Validação
+- Dois navegadores com serviço de apresentação local: escolha de voltas, chegada com folga, chegada apertada (16 ms) e nova largada.
+
 ## [0.28.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

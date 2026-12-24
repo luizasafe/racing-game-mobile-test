@@ -4,7 +4,8 @@ import type { Room } from './Room';
 // A tela da sala: criar, mandar o link, esperar o amigo e largar.
 
 export interface OnlinePanelActions {
-  start(): void;
+  /** Quem criou a sala escolhe as voltas e larga. */
+  configure(): void;
   /** A tela abriu ou fechou. */
   toggled(open: boolean): void;
 }
@@ -121,7 +122,7 @@ export class OnlinePanel {
           title: 'Vocês estão ligados',
           text: `Você é o carro laranja e seu amigo é o azul. Atraso entre vocês: ${Math.max(1, Math.round(room.delay))} ms.${
             room.role === 'host' ? '' : ' Espere: quem criou a sala dá a largada.'}`,
-          main: room.role === 'host' ? { label: 'LARGAR', run: () => this.actions.start() } : undefined,
+          main: room.role === 'host' ? { label: 'ESCOLHER VOLTAS E LARGAR', run: () => this.actions.configure() } : undefined,
           leave: 'SAIR DA SALA',
         };
       case 'failed':

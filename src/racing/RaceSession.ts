@@ -10,6 +10,12 @@ export interface RaceProgress {
   meters: number;
   /** O mesmo para o outro carro; `null` quando corre sozinho. */
   otherMeters: number | null;
+  /**
+   * Só na corrida online: o relógio que começa junto nos dois aparelhos e o
+   * tempo de chegada que o amigo mandou. As posições dele chegam atrasadas, e
+   * decidir por elas faria os dois vencerem uma chegada apertada.
+   */
+  online?: { clockMs: number; friendFinishMs: number | null };
 }
 
 export interface RaceResult {
@@ -77,14 +83,21 @@ export class RaceSession {
   /** Chame a cada quadro com o jogo andando. Devolve `true` quando o resultado muda. */
   update(deltaSeconds: number, progress: RaceProgress): boolean {
     if (!this.running) return false;
-    this.clockMs += Math.max(0, Math.min(deltaSeconds, 0.1)) * 1000;
-    const { lap, lastLapMs, meters, otherMeters } = progress;
+    const { lap, lastLapMs, meters, otherMeters, online } = progress;
+    if (online) this.clockMs = Math.max(0, online.clockMs);
+    else this.clockMs += Math.max(0, Math.min(deltaSeconds, 0.1)) * 1000;
     let changed = false;
 
     const distance = this.laps * this.trackLength;
-    if (this.laps && this.otherTimeMs === null && otherMeters !== null && otherMeters >= distance) {
-      this.otherTimeMs = this.clockMs;
-      if (this.result) { this.result.otherTimeMs = this.clockMs; changed = true; }
+    const arrived = online ? online.friendFinishMs !== null : otherMeters !== null && otherMeters >= distance;
+    if (this.laps && this.otherTimeMs === null && arrived) {
+      this.otherTimeMs = online?.friendFinishMs ?? this.clockMs;
+      if (this.result) {
+        this.result.otherTimeMs = this.otherTimeMs;
+        // O aviso do amigo pode chegar depois de ele já ter vencido.
+        this.position = this.result.position = this.otherTimeMs < this.result.timeMs ? 2 : 1;
+        changed = true;
+      }
     }
     if (this.result) return changed;
 
@@ -96,6 +109,7 @@ export class RaceSession {
     else this.position = this.otherTimeMs !== null || otherMeters > meters ? 2 : 1;
 
     if (this.laps && this.lap > this.laps) {
+      if (online && this.position !== null) this.position = this.otherTimeMs !== null && this.otherTimeMs < this.clockMs ? 2 : 1;
       this.result = {
         laps: this.laps, position: this.position, timeMs: this.clockMs,
         lapTimesMs: [...this.lapTimes], otherTimeMs: this.otherTimeMs,

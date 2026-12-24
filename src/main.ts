@@ -296,6 +296,7 @@ async function startGame() {
     statusElement.textContent = 'Pronto para pilotar';
   }
   function showResult() {
+    online?.finish(session.timeMs);
     resultPanel.show(session.summary!, online?.connected ? 'Amigo' : 'Rival');
     controls.releaseAll();
     controls.stop();
@@ -306,6 +307,7 @@ async function startGame() {
     createVisual: () => createRivalCar(renderer, atmosphere.reflections),
     begin: (signal) => { if (menuOpen) menu.toggle(); signalLaps = signal.laps; raceStart.begin(signal); },
     laps: chosenLaps,
+    configure: () => raceSetup.open(),
     prepare: lineUp,
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => { if (connected) rival.setEnabled(false); refreshPause(); },
@@ -441,7 +443,7 @@ async function startGame() {
     if (running) raceStart.update(delta);
     const input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
-    const stopped = raceStart.held || session.finished || (!paused && (menuOpen || !!online?.panel.open));
+    const stopped = raceStart.held || session.finished || (!paused && (menuOpen || raceSetup.isOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
     if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active;
     if (state) input.assist = assists?.update(state);
@@ -465,6 +467,7 @@ async function startGame() {
     if (running && session.update(delta, {
       lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
       otherMeters: online?.connected ? online.friendMeters : rival?.raceMeters ?? null,
+      online: online?.timing,
     })) showResult();
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
