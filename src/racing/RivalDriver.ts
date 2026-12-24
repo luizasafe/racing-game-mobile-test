@@ -18,6 +18,10 @@ const WET_EDGE = 1.2;
 const WET_GRASS_BRAKE = 0.15;
 /** Largura de um carro mais uma folga, em metros. */
 const CAR_ROOM = 2.9;
+/** Lado a lado, mais perto que isto está quase encostando, em metros. */
+const SQUEEZED = 2.5;
+/** Prevê onde o outro carro vai estar de lado daqui a este tanto. */
+const REACT_SECONDS = 0.5;
 /** Comprimento de um carro. */
 const CAR_LENGTH = 4.6;
 /** Em uma curva, só não cede se estiver pelo menos este tanto à frente, em metros. */
@@ -64,7 +68,12 @@ export class RivalDriver {
   private wide = 0;
   /** Desvio atual do traçado, para passar ou dar espaço. */
   private shift = 0;
+  /** Acabou de ser colocado na pista: começa pela faixa em que está, não pelo traçado. */
+  private placed = true;
   private passingSide = 0;
+  /** Para onde o outro carro está indo de lado, em m/s, e onde ele estava. */
+  private drift = 0;
+  private lastSeen: number | null = null;
   private clock = 0;
   private lateral = 0;
   private stopped = 0;
@@ -96,7 +105,10 @@ export class RivalDriver {
     this.mistake = NO_MISTAKE;
     this.wide = 0;
     this.shift = 0;
+    this.placed = true;
     this.passingSide = 0;
+    this.drift = 0;
+    this.lastSeen = null;
     this.stopped = 0;
   }
 
@@ -213,14 +225,23 @@ export class RivalDriver {
   private avoid(delta: number, here: { meters: number }, ahead: number, reachMeters: number, speed: number, opponent: Opponent | null) {
     const { nodes, spacing } = this.track, length = nodes.length * spacing;
     let wanted = 0, limit = Infinity;
+    if (this.placed) this.shift = this.lateral - this.lineOffset[ahead];
+    this.placed = false;
     const gap = opponent ? ((opponent.meters - here.meters + length * 1.5) % length) - length / 2 : Infinity;
     // O que importa é o traçado no ponto em que os dois vão se encontrar.
     const meeting = opponent && gap > reachMeters ? Math.round(opponent.meters / spacing) % nodes.length : ahead;
     const node = nodes[meeting], offset = this.lineOffset[meeting];
     const low = -node.right + EDGE, high = node.left - EDGE;
     // Logo depois de passar, ainda não fecha a frente do jogador.
-    const beside = gap < CAR_LENGTH + 1.4 && gap > -CAR_LENGTH - 5;
+    // Se o jogador vem mais rápido, espera ele estar mais longe.
+    const closing = opponent ? clamp(opponent.speed - speed, 0, 10) : 0;
+    const beside = gap < CAR_LENGTH + 1.4 && gap > -CAR_LENGTH - 5 - closing * 1.5;
     const aggression = this.skills.aggression / 100;
+    if (opponent && delta > 0) {
+      const moved = this.lastSeen === null ? 0 : clamp((opponent.lateral - this.lastSeen) / delta, -6, 6);
+      this.drift += (moved - this.drift) * Math.min(1, delta * 8);
+      this.lastSeen = opponent.lateral;
+    }
     if (opponent && (beside || (gap > 0 && gap < 12 + aggression * 12 + Math.max(0, speed - opponent.speed) * 3))) {
       // Lado: o que já ocupa, se couber; senão, o que tem mais espaço.
       const room = (side: number) => (side > 0 ? high - opponent.lateral : opponent.lateral - low);
@@ -242,6 +263,8 @@ export class RivalDriver {
         const free = gap - CAR_LENGTH - (5 - aggression * 3.5);
         limit = free > 0 ? Math.sqrt(opponent.speed ** 2 + 2 * 7 * free) : Math.max(gap > CAR_LENGTH + 0.8 ? 2.5 : 0, opponent.speed - (gap < CAR_LENGTH ? 1 : 2 - free));
       }
+      // Espremido pelo outro carro e sem estar na frente: alivia antes de encostar.
+      if (beside && gap > -YIELD_MARGIN && apart < SQUEEZED) limit = Math.min(limit, Math.max(3, opponent.speed - 4));
       // Chegando lado a lado em uma curva sem estar na frente, cede e entra atrás.
       if (beside && gap > -YIELD_MARGIN && this.cornerWithin(here.meters, 140)) limit = Math.min(limit, Math.max(3, opponent.speed - 3));
     } else {
@@ -250,6 +273,13 @@ export class RivalDriver {
     // Muda de lado aos poucos, como quem gira o volante com calma.
     const step = 3.2 * delta;
     this.shift += clamp(wanted - this.shift, -step, step);
+    // Lado a lado, o espaço do outro carro vale já: o traçado nunca o leva para cima dele.
+    if (opponent && beside) {
+      // Se ele vem para cá, abre espaço antes de ele chegar.
+      const coming = Math.max(0, this.drift * this.passingSide) * REACT_SECONDS;
+      const free = clamp(opponent.lateral + this.passingSide * (CAR_ROOM + coming), low, high) - this.lineOffset[ahead];
+      this.shift = this.passingSide > 0 ? Math.max(this.shift, free) : Math.min(this.shift, free);
+    }
     return limit;
   }
 }
