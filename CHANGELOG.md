@@ -1,3 +1,15 @@
+## [0.37.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste do Asafe pendente**
+
+- Adversário no "Muito difícil" bem mais forte, a pedido do Asafe, que ainda achava fácil. A volta dele cai de cerca de 1:42 para 1:37 no seco, e de 2:00 para 1:57 na chuva. O carro continua igual ao do jogador: muda só o piloto.
+- Ritmo: ele usa quase toda a aderência em cada curva e corrige o volante quando o carro escorrega. Erra pouco, e quando erra é menos.
+- Ultrapassagem: antes ele ficava preso atrás de um carro mais lento. Agora sai de trás, busca o lado de dentro da curva e só cede mais perto dela.
+- Os outros níveis e a adaptativa não mudam.
+
+### Validação
+- Simulação com a física do jogo: 11 voltas seguidas sem sair da pista, e a mesma volta a 30, 60 e 144 quadros por segundo.
+- Largando atrás de um carro mais lento, em 90 s: passou em 15 de 18 corridas, contra 5 de 18 antes (medido na pista da v0.34.2). Com o carro da frente andando sem desviar, ainda há toques.
+
 ## [0.36.1] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

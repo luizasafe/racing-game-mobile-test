@@ -217,14 +217,16 @@ export class Rival {
   private applyProfile() {
     const level = this.difficulty.value;
     if (level !== 'adaptive') {
-      const { skills, pace, lapMs } = LEVELS[level];
+      const { skills, pace, lapMs, expert = false } = LEVELS[level];
       this.driver.skills = skills;
       this.driver.pace = pace;
+      this.driver.expert = expert;
       this.card.textContent = `Faz voltas perto de ${formatLapTime(lapMs).slice(0, -4)} no seco. O carro dele é igual ao seu; muda só o piloto.`;
       return;
     }
     const { skills, targetMs, trim } = this.profile;
     this.driver.skills = skills;
+    this.driver.expert = false;
     this.driver.pace = paceFor(targetMs, skills.steering, skills.braking, trim);
     this.card.textContent = `Direção ${skills.steering} · Frenagem ${skills.braking} · Agressividade ${skills.aggression} · Volta ${formatLapTime(targetMs)} no seco. Ele aprende com cada volta sua, aperta quando você abre vantagem e alivia quando você fica para trás.`;
   }

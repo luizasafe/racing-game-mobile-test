@@ -10,6 +10,8 @@ export interface Level {
   skills: Skills;
   /** 1 é o ritmo da linha de frenagem. */
   pace: number;
+  /** Pilota no limite do carro; o ritmo passa a ser o de `expertPace.ts`. */
+  expert?: boolean;
   /** Volta média, medida em simulação, para mostrar no menu. */
   lapMs: number;
 }
@@ -19,7 +21,7 @@ export const LEVELS: Record<Exclude<Difficulty, 'adaptive'>, Level> = {
   easy: { skills: { steering: 45, braking: 50, aggression: 25 }, pace: 0.8, lapMs: 122000 },
   medium: { skills: { steering: 65, braking: 65, aggression: 45 }, pace: 0.9, lapMs: 114000 },
   hard: { skills: { steering: 82, braking: 82, aggression: 60 }, pace: 1, lapMs: 108000 },
-  expert: { skills: { steering: 95, braking: 95, aggression: 80 }, pace: 1.03, lapMs: 104000 },
+  expert: { skills: { steering: 97, braking: 97, aggression: 90 }, pace: 1, expert: true, lapMs: 97500 },
 };
 /** Nos níveis fixos ele erra por igual em toda curva, não onde o jogador costuma errar. */
 export const LEVEL_TROUBLE = 0.3;
