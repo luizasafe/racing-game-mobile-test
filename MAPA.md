@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.41.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.42.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -37,7 +37,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## Modelo do carro
 - O que todo modelo oferece ao jogo: `src/vehicles/CarVisual.ts`.
-- Hatches de Novatos: `src/vehicles/HatchCar.ts` (materiais, rodas, interior) e `hatchShape.ts` (medidas e peças; cada carro é um `HatchShape`).
+- Hatches de Novatos: `src/vehicles/HatchCar.ts` (materiais, rodas, interior) e `hatchShape.ts` (medidas, estilo e peças; cada carro é uma entrada de `HATCHES`).
 - GT3, forma e partes: `src/vehicles/Gt3Car.ts`, `carShape.ts`, `carParts.ts`, `carWheels.ts`, `bodyLoft.ts`.
 - Pintura e cores: `src/vehicles/gt3Livery.ts`, `carColours.ts`.
 - Interior e painel: `src/vehicles/Gt3Cockpit.ts`, `cockpitDisplay.ts`, `cockpitTextures.ts`, `facePanel.ts`.
@@ -106,4 +106,4 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Versão publicada: `dist/version.json`, criado no build. O app compara sem cache (`src/main.ts`).
 
 ## A fazer
-- Carreira, etapa 2: os outros quatro carros de Novatos (`careerData.ts` já traz os nomes). Etapa 3: som próprio deles. Depois: melhorias e pontos.
+- Carreira, etapa 3: som próprio dos carros de Novatos, que hoje usam o do GT3. Depois: melhorias e pontos.

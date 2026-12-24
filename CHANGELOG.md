@@ -1,3 +1,21 @@
+## [0.42.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
+
+- Carreira, etapa 2, a pedido do Asafe: os outros quatro carros de Novatos, com modelo 3D e física próprios, todos de tração dianteira.
+- Solenne (1.6, 110 cv, 1.080 kg): macio, traseira presa, bom para começar.
+- Bravor RS (2.0, 145 cv, 1.160 kg): o mais forte e o que mais freia; pesado na frente.
+- Ágata SE (1.6, 128 cv, 1.080 kg): seis marchas curtas, giro alto, traseira que ajuda a virar.
+- Faísca TB (1.0 turbo, 116 cv, 1.120 kg): força em baixo giro, marchas longas e teto preto.
+- A Garagem deixa escolher entre os cinco. A escolha fica guardada no aparelho, e o rival corre com o mesmo carro. O progresso das provas vale para a categoria, com qualquer carro.
+- Os cinco ainda usam o som do GT3; os sons próprios são a etapa 3.
+
+### Validação
+- Em reta plana, de 0 a 100 km/h e velocidade máxima: Trovão 10,3 s e 196 km/h; Solenne 10,9 s e 196; Bravor 8,8 s e 205; Ágata 9,4 s e 200; Faísca 11,2 s e 193.
+- Volta do rival no nível difícil, no seco: Bravor e Ágata perto de 2:18, Trovão 2:22, Solenne 2:25 e Faísca 2:27.
+- Nenhum capotou em 160 manobras bruscas por carro. A física do GT3 continua idêntica à da v0.40.0.
+- No navegador: os cinco escolhidos na garagem, na pista e por dentro, e uma prova inteira com cada um dos quatro novos, com piloto automático, e o progresso e a escolha mantidos depois de recarregar.
+- Não testado: iPhone de verdade.
+
 ## [0.41.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
 

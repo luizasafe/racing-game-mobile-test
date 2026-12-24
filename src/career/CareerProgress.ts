@@ -1,5 +1,6 @@
 import type { RaceResult } from '../racing/RaceSession';
-import { CATEGORIES, UNLOCK_POSITION, type Category, type CareerEvent, type CategoryId } from './careerData';
+import type { CarId } from '../physics/carSpecs';
+import { CATEGORIES, UNLOCK_POSITION, type CareerCar, type CareerEvent, type Category, type CategoryId } from './careerData';
 
 // O progresso da carreira, guardado só no aparelho.
 
@@ -12,6 +13,8 @@ export interface EventRecord {
 
 interface Stored {
   category: CategoryId;
+  /** Carro escolhido em cada categoria. */
+  cars: Partial<Record<CategoryId, CarId>>;
   results: Record<string, EventRecord>;
 }
 
@@ -20,12 +23,14 @@ const STORAGE_KEY = 'racing-lab-career-v1';
 export class CareerProgress {
   /** Última categoria usada. */
   private last: CategoryId = CATEGORIES[0].id;
+  private readonly cars: Stored['cars'] = {};
   private readonly results: Record<string, EventRecord> = {};
 
   constructor() {
     try {
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Stored> | null;
       if (CATEGORIES.some(({ id }) => id === stored?.category)) this.last = stored!.category!;
+      for (const { id, cars } of CATEGORIES) if (cars.some((car) => car.id === stored?.cars?.[id])) this.cars[id] = stored!.cars![id];
       for (const { id } of CATEGORIES.flatMap(({ events }) => events)) {
         const { position, timeMs, races } = stored?.results?.[id] ?? {} as Partial<EventRecord>;
         if (Number.isFinite(position) && Number.isFinite(timeMs)) this.results[id] = { position: position!, timeMs: timeMs!, races: races || 1 };
@@ -39,6 +44,15 @@ export class CareerProgress {
 
   set category(id: CategoryId) {
     this.last = id;
+    this.save();
+  }
+
+  carOf({ id, cars }: Category): CareerCar {
+    return cars.find((car) => car.id === this.cars[id]) ?? cars[0];
+  }
+
+  chooseCar({ id }: Category, car: CarId) {
+    this.cars[id] = car;
     this.save();
   }
 
@@ -71,7 +85,7 @@ export class CareerProgress {
 
   private save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ category: this.last, results: this.results } satisfies Stored));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ category: this.last, cars: this.cars, results: this.results } satisfies Stored));
     } catch { /* vale só nesta visita */ }
   }
 }

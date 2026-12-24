@@ -16,10 +16,11 @@ export interface CareerEvent {
 }
 
 export interface CareerCar {
-  /** Ausente em um carro que ainda vai chegar. */
-  id?: CarId;
+  id: CarId;
   name: string;
   about: string;
+  /** Como ele é de dirigir. */
+  style: string;
 }
 
 export interface Category {
@@ -43,17 +44,17 @@ export const CATEGORIES: Category[] = [
   {
     id: 'novatos', name: 'Novatos', about: 'Hatches de rua com tração dianteira.',
     cars: [
-      { id: 'trovao', name: 'Trovão GT', about: '2.0 aspirado · 120 cv · 170 Nm · 990 kg · dianteira' },
-      { name: 'Solenne', about: '1.6 aspirado · 110 cv' },
-      { name: 'Bravor RS', about: '2.0 aspirado · 145 cv' },
-      { name: 'Ágata SE', about: '1.6 aspirado · 128 cv' },
-      { name: 'Faísca TB', about: '1.0 turbo · 116 cv' },
+      { id: 'trovao', name: 'Trovão GT', about: '2.0 aspirado · 120 cv · 990 kg', style: 'O mais leve. Direto e fácil de entender.' },
+      { id: 'solenne', name: 'Solenne', about: '1.6 aspirado · 110 cv · 1.080 kg', style: 'Macio e seguro nas curvas. Bom para começar.' },
+      { id: 'bravor', name: 'Bravor RS', about: '2.0 aspirado · 145 cv · 1.160 kg', style: 'O mais forte. Pesado na frente: cuidado ao acelerar cedo.' },
+      { id: 'agata', name: 'Ágata SE', about: '1.6 aspirado · 128 cv · 1.080 kg', style: 'Seis marchas curtas e motor que gira alto. O mais ágil.' },
+      { id: 'faisca', name: 'Faísca TB', about: '1.0 turbo · 116 cv · 1.120 kg', style: 'Força em baixo giro e marchas longas.' },
     ],
     events: events('novatos', ['Primeira Largada', 'Prova de Fogo', 'Batismo de Chuva']),
   },
   {
     id: 'gt3', name: 'GT3', about: 'Carros de corrida com V8 e aerodinâmica.',
-    cars: [{ id: 'gt3', name: 'GT3 Racing Lab', about: '6.3 V8 · 550 cv · 650 Nm · 1.285 kg · traseira' }],
+    cars: [{ id: 'gt3', name: 'GT3 Racing Lab', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Corrida de verdade, com aerodinâmica e tração traseira.' }],
     events: events('gt3', ['Sprint de Abertura', 'Troféu Interlagos', 'Final na Tempestade']),
   },
 ];

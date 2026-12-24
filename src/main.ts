@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { ClassicVehicle } from './physics/ClassicVehicle';
-import { CARS, type CarId } from './physics/carSpecs';
+import { CARS, type CarId, type HatchId } from './physics/carSpecs';
 import { Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
@@ -151,7 +151,7 @@ async function startGame() {
   const rival = brakingGuide && vehicle instanceof Gt3Vehicle
     ? new Rival(scene, track, brakingGuide.line, vehicle, (id) => (id === 'gt3'
       ? createRivalCar(renderer, atmosphere.reflections, rivalTeam())
-      : new HatchCar(atmosphere.reflections, rivalTeam(), { cockpit: false })))
+      : new HatchCar(id, atmosphere.reflections, rivalTeam(), { cockpit: false })))
     : null;
   const controls = new TouchControls();
   const tiltSteering = new TiltSteering(controls);
@@ -429,7 +429,8 @@ async function startGame() {
     brakingGuide?.line.setCar(CARS[id]);
     rival?.setCar(CARS[id]);
     car.visible = false;
-    carVisual = carVisuals.get(id) ?? new HatchCar(atmosphere.reflections, CAR_COLOURS[ownColour()].team);
+    // O GT3 já nasce no mapa; os outros são feitos quando aparecem.
+    carVisual = carVisuals.get(id) ?? new HatchCar(id as HatchId, atmosphere.reflections, CAR_COLOURS[ownColour()].team);
     carVisuals.set(id, carVisual);
     car = carVisual.object;
     car.visible = true;
@@ -443,7 +444,7 @@ async function startGame() {
   const careerProgress = new CareerProgress();
   if (rival) {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
-      preview: ({ cars }) => { useCar(cars[0].id!); lineUp(); },
+      preview: (id) => { useCar(id); lineUp(); },
       race: (category, event) => {
         careerRace = { category, event };
         careerNote = null;

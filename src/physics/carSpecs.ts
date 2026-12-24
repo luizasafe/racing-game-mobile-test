@@ -3,7 +3,8 @@
 
 const GRAVITY = 9.81;
 
-export type CarId = 'gt3' | 'trovao';
+export type HatchId = 'trovao' | 'solenne' | 'bravor' | 'agata' | 'faisca';
+export type CarId = 'gt3' | HatchId;
 
 export interface CarSpec {
   id: CarId;
@@ -112,7 +113,107 @@ export const TROVAO: CarSpec = {
   shiftSeconds: 0.2,
   brakes: { front: 4900, rear: 2000 },
   maxSteer: 0.5,
-  topSpeed: 190,
+  topSpeed: 196,
+};
+
+/** Solenne: 1.6 de 110 cv, 1.080 kg. O mais fácil: macio, traseira presa e motor que responde cedo. */
+const SOLENNE: CarSpec = {
+  id: 'solenne',
+  driven: 'front',
+  mass: 1155,
+  wheelbase: 2.5,
+  halfTrack: 0.725,
+  body: { halfSize: [0.83, 0.43, 1.95], inertia: [1.38, 1.48, 0.35] },
+  centreOfMass: { x: 0, y: -0.17, z: -0.25 },
+  wheelRadius: 0.305,
+  suspension: { height: 0.128, travel: 0.17, spring: 40000, damper: 3800 },
+  tyre: { front: 1.08, rear: 1.17, loadSensitivity: 0.1, peakSlip: 0.145, shape: 1.3, kerb: 0.94, grass: 0.45 },
+  aero: { downforce: 0.05, drag: 0.37, balanceZ: 0 },
+  engine: {
+    peakTorque: 155, efficiency: 0.9, idle: 850, launch: 2600, redline: 6300, shiftUp: 6100, shiftDown: 4100,
+    stall: 1400, friction: [11, 0.028],
+    curve: [[850, 0.68], [1800, 0.9], [3000, 1], [4400, 0.98], [5600, 0.89], [6100, 0.78], [6300, 0.7], [6500, 0]],
+  },
+  gearTops: [50, 87, 125, 163, 202],
+  shiftSeconds: 0.18,
+  brakes: { front: 5200, rear: 2200 },
+  maxSteer: 0.5,
+  topSpeed: 196,
+};
+
+/** Bravor RS: 2.0 de 145 cv, 1.160 kg. O mais forte e o que mais freia; pesado na frente, abre se acelerar cedo. */
+const BRAVOR: CarSpec = {
+  id: 'bravor',
+  driven: 'front',
+  mass: 1235,
+  wheelbase: 2.58,
+  halfTrack: 0.745,
+  body: { halfSize: [0.86, 0.43, 2], inertia: [1.45, 1.55, 0.36] },
+  centreOfMass: { x: 0, y: -0.15, z: -0.32 },
+  wheelRadius: 0.315,
+  suspension: { height: 0.118, travel: 0.16, spring: 54000, damper: 4700 },
+  tyre: { front: 1.13, rear: 1.14, loadSensitivity: 0.12, peakSlip: 0.13, shape: 1.35, kerb: 0.92, grass: 0.45 },
+  aero: { downforce: 0.12, drag: 0.45, balanceZ: 0.1 },
+  engine: {
+    peakTorque: 200, efficiency: 0.9, idle: 900, launch: 2800, redline: 6500, shiftUp: 6300, shiftDown: 4300,
+    stall: 1400, friction: [14, 0.034],
+    curve: [[900, 0.62], [2200, 0.86], [4000, 1], [4800, 0.97], [5800, 0.88], [6300, 0.79], [6500, 0.7], [6700, 0]],
+  },
+  gearTops: [54, 91, 129, 168, 212],
+  shiftSeconds: 0.17,
+  brakes: { front: 6200, rear: 2500 },
+  maxSteer: 0.48,
+  topSpeed: 205,
+};
+
+/** Ágata SE: 1.6 de 128 cv, 1.080 kg. Gira alto, tem seis marchas curtas e a traseira ajuda a virar. */
+const AGATA: CarSpec = {
+  id: 'agata',
+  driven: 'front',
+  mass: 1155,
+  wheelbase: 2.5,
+  halfTrack: 0.73,
+  body: { halfSize: [0.83, 0.43, 1.93], inertia: [1.32, 1.36, 0.34] },
+  centreOfMass: { x: 0, y: -0.18, z: -0.2 },
+  wheelRadius: 0.305,
+  suspension: { height: 0.128, travel: 0.165, spring: 48000, damper: 4100 },
+  tyre: { front: 1.11, rear: 1.1, loadSensitivity: 0.1, peakSlip: 0.13, shape: 1.33, kerb: 0.93, grass: 0.45 },
+  aero: { downforce: 0.07, drag: 0.39, balanceZ: 0.1 },
+  engine: {
+    peakTorque: 160, efficiency: 0.9, idle: 950, launch: 3000, redline: 7000, shiftUp: 6800, shiftDown: 5000,
+    stall: 1500, friction: [12, 0.03],
+    curve: [[950, 0.55], [2200, 0.75], [3600, 0.92], [4800, 1], [6300, 0.892], [6800, 0.8], [7000, 0.72], [7200, 0]],
+  },
+  gearTops: [46, 74, 103, 133, 164, 200],
+  shiftSeconds: 0.15,
+  brakes: { front: 5400, rear: 2200 },
+  maxSteer: 0.52,
+  topSpeed: 200,
+};
+
+/** Faísca TB: 1.0 turbo de 116 cv, 1.120 kg. Força toda em baixo giro e marchas longas; em alta, o fôlego acaba. */
+const FAISCA: CarSpec = {
+  id: 'faisca',
+  driven: 'front',
+  mass: 1195,
+  wheelbase: 2.53,
+  halfTrack: 0.725,
+  body: { halfSize: [0.83, 0.43, 1.96], inertia: [1.38, 1.46, 0.35] },
+  centreOfMass: { x: 0, y: -0.17, z: -0.24 },
+  wheelRadius: 0.31,
+  suspension: { height: 0.123, travel: 0.17, spring: 45000, damper: 4000 },
+  tyre: { front: 1.09, rear: 1.13, loadSensitivity: 0.105, peakSlip: 0.14, shape: 1.33, kerb: 0.93, grass: 0.45 },
+  aero: { downforce: 0.05, drag: 0.4, balanceZ: 0 },
+  engine: {
+    peakTorque: 160, efficiency: 0.9, idle: 900, launch: 2300, redline: 6000, shiftUp: 5700, shiftDown: 3400,
+    stall: 1300, friction: [9, 0.024],
+    curve: [[900, 0.42], [1500, 0.7], [2000, 1], [4500, 1], [5100, 0.96], [5500, 0.86], [6000, 0.68], [6200, 0]],
+  },
+  gearTops: [51, 92, 134, 175, 214],
+  shiftSeconds: 0.2,
+  brakes: { front: 5400, rear: 2200 },
+  maxSteer: 0.5,
+  topSpeed: 193,
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -165,4 +266,6 @@ function carModel(spec: CarSpec) {
   };
 }
 
-export const CARS: Record<CarId, CarModel> = { gt3: carModel(GT3), trovao: carModel(TROVAO) };
+export const CARS: Record<CarId, CarModel> = {
+  gt3: carModel(GT3), trovao: carModel(TROVAO), solenne: carModel(SOLENNE), bravor: carModel(BRAVOR), agata: carModel(AGATA), faisca: carModel(FAISCA),
+};
