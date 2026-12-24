@@ -59,6 +59,8 @@ export class Gt3Car {
   static lightsOn = false;
   private steering = 0;
   private readonly pods: THREE.Mesh;
+  /** Como cada material e sombra eram antes de o carro virar fantasma. */
+  private solidLook: { materials: { material: THREE.Material; transparent: boolean }[]; casters: THREE.Object3D[] } | null = null;
 
   constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true } = {}) {
     const anisotropy = Math.min(QUALITY.anisotropy, renderer.capabilities.getMaxAnisotropy());
@@ -131,6 +133,34 @@ export class Gt3Car {
     this.pods.visible = input.cockpit === undefined;
     if (input.cockpit) this.cockpit?.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : Gt3Car.lightsOn ? 1.5 : 0.55;
+  }
+
+  /** Quanto o carro aparece: 1 é o carro normal; menos que isso, um fantasma sem sombra. */
+  setOpacity(opacity: number) {
+    const ghost = opacity < 1;
+    if (ghost && !this.solidLook) {
+      const materials = new Set<THREE.Material>(), casters: THREE.Object3D[] = [];
+      this.object.traverse((part) => {
+        if (!(part instanceof THREE.Mesh)) return;
+        for (const material of [part.material].flat()) materials.add(material);
+        if (part.castShadow) casters.push(part);
+      });
+      this.solidLook = { materials: [...materials].map((material) => ({ material, transparent: material.transparent })), casters };
+      this.changeLook(true);
+    } else if (!ghost && this.solidLook) {
+      this.changeLook(false);
+      this.solidLook = null;
+    }
+    this.solidLook?.materials.forEach(({ material }) => { material.opacity = opacity; });
+  }
+
+  private changeLook(ghost: boolean) {
+    for (const { material, transparent } of this.solidLook!.materials) {
+      material.transparent = ghost || transparent;
+      material.opacity = 1;
+      material.needsUpdate = true;
+    }
+    for (const part of this.solidLook!.casters) part.castShadow = !ghost;
   }
 
   /**

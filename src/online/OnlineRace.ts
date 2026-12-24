@@ -3,7 +3,7 @@ import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
 import type { VehicleState } from '../physics/VehicleBody';
 import { around, locateOnTrack } from '../racing/trackPosition';
 import type { Track } from '../tracks/Track';
-import { drawHold, lightsOutAt, type StartSignal } from '../ui/RaceStart';
+import { drawHold, lightsOutAt, type RaceMode, type StartSignal } from '../ui/RaceStart';
 import type { Gt3Car } from '../vehicles/Gt3Car';
 import { FriendCar, pack } from './FriendCar';
 import { OnlinePanel } from './OnlinePanel';
@@ -32,6 +32,8 @@ export interface OnlineRaceOptions {
   wet(): boolean;
   /** Leva os dois ao grid e acende as luzes na hora combinada. */
   begin(signal: StartSignal): void;
+  /** O amigo terminou, com o tempo que o aparelho dele mediu. */
+  friendFinished(timeMs: number): void;
   /** Põe os carros no grid, sem largar. */
   prepare(): void;
   /** O amigo entrou ou saiu. */
@@ -46,6 +48,8 @@ export class OnlineRace {
   private readonly room = new Room();
   private friend: FriendCar | null = null;
   private run = 0;
+  /** Do que está valendo, ou do último: REINICIAR repete o mesmo. */
+  private mode: RaceMode = 'race';
   private racing = false;
   private lastSent = 0;
   private node = -1;
@@ -62,6 +66,7 @@ export class OnlineRace {
         this.panel.setOpen(false);
         options.configure();
       },
+      trial: () => this.requestStart('trial'),
       toggled: () => options.panelToggled(),
     });
     this.menuButton.type = 'button';
@@ -124,10 +129,10 @@ export class OnlineRace {
    * Alguém pediu a largada (menu, REINICIAR ou controle). Devolve `false`
    * quando não há amigo e a corrida é só deste aparelho.
    */
-  requestStart() {
+  requestStart(mode = this.mode) {
     if (!this.connected) return this.panel.open;
-    if (this.room.role === 'host') this.start();
-    else if (this.racing) this.room.send({ t: 'again' });
+    if (this.room.role === 'host') this.start(mode);
+    else if (this.racing) this.room.send({ t: 'again', mode });
     return true;
   }
 
@@ -164,8 +169,8 @@ export class OnlineRace {
     return this.friend?.read() ?? null;
   }
 
-  render(delta: number, camera: THREE.Camera) {
-    this.friend?.render(delta, camera);
+  render(delta: number, camera: THREE.Camera, player: THREE.Vector3) {
+    this.friend?.render(delta, camera, player);
   }
 
   showGap(playerKmh: number) {
@@ -178,29 +183,33 @@ export class OnlineRace {
     this.friend?.dispose();
   }
 
-  private start() {
+  private start(mode: RaceMode) {
     if (!this.connected) return;
-    const signal = { at: performance.now() + START_DELAY_MS, hold: drawHold(), laps: this.options.laps(), wet: this.options.wet() };
+    const signal = { at: performance.now() + START_DELAY_MS, hold: drawHold(), laps: mode === 'trial' ? 0 : this.options.laps(), wet: this.options.wet(), mode };
     this.room.send({ t: 'start', run: this.run + 1, ...signal });
     this.begin(this.run + 1, signal);
   }
 
   private raceMessage(message: RaceMessage) {
     if (message.t === 'again') {
-      if (this.room.role === 'host' && this.racing) this.start();
+      if (this.room.role === 'host' && this.racing) this.start(message.mode === 'trial' ? 'trial' : 'race');
       return;
     }
     if (message.t === 'finish') {
-      if (message.run === this.run && Number.isFinite(message.timeMs)) this.friendFinishMs = message.timeMs;
+      if (message.run !== this.run || !Number.isFinite(message.timeMs)) return;
+      this.friendFinishMs = message.timeMs;
+      this.options.friendFinished(message.timeMs);
       return;
     }
-    const { run, at, hold, laps, wet } = message;
+    const { run, at, hold, laps, wet, mode } = message;
     if (this.room.role !== 'guest' || ![run, at, hold, laps].every(Number.isFinite)) return;
-    this.begin(run, { at: this.room.toLocal(at), hold, laps, wet: wet === true });
+    this.begin(run, { at: this.room.toLocal(at), hold, laps, wet: wet === true, mode: mode === 'trial' ? 'trial' : 'race' });
   }
 
   private begin(run: number, signal: StartSignal) {
     this.run = run;
+    this.mode = signal.mode;
+    this.friend?.setGhost(signal.mode === 'trial');
     this.lightsOut = lightsOutAt(signal);
     this.ownFinishMs = this.friendFinishMs = null;
     this.racing = this.panel.racing = true;

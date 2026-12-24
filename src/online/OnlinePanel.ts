@@ -6,6 +6,8 @@ import { CODE_LENGTH, readableCode, type Room } from './Room';
 export interface OnlinePanelActions {
   /** Quem criou a sala escolhe as voltas e larga. */
   configure(): void;
+  /** Quem criou a sala começa a tomada de tempo. */
+  trial(): void;
   /** A tela abriu ou fechou. */
   toggled(open: boolean): void;
 }
@@ -166,6 +168,7 @@ export class OnlinePanel {
           text: `Você é o carro laranja e seu amigo é o azul. Atraso entre vocês: ${Math.max(1, Math.round(room.delay))} ms.${
             room.role === 'host' ? '' : ' Espere: quem criou a sala dá a largada.'}`,
           main: room.role === 'host' ? { label: 'ESCOLHER VOLTAS E LARGAR', run: () => this.actions.configure() } : undefined,
+          second: room.role === 'host' ? { label: 'TOMADA DE TEMPO', run: () => this.actions.trial() } : undefined,
           leave: 'SAIR DA SALA',
         };
       case 'failed':

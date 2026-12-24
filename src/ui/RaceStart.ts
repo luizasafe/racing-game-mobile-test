@@ -19,7 +19,11 @@ export interface StartSignal {
   laps: number;
   /** Corrida na chuva, também escolha de quem criou a sala. */
   wet: boolean;
+  mode: RaceMode;
 }
+
+/** Corrida, com luzes de largada, ou tomada de tempo, com os carros já embalados. */
+export type RaceMode = 'race' | 'trial';
 
 export const drawHold = () => HOLD.min + Math.random() * (HOLD.max - HOLD.min);
 
@@ -31,6 +35,8 @@ export interface RaceStartActions {
   start(): void;
   /** Só com corrida online disponível: abre a sala. */
   online?(): void;
+  /** Tomada de tempo, quando o carro permite. */
+  trial?(): void;
 
   /** Põe os carros no grid. */
   prepare(): void;
@@ -53,11 +59,13 @@ export class RaceStart {
       <h2>Racing Lab</h2>
       <p>Interlagos</p>
       <button type="button" class="start-race">COMEÇAR CORRIDA</button>
+      ${actions.trial ? '<button type="button" class="start-trial">TOMADA DE TEMPO</button>' : ''}
       ${actions.online ? '<button type="button" class="start-online">CORRER COM AMIGO</button>' : ''}
       <button type="button" class="start-settings">OPÇÕES</button>
       <p class="start-pad-hint">No controle: A/✕ ou Start para começar.</p>
     </div>`;
     this.menu.querySelector('.start-race')!.addEventListener('click', () => this.actions.start());
+    this.menu.querySelector('.start-trial')?.addEventListener('click', () => this.actions.trial?.());
     this.menu.querySelector('.start-online')?.addEventListener('click', () => this.actions.online?.());
     this.menu.querySelector('.start-settings')!.addEventListener('click', () => this.actions.openSettings());
     this.lights.className = 'start-lights';
@@ -66,6 +74,11 @@ export class RaceStart {
     this.lights.innerHTML = '<i></i>'.repeat(LIGHTS);
     parent.classList.add('is-start-menu');
     parent.append(this.menu, this.lights);
+  }
+
+  /** Acrescenta um cartão ao menu de abertura. */
+  add(element: HTMLElement) {
+    this.menu.append(element);
   }
 
   get inMenu() {
@@ -96,6 +109,14 @@ export class RaceStart {
     this.lights.hidden = false;
     this.show(0);
     this.actions.prepare();
+  }
+
+  /** Vai para a pista sem grid nem luzes. */
+  roll() {
+    this.phase = 'racing';
+    this.menu.hidden = true;
+    this.lights.hidden = true;
+    this.parent.classList.remove('is-start-menu');
   }
 
   /** Chame só com o jogo andando: pausado, a contagem espera. */

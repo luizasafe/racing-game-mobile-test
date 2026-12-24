@@ -1,11 +1,12 @@
 import type { DataConnection, Peer } from 'peerjs';
+import type { RaceMode } from '../ui/RaceStart';
 
 // A sala: liga dois aparelhos sem servidor próprio. O serviço gratuito do PeerJS
 // só apresenta um ao outro; depois, os dados da corrida vão direto entre eles
 // (ou por um retransmissor, quando a rede não deixa ligar direto).
 
 /** Mude quando o formato das mensagens mudar: versões diferentes não se entendem. */
-const PROTOCOL = 4;
+const PROTOCOL = 5;
 const PEER_PREFIX = 'racing-lab-sala-';
 const ID_LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const STATE_CHANNEL = 100;
@@ -22,7 +23,7 @@ const CLOCK_SAMPLES = 10;
 const NETWORK_TRIES = 2;
 
 export type RoomStatus = 'off' | 'creating' | 'waiting' | 'joining' | 'connected' | 'failed';
-export type RaceMessage = { t: 'start'; run: number; at: number; hold: number; laps: number; wet: boolean } | { t: 'again' } | { t: 'finish'; run: number; timeMs: number };
+export type RaceMessage = { t: 'start'; run: number; at: number; hold: number; laps: number; wet: boolean; mode: RaceMode } | { t: 'again'; mode: RaceMode } | { t: 'finish'; run: number; timeMs: number };
 type Message = RaceMessage | { t: 'ping'; at: number } | { t: 'pong'; at: number; now: number } | { t: 'bye' | 'full' | 'version' };
 
 const PROBLEMS = {

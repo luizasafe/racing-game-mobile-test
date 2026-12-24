@@ -74,6 +74,12 @@ export class FriendVehicle extends VehicleBody {
     return this.latest?.braking ?? true;
   }
 
+  /** Fantasma: ninguém encosta nele. */
+  setGhost(ghost: boolean) {
+    // Grupos do Rapier: 16 bits de quem ele é e 16 de com quem ele bate.
+    this.chassis.collider(0).setCollisionGroups(ghost ? 0 : 0xffffffff);
+  }
+
   /** Posição nova dele; as que chegam fora de ordem são ignoradas. */
   receive(state: FriendState) {
     if (!this.latest || state.time > this.latest.time) this.latest = state;

@@ -27,6 +27,9 @@ import { OnlineRace } from './online/OnlineRace';
 import { RaceStart, type StartSignal } from './ui/RaceStart';
 import { Qualifying, type QualifyingResult } from './racing/Qualifying';
 import { QualifyingPanel } from './ui/QualifyingPanel';
+import { TimeTrialPanel, seconds } from './ui/TimeTrialPanel';
+import { TimeTrial } from './racing/TimeTrial';
+import { TrialHistory } from './racing/trialHistory';
 import { RaceSetup } from './ui/RaceSetup';
 import { RaceResultPanel } from './ui/RaceResultPanel';
 import { DRY, WET } from './racing/roadGrip';
@@ -152,12 +155,13 @@ async function startGame() {
     vehicle.reset();
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
     if (rival) rival.pole = online?.connected ? null : raceSetup.pole;
-    // Na classificação o jogador anda sozinho.
-    rival?.setEnabled(rivalChosen && !online?.connected && !qualifying.active);
+    // Na classificação e na tomada de tempo o jogador anda sozinho.
+    rival?.setEnabled(rivalChosen && !online?.connected && !qualifying.active && !trial?.active);
     rival?.restart();
     if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
     online?.lineUp();
-    session.reset(online?.connected ? signal?.laps ?? 0 : qualifying.active ? 0 : chosenLaps());
+    if (trial?.active) trial.place();
+    session.reset(online?.connected ? signal?.laps ?? 0 : qualifying.active || trial?.active ? 0 : chosenLaps());
     odometer.reset();
     lapTimer.resetRun();
     recorder.restart();
@@ -165,7 +169,7 @@ async function startGame() {
     controls.stop();
     tyreMarks.lift();
     tyreSmoke.clear();
-    statusElement.textContent = 'No grid de largada';
+    statusElement.textContent = trial?.active ? 'Tomada de tempo' : 'No grid de largada';
   }
   resetButton.addEventListener('click', () => restartRace());
 
@@ -297,6 +301,7 @@ async function startGame() {
   const raceStart = new RaceStart(sceneElement, {
     prepare: () => { raceSetup.close(); resultPanel.close(); lineUp(); },
     start: () => raceSetup.open(),
+    trial: rival ? () => startTrial() : undefined,
     online: rival ? () => online?.openPanel() : undefined,
     go: () => { controls.start(); rival?.go(); session.go(); },
     openSettings: () => menu.toggle(),
@@ -315,7 +320,7 @@ async function startGame() {
   });
   setWeather(rainChoice?.() === 'rain');
   const chosenLaps = () => Number(lapChoice());
-  const resultPanel = new RaceResultPanel(sceneElement, { again: () => requestStart(), menu: () => quitRace() });
+  const resultPanel = new RaceResultPanel(sceneElement, { again: () => restartRace(), menu: () => quitRace() });
   /** LARGAR na tela de configuração. */
   function startFromSetup() {
     raceSetup.close();
@@ -326,7 +331,7 @@ async function startGame() {
   }
   /** Com um amigo na sala, os dois largam juntos; sem ele, só este aparelho. */
   function requestStart() {
-    if (!online?.requestStart()) raceStart.begin();
+    if (!online?.requestStart('race')) raceStart.begin();
   }
   // Classificação: voltas sozinho antes da corrida; a melhor decide o grid.
   const qualifying = new Qualifying();
@@ -373,6 +378,7 @@ async function startGame() {
   /** Abandona a corrida e volta ao menu de abertura. */
   function quitRace() {
     raceSetup.quit();
+    endTrial();
     resultPanel.close();
     raceSetup.close();
     raceStart.showMenu();
@@ -385,23 +391,104 @@ async function startGame() {
     controls.releaseAll();
     controls.stop();
   }
+  // Tomada de tempo: uma volta lançada, sozinho ou com o amigo como fantasma.
+  const trialHistory = new TrialHistory();
+  const trialPanel = new TimeTrialPanel(sceneElement, trialHistory);
+  raceStart.add(trialPanel.card);
+  /** Volta desta tomada, já terminada. */
+  let trialLapMs: number | null = null;
+  /** Um amigo largou junto nesta tomada. */
+  let trialShared = false;
+  const trial = brakingGuide && vehicle instanceof Gt3Vehicle ? new TimeTrial(track, brakingGuide.line, vehicle, {
+    countdown: (left) => {
+      trialPanel.announce(String(left), 'Prepare-se: o carro vai ser seu');
+      engineAudio.beep(660);
+    },
+    takeOver: () => {
+      controls.start();
+      trialPanel.announce('VALENDO!', 'O carro é seu', 1.6);
+      engineAudio.beep(1100, 0.35);
+    },
+    finished: (lapMs) => {
+      trialLapMs = lapMs;
+      const before = trialHistory.add(lapMs, wet);
+      trialPanel.announce(formatLapTime(lapMs), before === null ? 'Sua primeira marca'
+        : lapMs < before ? `Novo recorde! ${seconds(before - lapMs)} s mais rápido` : `${seconds(lapMs - before)} s acima do seu melhor`);
+      if (trialShared) online?.finish(lapMs);
+      const friendMs = trialShared ? online?.timing?.friendFinishMs : null;
+      if (friendMs) trialHistory.setFriend(friendMs);
+      trialPanel.refresh();
+      controls.releaseAll();
+      controls.stop();
+    },
+    over: () => {
+      if (!trialShared) return quitRace();
+      trialPanel.quiet();
+      resultPanel.showTrial(trialLapMs!, trialHistory.recent[0].friendMs ?? null);
+    },
+  }) : null;
+  /** Botão do menu e REINICIAR durante a tomada. Com um amigo ligado, os dois saem juntos. */
+  function startTrial() {
+    if (!online?.connected) beginTrial(null);
+    else if (online.waitingHost) online.openPanel();
+    else online.requestStart('trial');
+  }
+  function beginTrial(agreed: StartSignal | null) {
+    endQualifying();
+    raceSetup.close();
+    resultPanel.close();
+    raceSetup.restart = startTrial;
+    trialLapMs = null;
+    trialShared = agreed !== null;
+    trial!.start(agreed?.at);
+    raceStart.roll();
+    lineUp();
+    trialPanel.announce('VOLTA LANÇADA', 'O carro vem sozinho e é seu quando cruzar a linha de largada');
+  }
+  function endTrial() {
+    if (!trial?.active) return;
+    trial.stop();
+    trialPanel.quiet();
+    raceSetup.restart = null;
+  }
   let rivalChosen = false;
   const online: OnlineRace | null = rival && vehicle instanceof Gt3Vehicle ? new OnlineRace({
     parent: sceneElement, track, scene, player: vehicle, guestSpot: rival.gridSpot,
     createVisual: () => createRivalCar(renderer, atmosphere.reflections),
-    begin: (agreed) => { if (menuOpen) menu.toggle(); endQualifying(); signal = agreed; raceStart.begin(agreed); },
+    begin: (agreed) => {
+      if (menuOpen) menu.toggle();
+      endQualifying();
+      signal = agreed;
+      if (agreed.mode === 'trial') return beginTrial(agreed);
+      endTrial();
+      raceStart.begin(agreed);
+    },
+    friendFinished: (timeMs) => {
+      if (!trialShared || trialLapMs === null) return;
+      trialHistory.setFriend(timeMs);
+      trialPanel.refresh();
+      if (trial?.active && resultPanel.isOpen) resultPanel.showTrial(trialLapMs, timeMs);
+    },
     laps: chosenLaps,
     wet: () => rainChoice?.() === 'rain',
     configure: () => raceSetup.open(),
     prepare: lineUp,
     // O amigo toma o lugar do adversário do jogo.
-    presence: (connected) => { if (connected) { rival.setEnabled(false); endQualifying(); } refreshPause(); },
+    presence: (connected) => {
+      if (connected) {
+        rival.setEnabled(false);
+        // Quem andava sozinho volta ao menu; em uma tomada com o amigo, a ligação só caiu e voltou.
+        if (trial?.active && !trialShared) quitRace();
+        else if (!trial?.active) endQualifying();
+      }
+      refreshPause();
+    },
     panelToggled: () => { controls.releaseAll(); refreshPause(); },
   }) : null;
   /** A/✕ ou Start nas telas fora da pista; devolve `false` durante a pilotagem. */
   function advance() {
     if (qualifyingPanel.open) raceFromQualifying();
-    else if (resultPanel.isOpen) requestStart();
+    else if (resultPanel.isOpen) restartRace();
     else if (raceSetup.isOpen) startFromSetup();
     else if (raceStart.inMenu) raceSetup.open();
     else return false;
@@ -434,7 +521,7 @@ async function startGame() {
     }
     menu.add(1, settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
       rivalChosen = on;
-      if (!online?.connected) rival.setEnabled(on);
+      if (!online?.connected && !trial?.active) rival.setEnabled(on);
     }, {
       initial: true, labels: ['LIGADO', 'DESLIGADO'],
     })));
@@ -528,13 +615,16 @@ async function startGame() {
     const padInput = gamepad.poll();
     const running = !paused || !state;
     if (running) raceStart.update(delta);
-    const input = padInput ?? controls.getInput();
+    let input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
     const stopped = raceStart.held || session.finished || (!paused && (menuOpen || raceSetup.isOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
-    if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active;
+    if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active && !trial?.driving;
     if (state) input.assist = assists?.update(state);
-    if (running && state) rival?.think(delta, state);
+    if (running && state) {
+      input = trial?.drive(delta, state) ?? input;
+      rival?.think(delta, state);
+    }
     online?.sync();
     if (running) state = vehicle.update(delta, input);
     state = state!;
@@ -556,6 +646,7 @@ async function startGame() {
       otherMeters: online?.connected ? online.friendMeters : rival?.raceMeters ?? null,
       online: online?.timing,
     })) showResult();
+    if (running) trial?.update(delta, lapState, meters, state.speedKmh);
     const rearView = gamepad.lookBack || stickLooksBack(gamepad.look);
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
@@ -610,7 +701,7 @@ async function startGame() {
 
     fallingRain.update(running ? delta : 0, camera, cameraSwitch.inside && !rearView);
     rival?.render(running ? delta : 0, camera);
-    online?.render(running ? delta : 0, camera);
+    online?.render(running ? delta : 0, camera, visualPosition);
 
     const now = performance.now();
     const frameMs = now - lastFrame;
