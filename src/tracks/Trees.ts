@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { QUALITY } from '../graphics/quality';
 import type { Block, Ground } from './Surroundings';
 import { createRandom } from './sceneTools';
 import type { Track } from './Track';
@@ -8,6 +7,7 @@ import type { Track } from './Track';
 // Árvores com folhagem recortada. Cada tipo é uma malha só, repetida em grupos
 // por região, para o aparelho desenhar apenas as que estão à vista.
 
+const TREES = 900;
 const REGION = 170;
 const LEAF_SIZE = 256;
 
@@ -140,7 +140,7 @@ export function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city:
     list.push({ x, z, kind, scale: 0.75 + random() * 0.65 });
     planted++;
   };
-  for (let attempt = 0; attempt < QUALITY.trees * 1.7 && planted < QUALITY.trees; attempt++) {
+  for (let attempt = 0; attempt < 1500 && planted < TREES; attempt++) {
     const node = nodes[Math.floor(random() * nodes.length)];
     const x = node.x + (random() * 2 - 1) * 210, z = node.z + (random() * 2 - 1) * 210;
     // Bosques de um mesmo tipo, com algumas árvores soltas.

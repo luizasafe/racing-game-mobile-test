@@ -16,6 +16,17 @@
 - Corrida online com dois navegadores e serviço de apresentação local: os dois largam com o tempo de quem criou a sala.
 - Os valores de aderência na chuva são estimados. FPS real e teste no iPhone: pendentes.
 
+## [0.28.2] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no computador do Asafe pendente**
+
+- Desempenho no computador, relatado pelo Asafe: caiu de 144 para cerca de 60 FPS, com travadas, depois da v0.26.0. A meta agora é acompanhar a tela, e não só 60 FPS.
+- O computador volta à mesma sombra, às mesmas árvores e à mesma grama do celular. Fica só a nitidez das texturas vistas de lado.
+- A imagem não é mais desenhada acima da resolução da tela. Essa subida automática pesava e podia travar o jogo a cada troca.
+- Retrovisores iguais aos do celular: um por vez e, em telas acima de 60 Hz, com intervalo entre os desenhos. Se o ritmo da tela cair, eles ficam mais espaçados.
+
+### Validação
+- Build e navegador simulado nas duas versões. FPS real só no aparelho: teste no computador pendente.
+
 ## [0.28.1] — 2026-12-24
 **Status: implementada e verificada em simulação — teste entre dois aparelhos de verdade pendente**
 

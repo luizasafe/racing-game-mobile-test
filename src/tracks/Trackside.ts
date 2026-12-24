@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { NOT_IN_MIRRORS } from '../graphics/layers';
-import { QUALITY } from '../graphics/quality';
 import { createRandom } from './sceneTools';
 import { ribbon, type Offset } from './ribbon';
 import { offsetPoint, WALL_THICKNESS, type Track, type TrackNode } from './Track';
@@ -151,9 +150,8 @@ export function addBarriers(scene: THREE.Scene, track: Track, brakingZones: numb
 }
 
 const TUFT_CHUNK = 50;
-const { tuftsPerMeter: TUFTS_PER_METER, tuftFade: TUFT_FADE } = QUALITY;
-/** Folga para o meio do trecho, que fica a até meia extensão do tufo mais próximo. */
-const TUFT_REACH = TUFT_FADE[1] + 23;
+const TUFT_REACH = 95;
+const TUFTS_PER_METER = 3.4;
 
 function tuftTexture() {
   const canvas = document.createElement('canvas');
@@ -195,7 +193,7 @@ export function addGrassTufts(scene: THREE.Scene, track: Track) {
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', /* glsl */`
       // Encolhe com a distância, para surgir sem salto.
       float away = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz, cameraPosition.xz);
-      transformed *= 1.0 - smoothstep(${TUFT_FADE.map((metres) => metres.toFixed(1)).join(', ')}, away);
+      transformed *= 1.0 - smoothstep(38.0, 72.0, away);
       #include <project_vertex>`);
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;');

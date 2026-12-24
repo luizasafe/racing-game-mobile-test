@@ -62,7 +62,7 @@ export class Gt3Car {
 
   constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true } = {}) {
     const anisotropy = Math.min(QUALITY.anisotropy, renderer.capabilities.getMaxAnisotropy());
-    const detail = cockpit ? QUALITY.liveryDetail : QUALITY.rivalLiveryDetail;
+    const detail = cockpit ? 1 : 0.5;
     const glossy = { envMap, metalness: 0.2, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true };
     const paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: createLiveryTexture(anisotropy, team, detail) });
     const plainPaint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, side: THREE.DoubleSide });
