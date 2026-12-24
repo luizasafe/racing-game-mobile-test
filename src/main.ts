@@ -14,13 +14,21 @@ import { EngineAudio } from './audio/EngineAudio';
 import { ChaseCamera } from './camera/ChaseCamera';
 import { CockpitCamera } from './camera/CockpitCamera';
 import { CameraSwitch } from './camera/CameraSwitch';
+import { Rain } from './effects/Rain';
 import { TyreMarks } from './effects/TyreMarks';
 import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { Atmosphere } from './graphics/Atmosphere';
+import { IS_COMPUTER } from './graphics/quality';
+import { NOT_IN_MIRRORS } from './graphics/layers';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
 import { OnlineRace } from './online/OnlineRace';
-import { RaceStart } from './ui/RaceStart';
+import { RaceStart, type StartSignal } from './ui/RaceStart';
+import { RaceSetup } from './ui/RaceSetup';
+import { RaceResultPanel } from './ui/RaceResultPanel';
+import { DRY, WET } from './racing/roadGrip';
+import { RaceSession } from './racing/RaceSession';
+import { createOdometer } from './racing/trackPosition';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
@@ -49,7 +57,7 @@ document.addEventListener('touchstart', (event) => {
   }
   if (event.touches.length !== 1) return;
   // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .settings-overlay, .start-menu, .online-panel')) return;
+  if ((event.target as Element).closest('.gear-button, .settings-overlay, .start-menu, .online-panel, .race-setup')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -71,18 +79,31 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     .catch(() => { /* Sem o serviço o jogo funciona igual. */ });
 }
 
+/** Mais longe que isto, em metros, a água do outro carro não faz diferença. */
+const SPRAY_SEEN = 140;
+
 async function startGame() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 960);
+  camera.layers.enable(NOT_IN_MIRRORS);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  const resolution = new AdaptiveResolution(renderer);
+  // Cada quadro soma a cena e os retrovisores; as contagens do diagnóstico valem para tudo.
+  renderer.info.autoReset = false;
+  /** O aparelho não segurou o ritmo: retrovisores mais espaçados e, no computador, sombra mais leve. */
+  let economy = false;
+  const resolution = new AdaptiveResolution(renderer, () => {
+    if (economy || (!IS_COMPUTER && !cameraSwitch.inside)) return false;
+    economy = true;
+    if (IS_COMPUTER) atmosphere.lighten();
+    return true;
+  });
   renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   sceneElement.appendChild(renderer.domElement);
 
   const atmosphere = new Atmosphere(renderer, scene);
   const track = createInterlagos();
-  addTrackScene(scene, track, atmosphere.reflections);
+  const ground = addTrackScene(scene, track, atmosphere.reflections);
 
   const carVisual = new Gt3Car(renderer, atmosphere.reflections);
   const car = carVisual.object;
@@ -108,12 +129,29 @@ async function startGame() {
   resetButton.textContent = 'REINICIAR';
   resetButton.setAttribute('aria-label', 'Reiniciar veículo');
   sceneElement.appendChild(resetButton);
+  /** Muda pista, céu, som e adversário entre seco e chuva; só entre uma corrida e outra. */
+  function setWeather(rain: boolean) {
+    if (rain === wet || !(vehicle instanceof Gt3Vehicle)) return;
+    wet = rain;
+    const grip = wet ? WET : DRY;
+    vehicle.setGrip(grip);
+    brakingGuide?.line.setGrip(grip.road);
+    atmosphere.setRain(wet);
+    ground.setWet(wet);
+    fallingRain.visible = tyreMarks.wet = tyreSmoke.wet = Gt3Car.lightsOn = engineAudio.wet = wet;
+    lapTimer.useRecord(recordKey(wet));
+  }
   function lineUp() {
+    setWeather(online?.connected && signal ? signal.wet : rainChoice?.() === 'rain');
     vehicle.reset();
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
+    if (rival) rival.pole = online?.connected ? null : raceSetup.pole;
     rival?.setEnabled(rivalChosen && !online?.connected);
     rival?.restart();
+    if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
     online?.lineUp();
+    session.reset(online?.connected ? signal?.laps ?? 0 : chosenLaps());
+    odometer.reset();
     lapTimer.resetRun();
     recorder.restart();
     controls.releaseAll();
@@ -122,15 +160,19 @@ async function startGame() {
     tyreSmoke.clear();
     statusElement.textContent = 'No grid de largada';
   }
-  resetButton.addEventListener('click', () => requestStart());
+  resetButton.addEventListener('click', () => restartRace());
 
-  const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v2`);
+  let wet = false;
+  const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${rain ? '-chuva' : ''}`;
+  const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
   const lapDisplay = document.createElement('div');
   lapDisplay.className = 'lap-display';
   lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>—</strong></div>
     <div><span>TEMPO</span><strong data-lap-time>00:00.000</strong></div>
     <div><span>ÚLTIMA</span><strong data-last-lap>--:--.---</strong></div>
-    <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>`;
+    <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>
+    <div data-position-row hidden><span>POSIÇÃO</span><strong data-position>—</strong></div>
+    <div data-total-row hidden><span>TOTAL</span><strong data-total>00:00.000</strong></div>`;
   if (rival) lapDisplay.append(rival.gapRow);
   sceneElement.appendChild(lapDisplay);
   const lapNumberElement = lapDisplay.querySelector<HTMLElement>('[data-lap]')!;
@@ -138,6 +180,14 @@ async function startGame() {
   const lastLapElement = lapDisplay.querySelector<HTMLElement>('[data-last-lap]')!;
   const bestLapElement = lapDisplay.querySelector<HTMLElement>('[data-best-lap]')!;
   let lastLapUiUpdate = 0;
+  const positionElement = lapDisplay.querySelector<HTMLElement>('[data-position]')!;
+  const totalElement = lapDisplay.querySelector<HTMLElement>('[data-total]')!;
+  const positionRow = lapDisplay.querySelector<HTMLElement>('[data-position-row]')!;
+  const totalRow = lapDisplay.querySelector<HTMLElement>('[data-total-row]')!;
+  const session = new RaceSession(track.nodes.length * track.spacing);
+  const odometer = createOdometer(track);
+  /** Voltas e tempo que vieram de quem criou a sala. */
+  let signal: StartSignal | null = null;
 
   const speedDisplay = document.createElement('div');
   speedDisplay.className = 'speed-display';
@@ -149,6 +199,7 @@ async function startGame() {
   const cameraSwitch = new CameraSwitch(sceneElement, camera);
   const tyreMarks = new TyreMarks(scene);
   const tyreSmoke = new TyreSmoke(scene);
+  const fallingRain = new Rain(scene);
   const visualPosition = new THREE.Vector3();
   const visualQuaternion = new THREE.Quaternion();
   const clock = new THREE.Clock();
@@ -177,7 +228,8 @@ async function startGame() {
   const fpsDisplay = new FpsDisplay(diagnosticsPanel);
   sceneElement.append(diagnosticsPanel, fpsDisplay.badge);
   const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId }, track);
-  recorder.onLap = (lap) => rival?.learn(lap);
+  // Ele aprende só com voltas no seco: na chuva todo mundo é mais lento, e ele já desconta isso.
+  recorder.onLap = (lap) => { if (!wet) rival?.learn(lap); };
   const telemetryControls = document.createElement('div');
   telemetryControls.className = 'telemetry-controls';
   telemetryControls.innerHTML = `
@@ -190,7 +242,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
-      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? 'ligado' : 'desligado'}` : ''}`,
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? 'ligado' : 'desligado'}` : ''}`,
     ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
@@ -224,36 +276,87 @@ async function startGame() {
       settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
   }
   const raceStart = new RaceStart(sceneElement, {
-    prepare: lineUp,
-    start: () => requestStart(),
+    prepare: () => { raceSetup.close(); resultPanel.close(); lineUp(); },
+    start: () => raceSetup.open(),
     online: rival ? () => online?.openPanel() : undefined,
-    go: () => { controls.start(); rival?.go(); },
+    go: () => { controls.start(); rival?.go(); session.go(); },
     openSettings: () => menu.toggle(),
   });
+  const raceSetup = new RaceSetup(sceneElement, {
+    start: () => startFromSetup(),
+    back: () => {},
+  });
+  const lapChoice = raceSetup.addChoice({
+    key: 'laps', label: 'Voltas', initial: '3',
+    options: [['1', '1'], ['3', '3'], ['5', '5'], ['10', '10'], ['0', 'Livre']],
+  });
+  const rainChoice = classicCar ? null : raceSetup.addChoice({
+    key: 'weather', label: 'Tempo', initial: 'dry', options: [['dry', 'Seco'], ['rain', 'Chuva']],
+    onChange: (choice) => setWeather(choice === 'rain'),
+  });
+  setWeather(rainChoice?.() === 'rain');
+  const chosenLaps = () => Number(lapChoice());
+  const resultPanel = new RaceResultPanel(sceneElement, { again: () => requestStart(), menu: () => quitRace() });
+  /** LARGAR na tela de configuração. */
+  function startFromSetup() {
+    raceSetup.close();
+    // Com um amigo não há nada antes do grid: os dois largam juntos.
+    if (!online?.connected) raceSetup.beforeStart(requestStart);
+    else if (online.waitingHost) online.openPanel();
+    else requestStart();
+  }
   /** Com um amigo na sala, os dois largam juntos; sem ele, só este aparelho. */
   function requestStart() {
     if (!online?.requestStart()) raceStart.begin();
+  }
+  function restartRace() {
+    if (raceSetup.restart) raceSetup.restart();
+    else requestStart();
+  }
+  /** Abandona a corrida e volta ao menu de abertura. */
+  function quitRace() {
+    raceSetup.quit();
+    resultPanel.close();
+    raceSetup.close();
+    raceStart.showMenu();
+    lineUp();
+    statusElement.textContent = 'Pronto para pilotar';
+  }
+  function showResult() {
+    resultPanel.show(session.summary!, online?.connected ? 'Amigo' : 'Rival');
+    controls.releaseAll();
+    controls.stop();
   }
   let rivalChosen = false;
   const online: OnlineRace | null = rival && vehicle instanceof Gt3Vehicle ? new OnlineRace({
     parent: sceneElement, track, scene, player: vehicle, guestSpot: rival.gridSpot,
     createVisual: () => createRivalCar(renderer, atmosphere.reflections),
-    begin: (signal) => { if (menuOpen) menu.toggle(); raceStart.begin(signal); },
+    begin: (agreed) => { if (menuOpen) menu.toggle(); signal = agreed; raceStart.begin(agreed); },
+    laps: chosenLaps,
+    wet: () => rainChoice?.() === 'rain',
     prepare: lineUp,
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => { if (connected) rival.setEnabled(false); refreshPause(); },
     panelToggled: () => { controls.releaseAll(); refreshPause(); },
   }) : null;
+  /** A/✕ ou Start nas telas fora da pista; devolve `false` durante a pilotagem. */
+  function advance() {
+    if (resultPanel.isOpen) requestStart();
+    else if (raceSetup.isOpen) startFromSetup();
+    else if (raceStart.inMenu) raceSetup.open();
+    else return false;
+    return true;
+  }
   // Marcha manual: opcional, só no carro GT3 e só com o controle no comando.
   const gearbox = vehicle instanceof Gt3Vehicle ? vehicle : null;
   let manualChosen = false;
   const manualSwitch = gearbox ? savedSwitch('racing-lab-manual-gears', (on) => { manualChosen = on; }) : null;
   const gamepad = new GamepadControls({
-    confirm: () => { if (!menuOpen && raceStart.inMenu) requestStart(); },
+    confirm: () => { if (!menuOpen) advance(); },
     shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
     camera: () => { if (!paused) cameraSwitch.toggle(); },
-    reset: () => { if (!menuOpen && !raceStart.inMenu) requestStart(); },
-    menu: () => { if (!menuOpen && raceStart.inMenu) requestStart(); else menu.toggle(); },
+    reset: () => { if (!menuOpen && !raceStart.inMenu) restartRace(); },
+    menu: () => { if (menuOpen || !advance()) menu.toggle(); },
     // Só com o menu aberto: na pista, o direcional continua virando o carro.
     volume: (step) => { if (menuOpen) engineAudio.changeVolume(step); },
     // Com o controle no comando, os botões de pilotagem saem da tela.
@@ -276,6 +379,11 @@ async function startGame() {
       initial: true, labels: ['LIGADO', 'DESLIGADO'],
     })), rival.card);
   }
+  const quitButton = document.createElement('button');
+  quitButton.type = 'button';
+  quitButton.textContent = 'VOLTAR AO MENU';
+  quitButton.addEventListener('click', () => { menu.toggle(); quitRace(); });
+  menu.add(0, settingsRow('Corrida', quitButton));
   menu.add(1, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
@@ -359,7 +467,7 @@ async function startGame() {
     if (running) raceStart.update(delta);
     const input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
-    const stopped = raceStart.held || (!paused && (menuOpen || !!online?.panel.open));
+    const stopped = raceStart.held || session.finished || (!paused && (menuOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
     if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active;
     if (state) input.assist = assists?.update(state);
@@ -379,6 +487,11 @@ async function startGame() {
     // Com a ajuda de direção, o volante desenhado acompanha o de verdade.
     const steering = (input.assist?.steering === undefined ? undefined : state.steering) ?? input.steering ?? (Number(input.right) - Number(input.left));
     const lapState = lapTimer.update(state.position, running ? delta : 0);
+    const meters = odometer.update(state.position);
+    if (running && session.update(delta, {
+      lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
+      otherMeters: online?.connected ? online.friendMeters : rival?.raceMeters ?? null,
+    })) showResult();
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
       steering,
@@ -391,6 +504,11 @@ async function startGame() {
     });
     if (running && state.wheels) {
       tyreMarks.update(state.wheels);
+      if (wet) {
+        tyreSmoke.spray(delta, vehicle, state);
+        const other = online?.read() ?? rival?.read();
+        if (other && Math.hypot(other.position.x - state.position.x, other.position.z - state.position.z) < SPRAY_SEEN) tyreSmoke.spray(delta, 'other', other);
+      }
       tyreSmoke.update(delta, state.wheels);
     }
     atmosphere.follow(visualPosition, visualQuaternion);
@@ -408,7 +526,13 @@ async function startGame() {
     if (lapNow - lastLapUiUpdate >= 100) {
       rival?.showGap(currentSpeedKmh);
       online?.showGap(currentSpeedKmh);
-      lapNumberElement.textContent = lapState.lap === 0 ? '—' : String(lapState.lap);
+      const laps = session.totalLaps;
+      lapNumberElement.textContent = laps ? `${Math.min(Math.max(lapState.lap, 1), laps)}/${laps}`
+        : lapState.lap === 0 ? '—' : String(lapState.lap);
+      positionRow.hidden = session.place === null;
+      positionElement.textContent = `${session.place}º`;
+      totalRow.hidden = !laps;
+      totalElement.textContent = formatLapTime(session.timeMs);
       lapTimeElement.textContent = formatLapTime(lapState.elapsedMs);
       lastLapElement.textContent = formatLapTime(lapState.lastLapMs);
       bestLapElement.textContent = formatLapTime(lapState.bestLapMs);
@@ -419,6 +543,7 @@ async function startGame() {
     if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, gamepad.lookBack);
     else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack);
 
+    fallingRain.update(running ? delta : 0, camera, cameraSwitch.inside && !gamepad.lookBack);
     rival?.render(running ? delta : 0, camera);
     online?.render(running ? delta : 0, camera);
 
@@ -426,7 +551,7 @@ async function startGame() {
     const frameMs = now - lastFrame;
     frames++; total += frameMs; lastFrame = now;
     resolution.frame(frameMs);
-    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [] });
+    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [], wet });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const fps = String(Math.round(frames * 1000 / duration));
@@ -440,7 +565,13 @@ async function startGame() {
       metric('device')!.textContent = `Tela: ${innerWidth} × ${innerHeight} · WebGL ${renderer.capabilities.isWebGL2 ? '2' : '1'}`;
       frames = 0; total = 0; last = now;
     }
+    renderer.info.reset();
+    // As posições são calculadas uma vez e servem para todos os desenhos do quadro.
+    scene.updateMatrixWorld();
+    scene.matrixWorldAutoUpdate = false;
+    carVisual.renderMirrors(renderer, scene, economy);
     renderer.render(scene, camera);
+    scene.matrixWorldAutoUpdate = true;
   });
 
   window.addEventListener('pagehide', () => {
@@ -455,6 +586,7 @@ async function startGame() {
     carVisual.dispose();
     tyreMarks.dispose();
     tyreSmoke.dispose();
+    fallingRain.dispose();
     brakingGuide?.dispose();
     atmosphere.dispose();
     resizeObserver.disconnect();

@@ -15,6 +15,10 @@ const FADE_SECONDS = 1;
 export interface StartSignal {
   at: number;
   hold: number;
+  /** Voltas escolhidas por quem criou a sala; 0 é treino livre. */
+  laps: number;
+  /** Corrida na chuva, também escolha de quem criou a sala. */
+  wet: boolean;
 }
 
 export const drawHold = () => HOLD.min + Math.random() * (HOLD.max - HOLD.min);
@@ -68,6 +72,14 @@ export class RaceStart {
   /** Antes da largada os carros ficam freados no grid. */
   get held() {
     return this.phase !== 'racing';
+  }
+
+  /** Volta ao menu de abertura. */
+  showMenu() {
+    this.phase = 'menu';
+    this.menu.hidden = false;
+    this.lights.hidden = true;
+    this.parent.classList.add('is-start-menu');
   }
 
   /** Carros no grid e luzes desde o começo; serve também para reiniciar. */

@@ -77,7 +77,7 @@ function puffTexture() {
 export class TyreSmoke {
   /** Na chuva o pneu não queima nem levanta poeira: o que sobe é água, em `spray`. */
   wet = false;
-  private readonly sprayOwed = new Map<object, number>();
+  private readonly sprayOwed = new Map<unknown, number>();
   private readonly puffs: Puff[] = [];
   private readonly last = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, known: false, owed: 0 }));
   private readonly geometry = new THREE.InstancedBufferGeometry();
@@ -118,7 +118,7 @@ export class TyreSmoke {
   }
 
   /** Água que um carro joga para trás na pista molhada. `car` só identifica quem é. */
-  spray(delta: number, car: object, { position, rotation, speedKmh }: VehicleState) {
+  spray(delta: number, car: unknown, { position, rotation, speedKmh }: VehicleState) {
     const speed = Math.abs(speedKmh) / 3.6;
     const strength = Math.min(1, Math.max(0, speed - SPRAY_FROM) / (SPRAY_FULL - SPRAY_FROM));
     if (strength <= 0 || delta <= 0) return;

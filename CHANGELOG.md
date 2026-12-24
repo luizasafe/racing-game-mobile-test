@@ -1,3 +1,34 @@
+## [0.27.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Tela "Configurar corrida", a pedido do Asafe: "Começar corrida" agora abre a escolha do número de voltas (1, 3, 5, 10 ou treino livre). A escolha fica salva no aparelho.
+- Durante a corrida o painel mostra a volta (2/3), o tempo da volta, o tempo total e a posição (1º ou 2º).
+- Bandeirada e tela de resultado: tempo total, melhor volta, tempo de cada volta e a diferença para o adversário, que continua na pista até chegar. "Correr de novo" ou "Menu".
+- Engrenagem: "Voltar ao menu" abandona a corrida, para mudar as voltas.
+- Com um amigo, valem as voltas escolhidas por quem criou a sala. Os dois precisam estar nesta versão.
+- O painel de tempos agora esconde linhas vazias.
+
+### Validação
+- Build e navegador simulado (844×390): configuração, largada, chegada com o carro movido ao longo da pista, resultado, correr de novo, voltar ao menu e grid com o adversário na frente.
+- Não testado: corrida com várias voltas dirigindo de verdade e voltas na corrida online. Teste no iPhone: pendente.
+
+## [0.26.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone e no computador pendente**
+
+- Os três retrovisores da câmera de dentro agora mostram de verdade o que vem atrás, a pedido do Asafe: pista, adversário, amigo online, fumaça e a lateral do próprio carro.
+- O retrovisor da direita fica mais à frente do que visto de fora, porque no lugar real ele sairia da tela.
+- Interior refeito: painel em tecido fosco com costura, frente e portas em carbono, mostrador emoldurado, console com botões iluminados e seletores, volante com placa de carbono, gaiola com chapas e espuma, saídas de ar, chave geral e luvas novas.
+- O jogo reconhece se está no celular ou no computador. No computador: sombra mais nítida e em área maior, mais árvores e grama, pintura e asfalto mais nítidos, e os três retrovisores redesenhados em todo quadro.
+- No computador a nitidez automática mira 60 FPS ou mais. Se não segurar, primeiro alivia sombra e retrovisores, depois a resolução. No celular o mínimo continua 30 FPS, e os retrovisores se revezam, um por quadro.
+- O relatório da volta diz qual dos dois gráficos está em uso, e as contagens de triângulos e chamadas agora incluem sombras e retrovisores, então ficam maiores que as de antes. Para comparar, `?graficos=celular` e `?graficos=computador` forçam um deles.
+- Corrigido: no fim da volta, a linha de frenagem tentava atualizar além do próprio tamanho.
+- A mecânica não mudou.
+
+### Validação
+- Build e navegador simulado, com telas de celular e de computador, parado e andando a até 184 km/h, com o adversário atrás: os três retrovisores mostram o carro certo do lado certo.
+- Peso no celular simulado, na largada: por dentro, de 276 para cerca de 400 mil triângulos e de 151 para cerca de 250 chamadas por quadro; por fora, igual.
+- FPS real só no aparelho. Teste no iPhone e no computador: pendente.
+
 ## [0.25.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste entre dois aparelhos de verdade pendente**
 

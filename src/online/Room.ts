@@ -5,7 +5,7 @@ import type { DataConnection, Peer } from 'peerjs';
 // (ou por um retransmissor, quando a rede não deixa ligar direto).
 
 /** Mude quando o formato das mensagens mudar: versões diferentes não se entendem. */
-const PROTOCOL = 1;
+const PROTOCOL = 3;
 const PEER_PREFIX = 'racing-lab-sala-';
 const CODE_LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const STATE_CHANNEL = 100;
@@ -22,7 +22,7 @@ const CLOCK_SAMPLES = 10;
 const NETWORK_TRIES = 2;
 
 export type RoomStatus = 'off' | 'creating' | 'waiting' | 'joining' | 'connected' | 'failed';
-export type RaceMessage = { t: 'start'; run: number; at: number; hold: number } | { t: 'again' };
+export type RaceMessage = { t: 'start'; run: number; at: number; hold: number; laps: number; wet: boolean } | { t: 'again' };
 type Message = RaceMessage | { t: 'ping'; at: number } | { t: 'pong'; at: number; now: number } | { t: 'bye' | 'full' | 'version' };
 
 const PROBLEMS = {

@@ -24,6 +24,10 @@ export interface OnlineRaceOptions {
   /** Vaga ao lado da do dono da sala. */
   guestSpot: Track['spawn'];
   createVisual(): Gt3Car;
+  /** Voltas escolhidas neste aparelho; vale quando ele dá a largada. */
+  laps(): number;
+  /** Chuva escolhida neste aparelho; vale quando ele dá a largada. */
+  wet(): boolean;
   /** Leva os dois ao grid e acende as luzes na hora combinada. */
   begin(signal: StartSignal): void;
   /** Põe os carros no grid, sem largar. */
@@ -67,6 +71,16 @@ export class OnlineRace {
   /** Há uma sala aberta: não é hora de recarregar a página. */
   get active() {
     return this.room.active;
+  }
+
+  /** Metros do amigo desde a linha; `null` sem amigo na pista. */
+  get friendMeters() {
+    return this.friend?.meters ?? null;
+  }
+
+  /** Entrou pelo link e a corrida ainda não começou. */
+  get waitingHost() {
+    return this.connected && this.room.role === 'guest' && !this.racing;
   }
 
   /** Abre a tela; sem sala, já cria uma. */
@@ -142,7 +156,7 @@ export class OnlineRace {
 
   private start() {
     if (!this.connected) return;
-    const signal = { at: performance.now() + START_DELAY_MS, hold: drawHold() };
+    const signal = { at: performance.now() + START_DELAY_MS, hold: drawHold(), laps: this.options.laps(), wet: this.options.wet() };
     this.room.send({ t: 'start', run: this.run + 1, ...signal });
     this.begin(this.run + 1, signal);
   }
@@ -152,9 +166,9 @@ export class OnlineRace {
       if (this.room.role === 'host' && this.racing) this.start();
       return;
     }
-    const { run, at, hold } = message;
-    if (this.room.role !== 'guest' || ![run, at, hold].every(Number.isFinite)) return;
-    this.begin(run, { at: this.room.toLocal(at), hold });
+    const { run, at, hold, laps, wet } = message;
+    if (this.room.role !== 'guest' || ![run, at, hold, laps].every(Number.isFinite)) return;
+    this.begin(run, { at: this.room.toLocal(at), hold, laps, wet: wet === true });
   }
 
   private begin(run: number, signal: StartSignal) {

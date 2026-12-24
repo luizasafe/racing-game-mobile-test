@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NOT_IN_MIRRORS } from '../graphics/layers';
 
 /** Gotas em volta da câmera: as que saem de um lado da caixa voltam pelo outro. */
 const DROPS = 1500;
@@ -66,6 +67,7 @@ export class Rain {
       vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     }));
     this.mesh.frustumCulled = false;
+    this.mesh.layers.set(NOT_IN_MIRRORS);
     this.mesh.renderOrder = 4;
     this.mesh.visible = false;
     scene.add(this.mesh);

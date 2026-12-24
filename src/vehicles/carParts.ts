@@ -205,18 +205,26 @@ export function paintedParts(team: Team) {
       const z = -1.42 + i * 0.1;
       paint(surfacePatch([[0.2, z], [0.2, z + 0.05]], [[0.5, z + 0.05], [0.5, z + 0.1]], [0.026, 0.004], side));
     }
-    // Retrovisores: cápsulas de cantos arredondados, com ponta na cor da equipe.
+    // Friso das placas da asa.
+    paint(box(0.018, 0.028, 0.42, side * 0.95, 1.4, 2.2, -0.05), team.accent);
+  }
+  return merge(parts);
+}
+
+/** Retrovisores vistos de fora: cápsulas de cantos arredondados e hastes. */
+export function mirrorPods(team: Team) {
+  return merge(SIDES.flatMap((side) => {
     const pod = new THREE.SphereGeometry(1, 16, 12), { position } = pod.attributes;
     for (let i = 0; i < position.count; i++) {
       const soft = (value: number) => Math.sign(value) * Math.abs(value) ** 0.7;
       position.setXYZ(i, soft(position.getX(i)) * 0.095, soft(position.getY(i)) * 0.055, soft(position.getZ(i)) * 0.066);
     }
     pod.computeVertexNormals();
-    paint(pod.translate(side * 0.985, 0.98, -0.61 + CABIN_SHIFT));
-    // Friso das placas da asa.
-    paint(box(0.018, 0.028, 0.42, side * 0.95, 1.4, 2.2, -0.05), team.accent);
-  }
-  return merge(parts);
+    return [
+      tint(pod.translate(side * 0.985, 0.98, -0.61 + CABIN_SHIFT), team.base),
+      tint(box(0.2, 0.014, 0.05, side * 0.86, 0.945, -0.6 + CABIN_SHIFT, 0, 0, side * 0.24), 0x1b1d21),
+    ];
+  }));
 }
 
 export function carbonParts() {
@@ -238,8 +246,6 @@ export function carbonParts() {
     parts.push(finlet(side, 0.95, 0.5, -1.94, 0.26, 0.12, 0.34));
     parts.push(sidePlate([[-2.14, 0.1], [-1.8, 0.1], [-1.8, 0.2], [-2.02, 0.23], [-2.14, 0.19]], 0.012, side * 1.01));
     parts.push(sidePlate([[-0.6, 0.1], [0.86, 0.1], [0.92, 0.2], [0.72, 0.2], [0.5, 0.135], [-0.6, 0.125]], 0.012, side * 1.04));
-    // Hastes dos retrovisores.
-    parts.push(box(0.2, 0.014, 0.05, side * 0.86, 0.945, -0.6 + CABIN_SHIFT, 0, 0, side * 0.24));
     // Suportes "pescoço de cisne" e placas da asa.
     parts.push(sidePlate([[1.52, 0.87], [1.8, 0.87], [2.0, 1.33], [2.22, 1.4], [2.24, 1.34], [2.07, 1.28], [1.96, 0.87], [1.86, 0.85]], 0.016, side * 0.42));
     parts.push(sidePlate([[1.97, 1.14], [2.06, 1.08], [2.3, 1.1], [2.4, 1.22], [2.42, 1.41], [1.99, 1.39]], 0.014, side * 0.95));
