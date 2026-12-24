@@ -45,6 +45,9 @@ export class AdaptiveResolution {
   /** No computador: janelas com folga antes de subir. Dobra quando subir não deu certo. */
   private patience = PATIENCE;
   private raised = false;
+  /** Para o relatório da volta: cada mudança e quando aconteceu. */
+  private readonly opened = performance.now();
+  private readonly changes: string[] = [];
 
   /** `lighten` corta os extras antes de mexer na nitidez; devolve se havia o que cortar. */
   constructor(
@@ -59,8 +62,21 @@ export class AdaptiveResolution {
     return Math.min(FINEST, LEVELS[this.level]);
   }
 
+  /** Ex.: "2.00 ao abrir → 1.75 aos 8 s". */
+  history() {
+    return this.changes.join(' → ');
+  }
+
+  private note(what: string) {
+    const seconds = Math.round((performance.now() - this.opened) / 1000);
+    this.changes.push(`${what} ${this.changes.length ? `aos ${seconds} s` : 'ao abrir'}`);
+    // Guarda o começo e as mais recentes.
+    if (this.changes.length > 12) this.changes.splice(1, 1);
+  }
+
   private apply() {
     this.renderer.setPixelRatio(this.pixelRatio);
+    this.note(this.pixelRatio.toFixed(2));
     this.frames = this.elapsed = this.good = 0;
     this.clock.forget();
     // A troca em si custa um quadro lento, que não entra na conta.
@@ -90,7 +106,7 @@ export class AdaptiveResolution {
       this.good = 0;
       if (this.capped) return;
       if (this.level === 0) {
-        if (this.lighten()) { this.settle = 1; this.clock.forget(); return; }
+        if (this.lighten()) { this.note('retrovisores mais leves'); this.settle = 1; this.clock.forget(); return; }
         // Reduzir quase não adiantou: o peso não está nos pixels. Volta a nitidez.
         if (this.start && graphicsMs > this.start.average * 0.92) {
           this.level = this.start.level; this.capped = true; this.apply();
@@ -115,7 +131,7 @@ export class AdaptiveResolution {
   private holdMinimum(average: number) {
     if (average > SLOW_MS) {
       if (this.capped) return;
-      if (this.lighten()) { this.settle = 1; return; }
+      if (this.lighten()) { this.note('retrovisores mais leves'); this.settle = 1; return; }
       this.start ??= { level: this.level, average };
       if (this.level > 0) {
         this.level--; this.ceiling = this.level;

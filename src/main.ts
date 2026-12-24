@@ -23,6 +23,7 @@ import { Atmosphere } from './graphics/Atmosphere';
 import { IS_COMPUTER } from './graphics/quality';
 import { NOT_IN_MIRRORS } from './graphics/layers';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
+import { warmUp } from './graphics/warmUp';
 import { OnlineRace } from './online/OnlineRace';
 import { RaceStart, type StartSignal } from './ui/RaceStart';
 import { Qualifying, type QualifyingResult } from './racing/Qualifying';
@@ -261,6 +262,7 @@ async function startGame() {
     const report = recorder.export([
       `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? `ligado (${rival.difficultyName})` : 'desligado'}` : ''}`,
       `Por quadro: ${budget.summary()} · placa: ${budget.graphicsCard}`,
+      `Nitidez desde que o jogo abriu: ${resolution.history()}`,
     ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
@@ -601,6 +603,21 @@ async function startGame() {
   });
   window.setInterval(() => void checkForUpdate(), 5 * 60 * 1000);
 
+  // Seco e chuva, por dentro e por fora: tudo é preparado agora, não no meio da volta.
+  statusElement.textContent = 'Preparando gráficos…';
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  try {
+    const chosenWet = wet;
+    for (const rain of [!chosenWet, chosenWet]) {
+      setWeather(rain);
+      warmUp(renderer, scene, camera, () => carVisual.renderMirrors(renderer, scene, false));
+    }
+  } catch (error) {
+    console.warn(error); // Sem o preparo o jogo funciona igual, só carrega aos poucos.
+  }
+  clock.getDelta();
+  lastFrame = last = performance.now();
+
   statusElement.textContent = 'Pronto para pilotar';
   document.querySelector('#app')?.classList.add('is-ready');
   renderer.setAnimationLoop(() => {
@@ -696,7 +713,7 @@ async function startGame() {
     const frameMs = now - lastFrame;
     frames++; total += frameMs; lastFrame = now;
     resolution.frame(frameMs);
-    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [], wet });
+    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [], wet, pixelRatio: resolution.pixelRatio });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const fps = String(Math.round(frames * 1000 / duration));

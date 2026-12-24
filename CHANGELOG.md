@@ -1,3 +1,10 @@
+## [0.39.0] — 2026-12-24
+**Status: implementada e verificada no navegador de teste — teste do Asafe pendente**
+
+- A pedido do Asafe, que via o FPS melhorar só depois de um tempo: câmera interna, retrovisores, fumaça, spray e a pista de chuva são preparados pela placa de vídeo no carregamento ("Preparando gráficos…"), e não mais no primeiro uso.
+- O relatório da volta passa a mostrar a nitidez: uma linha com cada mudança desde que o jogo abriu e uma coluna a cada 50 m. Serve para confirmar se é o ajuste automático de nitidez que muda o FPS.
+- A regra do ajuste de nitidez não mudou.
+
 ## [0.38.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste do Asafe pendente**
 

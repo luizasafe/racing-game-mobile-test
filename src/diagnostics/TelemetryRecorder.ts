@@ -22,6 +22,8 @@ export interface FrameInfo {
   assists: string[];
   /** Pista molhada. */
   wet: boolean;
+  /** Nitidez em uso: pontos desenhados por ponto da tela. */
+  pixelRatio: number;
 }
 
 /** Trecho de pista de cada linha do relatório, em metros. */
@@ -32,6 +34,8 @@ const HIT_KMH = 15;
 
 interface Bin {
   meters: number;
+  /** Menor nitidez usada no trecho. */
+  pixelRatio: number;
   entryKmh: number;
   /** Marcha na entrada: -1 é ré; 0 quando o carro não tem câmbio. */
   gear: number;
@@ -94,7 +98,7 @@ export class TelemetryRecorder {
     this.speedWindow = [];
   }
 
-  frame({ frameMs, state, input, lap, steeringMode, assists, wet }: FrameInfo) {
+  frame({ frameMs, state, input, lap, steeringMode, assists, wet, pixelRatio }: FrameInfo) {
     // Voltar do aparelho bloqueado ou de outro app não é travada do jogo.
     if (frameMs <= 0 || frameMs > 1000) return;
     if (lap.lap !== this.lap) {
@@ -150,9 +154,10 @@ export class TelemetryRecorder {
     let bin = attempt.bins.at(-1);
     if (!bin || bin.meters !== meters) {
       if (attempt.bins.length >= MAX_BINS) attempt.bins.shift();
-      bin = { meters, entryKmh: kmh, gear: state.drivetrain?.gear ?? 0, minKmh: kmh, ms: 0, frames: 0, gasMs: 0, brakeMs: 0, steerSum: 0, side };
+      bin = { meters, pixelRatio, entryKmh: kmh, gear: state.drivetrain?.gear ?? 0, minKmh: kmh, ms: 0, frames: 0, gasMs: 0, brakeMs: 0, steerSum: 0, side };
       attempt.bins.push(bin);
     }
+    bin.pixelRatio = Math.min(bin.pixelRatio, pixelRatio);
     bin.ms += frameMs;
     bin.frames++;
     bin.minKmh = Math.min(bin.minKmh, kmh);
@@ -208,7 +213,7 @@ export class TelemetryRecorder {
         : `Volta INCOMPLETA: ${seconds(attempt.ms)} s gravados`,
       `FPS: média ${Math.round((attempt.frameTimes.length * 1000) / attempt.ms)} · 1% pior ${Math.round(1000 / worst1)} · quadro mais lento ${Math.round(sorted.at(-1)!)} ms · acima de 33 ms: ${attempt.frameTimes.filter((t) => t > 33.4).length}`,
       `km/h: média ${Math.round(attempt.meterKmhMs / attempt.ms)} · máx ${Math.round(attempt.maxKmh)} · saídas da pista ${attempt.offCount} (${seconds(attempt.offMs)} s) · batidas ${attempt.hits} · direção ${attempt.steeringMode} · ajudas: ${[...attempt.assists].join(' e ') || 'nenhuma'} · pista ${attempt.wet ? 'molhada (chuva)' : 'seca'}`,
-      `A cada ${BIN_METERS} m: metro,km/h entrada,km/h mín,marcha,%acel,%freio,volante(-esq +dir),lado(±100=borda, +esq),fps`,
+      `A cada ${BIN_METERS} m: metro,km/h entrada,km/h mín,marcha,%acel,%freio,volante(-esq +dir),lado(±100=borda, +esq),fps,nitidez`,
       ...attempt.bins.map((b) => [
         b.meters,
         Math.round(b.entryKmh),
@@ -219,6 +224,7 @@ export class TelemetryRecorder {
         Math.round((b.steerSum / b.ms) * 100),
         Math.round(b.side),
         Math.round((b.frames * 1000) / b.ms),
+        b.pixelRatio.toFixed(2),
       ].join(',')),
     ].join('\n');
   }
