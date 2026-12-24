@@ -1,3 +1,16 @@
+## [0.36.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone e com um amigo pendente**
+
+- Modo Tomada de tempo, a pedido do Asafe: no menu, "Tomada de tempo". O carro vem sozinho e embalado pela reta dos boxes, o jogo conta 3, 2, 1 com bipes e, na linha de largada, o comando passa para o jogador. É uma volta só.
+- No fim, o tempo aparece com a diferença para o recorde e o jogo volta ao menu. O histórico fica no canto direito do menu: última volta, melhor e as anteriores. Seco e chuva têm recordes separados, e tudo fica guardado só no aparelho.
+- Com um amigo: na sala, quem criou toca em "Tomada de tempo". Os dois saem juntos, um vê o outro como fantasma (transparente e sem batida), e no fim aparecem os dois tempos.
+- REINICIAR recomeça a tomada desde a reta. O tempo é seco ou chuva, conforme a última escolha em "Configurar corrida".
+- A sala online mudou de formato: os dois precisam estar na versão nova.
+
+### Validação
+- Volta completa simulada no seco e na chuva: o comando passa sempre perto de 244 km/h, cerca de 9 segundos depois do começo, sem sair da pista.
+- Dois navegadores ligados pelo serviço de apresentação, com a volta encurtada para o teste: saída junto, fantasma, os dois tempos nos dois lados, repetir e correr uma corrida normal em seguida.
+
 ## [0.35.0] — 2026-12-24
 **Status: implementada e verificada no Chromium com iPhone e computador simulados — teste no iPhone pendente**
 

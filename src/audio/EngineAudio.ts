@@ -127,6 +127,20 @@ export class EngineAudio {
     });
   }
 
+  /** Bipe curto dos avisos da pista. */
+  beep(frequency: number, seconds = 0.12) {
+    if (!this.context || !this.master || this.context.state !== 'running') return;
+    const { currentTime } = this.context;
+    const tone = this.context.createOscillator(), gain = this.context.createGain();
+    tone.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.22, currentTime);
+    gain.gain.setTargetAtTime(0, currentTime + seconds, 0.02);
+    tone.connect(gain).connect(this.master);
+    tone.onended = () => gain.disconnect();
+    tone.start();
+    tone.stop(currentTime + seconds + 0.15);
+  }
+
   setEnabled(value: boolean) {
     this.enabled = value;
     if (this.master && this.context) {

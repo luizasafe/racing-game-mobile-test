@@ -22,6 +22,8 @@ export interface CarReport {
 const FIELDS = 26;
 /** Sem notícia por este tempo, o carro some da pista até ele voltar. */
 const HIDE_MS = 1500;
+/** Fantasma: some quando está em cima do jogador e aparece aos poucos, em metros. */
+const GHOST = { hidden: 2.5, full: 8, opacity: 0.5 };
 
 export function pack({ run, time, state, motion, braking, total }: CarReport) {
   const { position: p, rotation: q, drivetrain } = state, { velocity: v, spin: w } = motion;
@@ -40,6 +42,7 @@ export class FriendCar {
   private readonly length: number;
   private lastNews = -Infinity;
   private total: number | null = null;
+  private ghost = false;
 
   constructor(track: Track, private readonly vehicle: FriendVehicle, private readonly visual: Gt3Car) {
     this.length = track.nodes.length * track.spacing;
@@ -62,6 +65,13 @@ export class FriendCar {
     this.gapRow.hidden = false;
     this.lastNews = performance.now();
     this.total = null;
+  }
+
+  /** Na tomada de tempo ele é um fantasma: transparente e sem batida. */
+  setGhost(ghost: boolean) {
+    this.ghost = ghost;
+    this.vehicle.setGhost(ghost);
+    if (!ghost) this.visual.setOpacity(1);
   }
 
   leave() {
@@ -98,8 +108,13 @@ export class FriendCar {
     return this.vehicle.present ? this.vehicle.read() : null;
   }
 
-  render(delta: number, camera: THREE.Camera) {
-    if (this.vehicle.present) drawOpponent(this.visual, this.vehicle.read(), this.vehicle.braking, delta, camera);
+  render(delta: number, camera: THREE.Camera, player: THREE.Vector3) {
+    if (!this.vehicle.present) return;
+    drawOpponent(this.visual, this.vehicle.read(), this.vehicle.braking, delta, camera);
+    if (!this.ghost) return;
+    const { object } = this.visual, shown = (object.position.distanceTo(player) - GHOST.hidden) / (GHOST.full - GHOST.hidden);
+    if (shown <= 0) object.visible = false;
+    else this.visual.setOpacity(GHOST.opacity * Math.min(1, shown));
   }
 
   showGap(playerTotal: number, playerKmh: number) {

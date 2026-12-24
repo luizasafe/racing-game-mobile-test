@@ -1,0 +1,48 @@
+/* Avisos da tomada de tempo, no lugar das luzes de largada. */
+.trial-banner {
+  position: absolute;
+  z-index: 6;
+  top: 46px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 60vw;
+  padding: 7px 18px 8px;
+  border-radius: 14px;
+  background: rgba(6, 8, 12, .86);
+  color: #f4f6fa;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.trial-banner strong { color: #e4bd70; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.trial-banner span { font-size: 12px; font-weight: 700; }
+
+/* Histórico, no canto direito do menu de abertura. */
+.trial-history {
+  position: absolute;
+  top: 12px;
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 232px;
+  padding: 11px 13px;
+  border: 1px solid #34465d;
+  border-radius: 12px;
+  background: rgba(8, 13, 22, .84);
+  color: #f4f6fa;
+  font-variant-numeric: tabular-nums;
+}
+.trial-banner[hidden], .trial-history[hidden] { display: none; }
+.trial-history h3 { margin: 0 0 2px; color: #e4bd70; font-size: 11px; letter-spacing: .1em; }
+.trial-history div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.trial-history span { color: #b6c2d1; font-size: 11px; }
+.trial-history strong { font-size: 12px; }
+.trial-history .trial-last strong { font-size: 18px; }
+.trial-history .trial-best { padding-bottom: 5px; }
+.trial-history .trial-best strong { color: #e4bd70; }
+.trial-history .trial-best:not(:last-child) { border-bottom: 1px solid #28384b; }
+.trial-history .trial-friend strong { color: #6fb0ff; }
