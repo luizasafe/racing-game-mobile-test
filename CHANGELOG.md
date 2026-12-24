@@ -1,3 +1,9 @@
+## [0.35.0] — 2026-12-24
+**Status: implementada e verificada no Chromium com iPhone e computador simulados — teste no iPhone pendente**
+
+- A pedido do Asafe, a câmera de fora ganhou um painel embaixo, à direita (no meio quando se joga com controle ou acelerador manual): velocidade, conta-giros com a faixa vermelha de troca, marcha e RPM.
+- Mapa da pista no canto direito, com você em amarelo e o adversário (ou amigo) em azul. Aparece também na câmera de dentro, onde a velocidade continua numa caixa pequena no alto.
+
 ## [0.34.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste entre dois celulares pendente**
 
