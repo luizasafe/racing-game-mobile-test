@@ -1,5 +1,5 @@
-import { carLimits, steerLimitAt, WHEELBASE } from '../physics/Gt3Vehicle';
 import { rotateVector, type DrivingInput, type VehicleState } from '../physics/VehicleBody';
+import type { CarModel } from '../physics/carSpecs';
 import type { Track } from '../tracks/Track';
 import { expertSpeeds } from './expertPace';
 import type { RacingLine } from './racingLine';
@@ -102,7 +102,9 @@ export class RivalDriver {
   racer = false;
 
   /** Índice do ponto mais lento de cada curva. */
-  private readonly corners: number[];
+  private corners: number[] = [];
+  /** Carro para o qual as curvas foram achadas. */
+  private cornersOf: CarModel | null = null;
   /** Distância do traçado até o centro da pista em cada ponto. */
   private readonly lineOffset: number[];
   private nearest = -1;
@@ -130,11 +132,19 @@ export class RivalDriver {
   heldUp = false;
 
   constructor(private readonly track: Track, private readonly line: RacingLine, private readonly random = Math.random) {
-    this.corners = findCorners(line.maxSpeed, Math.round(60 / track.spacing));
+    this.studyCar();
     this.lineOffset = line.points.map((point, i) => {
       const node = track.nodes[i];
       return (point.x - node.x) * node.tz - (point.z - node.z) * node.tx;
     });
+  }
+
+  /** Outro carro tem outras velocidades: acha as curvas de novo. */
+  private studyCar() {
+    if (this.cornersOf === this.line.car) return;
+    this.cornersOf = this.line.car;
+    this.expertPace = null;
+    this.corners = findCorners(this.line.maxSpeed, Math.round(60 / this.track.spacing), Math.min(CORNER_SPEED, this.line.car.limits.topSpeed * 0.95));
   }
 
   /** Índice do nó da pista em que ele está, ou -1. */
@@ -149,6 +159,7 @@ export class RivalDriver {
 
   /** Esquece onde estava; use ao reposicionar o carro. */
   reset() {
+    this.studyCar();
     this.nearest = -1;
     this.nextCorner = -1;
     this.mistake = NO_MISTAKE;
@@ -185,7 +196,7 @@ export class RivalDriver {
   }
 
   update(delta: number, state: VehicleState, opponent: Opponent | null): DrivingInput {
-    const { points } = this.line, { nodes, spacing } = this.track, count = points.length;
+    const { points, car } = this.line, { nodes, spacing } = this.track, count = points.length;
     const { x, z } = state.position, wet = this.line.grip < 1;
     const speed = Math.max(0, state.speedKmh / 3.6);
     const here = this.locate(state.position, this.nearest);
@@ -205,8 +216,8 @@ export class RivalDriver {
     const lead = Math.ceil((speed * BRAKE_LEAD_SECONDS) / spacing);
     let limit = Infinity;
     for (let i = 0; i <= lead; i++) limit = Math.min(limit, this.speedAt((here.index + i) % count));
-    if (limit < carLimits.topSpeed * 0.97) limit *= this.pace * this.mistake.pace;
-    if (limit < carLimits.topSpeed * 0.97) limit *= 1 - this.expertise * Math.min(OFF_LINE.most, Math.abs(this.shift) * OFF_LINE.perMeter);
+    if (limit < car.limits.topSpeed * 0.97) limit *= this.pace * this.mistake.pace;
+    if (limit < car.limits.topSpeed * 0.97) limit *= 1 - this.expertise * Math.min(OFF_LINE.most, Math.abs(this.shift) * OFF_LINE.perMeter);
     // Fora da pista, tira o pé até voltar.
     if (off) limit = Math.min(limit, 27);
     this.heldUp = traffic < limit;
@@ -228,9 +239,9 @@ export class RivalDriver {
     const sideways = dz * forward.x - dx * forward.z;
     const facing = dx * forward.x + dz * forward.z;
     const curvature = (2 * sideways) / Math.max(dx * dx + dz * dz, 1);
-    const angle = WHEELBASE * curvature + this.correction(delta, forward, speed, curvature);
+    const angle = car.spec.wheelbase * curvature + this.correction(delta, forward, speed, curvature);
     // De costas para a pista, vira tudo até apontar para ela.
-    const steering = facing < 0 ? Math.sign(sideways || 1) : clamp(angle / steerLimitAt(speed, this.line.grip), -1, 1);
+    const steering = facing < 0 ? Math.sign(sideways || 1) : clamp(angle / car.steerLimitAt(speed, this.line.grip), -1, 1);
 
     return {
       left: false, right: false, accelerate: true, brake: false, reverse: false, steering,
@@ -378,10 +389,10 @@ export class RivalDriver {
 }
 
 /** Pontos mais lentos da linha, um por curva. */
-function findCorners(maxSpeed: number[], reach: number) {
+function findCorners(maxSpeed: number[], reach: number, slow: number) {
   const count = maxSpeed.length, corners: number[] = [];
   maxSpeed.forEach((speed, i) => {
-    if (speed > CORNER_SPEED) return;
+    if (speed > slow) return;
     for (let k = 1; k <= reach; k++) {
       if (maxSpeed[(i + k) % count] < speed || maxSpeed[(i - k + count) % count] <= speed) return;
     }

@@ -1,0 +1,34 @@
+/* Carreira: mesma base da tela "Configurar corrida". */
+.career { background: linear-gradient(90deg, rgba(8, 10, 14, .96), rgba(8, 10, 14, .86) 46%, rgba(8, 10, 14, .1) 74%, rgba(8, 10, 14, 0)); }
+.career .setup-card { width: min(400px, 54%); }
+.career-body { display: flex; flex-direction: column; gap: 7px; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+.career-body > * { flex-shrink: 0; }
+.career strong { display: block; color: #f4f6fa; font-size: 14px; }
+.career small { display: block; margin-top: 2px; color: #a9b2bf; font-size: 11px; font-weight: 600; }
+.career em { margin-left: auto; color: #e4bd70; font-size: 11px; font-style: normal; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.setup-card :is(.career-category, .career-event), .career-car {
+  display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid #3a4049; border-radius: 10px; background: rgba(28, 32, 39, .92); text-align: left;
+}
+.setup-card .career-category { min-height: 62px; border-color: #c99b45; }
+.career-category svg { width: 42px; height: 42px; flex: none; }
+.career-category strong { font-size: 17px; }
+.career-futures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.career-future { padding: 8px 10px; border: 1px dashed #3a4049; border-radius: 10px; opacity: .65; }
+.career-future strong { font-size: 12px; }
+.career-tabs { display: flex; gap: 6px; }
+.career-tabs button { flex: 1; }
+.setup-card .career-event { min-height: 50px; }
+.setup-card .career-event:disabled { opacity: .45; }
+.career-event b { width: 16px; color: #e4bd70; font-size: 17px; }
+.career-hint { margin: 2px 0 0; color: #a9b2bf; font-size: 11px; line-height: 1.4; }
+.career-car { opacity: .5; }
+.career-car.is-owned { border-color: #c99b45; opacity: 1; }
+.career-car:not(.is-owned) { padding-block: 5px; }
+.career-colours { display: flex; align-items: center; justify-content: space-between; color: #a9b2bf; font-size: 12px; font-weight: 700; }
+.career-note { padding: 14px; border: 1px dashed #c99b45; border-radius: 10px; }
+.career-note p { margin: 6px 0 0; color: #a9b2bf; font-size: 12px; line-height: 1.5; }
+.result-note { margin: 0; color: #e4bd70; font-size: 13px; font-weight: 700; line-height: 1.4; }
+.result-note:empty { display: none; }
+.career .setup-card button:not(.setup-go, [data-colour]) { background-color: rgba(28, 32, 39, .95); }
+.career .setup-card button:not(.setup-go, .career-category, [data-colour], [aria-pressed="true"]) { border-color: #3a4049; }
+.career .setup-card button[data-do][aria-pressed="true"] { background-color: #3a3324; }

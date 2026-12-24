@@ -1,3 +1,20 @@
+## [0.41.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
+
+- Modo Carreira (etapa 1), a pedido do Asafe: botão no menu de abertura, categorias Novatos e GT3 abertas desde o início e Club, Sport e Super Sport marcadas como "Em breve".
+- Três provas por categoria, todas em Interlagos com três voltas contra um rival no mesmo carro: fácil, média e difícil com chuva. Chegar em 1º ou 2º abre a próxima.
+- Garagem com o carro à mostra na pista, a ficha e a escolha da cor. A aba Melhorias só avisa que vem no futuro. Sem dinheiro e sem pontos nesta versão.
+- O progresso (categoria, melhor posição e melhor tempo de cada prova) fica guardado no aparelho.
+- Trovão GT, o primeiro carro de Novatos: hatch de rua original, com modelo 3D, interior simples e física próprios. 120 cv, 170 Nm, 990 kg, tração dianteira e câmbio de 5 marchas. Ainda usa o som do GT3 e não tem retrovisores com imagem na câmera interna.
+- A física passou a ler os números de cada carro de uma ficha (`carSpecs.ts`). A do GT3 não mudou.
+- O melhor tempo de volta é guardado por carro, e os setores da dificuldade Adaptativa continuam só do GT3.
+
+### Validação
+- GT3: a mesma volta automática antes e depois da mudança deu posições e velocidades idênticas.
+- Trovão GT: 0 a 100 km/h em 8,6 s, perto de 175 km/h na reta, voltas do rival perto de 2:40 (fácil), 2:29 (médio) e 2:22 (difícil) no seco; não capotou em 160 manobras bruscas.
+- As seis provas corridas do início ao fim no navegador, com um piloto automático no lugar do jogador (recolocado na pista quando ficava preso): largada, voltas, posição, resultado, prova seguinte aberta e progresso mantido depois de recarregar. Tomada de tempo aberta depois da carreira, de volta com o GT3.
+- Não testado: iPhone de verdade e corrida online entre aparelhos nesta versão.
+
 ## [0.40.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste com quatro aparelhos pendente**
 

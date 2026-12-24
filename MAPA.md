@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.40.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.41.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -20,8 +20,15 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Posição na pista (metros desde a linha): `src/racing/trackPosition.ts`.
 - Tomada de tempo sozinho ou com um amigo como fantasma: `src/racing/TimeTrial.ts`, `trialHistory.ts`.
 
+## Carreira
+- Categorias, carros e provas (dados): `src/career/careerData.ts`. Para um carro ou uma prova nova, comece aqui.
+- Telas (categorias, provas, garagem, melhorias): `src/career/CareerPanel.ts` e `CareerPanel.css`.
+- Progresso salvo: `src/career/CareerProgress.ts`. Câmera da garagem: `garageCamera.ts`.
+- Ligação com a corrida e troca de carro: `src/main.ts` (`useCar`, `openCareer`, `careerResult`).
+
 ## Física e carro
-- Carro GT3 (física principal): `src/physics/Gt3Vehicle.ts`. Base comum: `src/physics/VehicleBody.ts`.
+- Ficha de cada carro (peso, motor, marchas, pneus): `src/physics/carSpecs.ts`. É o que se mexe para mudar ou criar um carro.
+- Física de todos os carros, GT3 e Novatos: `src/physics/Gt3Vehicle.ts`. Base comum: `src/physics/VehicleBody.ts`.
 - Carro clássico (só com `?carro=antigo`): `src/physics/ClassicVehicle.ts`.
 - Carro do amigo na corrida online: `src/physics/FriendVehicle.ts`.
 - Limites usados pela linha ideal e pela ajuda de freio: `src/racing/carLimits.ts`, `racingLine.ts`.
@@ -29,7 +36,9 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Aderência, seco ou molhado: `src/racing/roadGrip.ts`.
 
 ## Modelo do carro
-- Forma e partes: `src/vehicles/Gt3Car.ts`, `carShape.ts`, `carParts.ts`, `carWheels.ts`, `bodyLoft.ts`.
+- O que todo modelo oferece ao jogo: `src/vehicles/CarVisual.ts`.
+- Hatches de Novatos: `src/vehicles/HatchCar.ts` (materiais, rodas, interior) e `hatchShape.ts` (medidas e peças; cada carro é um `HatchShape`).
+- GT3, forma e partes: `src/vehicles/Gt3Car.ts`, `carShape.ts`, `carParts.ts`, `carWheels.ts`, `bodyLoft.ts`.
 - Pintura e cores: `src/vehicles/gt3Livery.ts`, `carColours.ts`.
 - Interior e painel: `src/vehicles/Gt3Cockpit.ts`, `cockpitDisplay.ts`, `cockpitTextures.ts`, `facePanel.ts`.
 - Espelhos: `src/vehicles/CockpitMirrors.ts`.
@@ -86,6 +95,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Dificuldade: `racing-lab-difficulty` (`Difficulty.ts`).
 - Melhor volta: `LapTimer.ts` (chave própria, definida no construtor).
 - Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
+- Carreira: `racing-lab-career-v1` (`CareerProgress.ts`).
 - Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`).
 - Controle de videogame: `racing-lab-gamepad` (`GamepadControls.ts`).
 - Marcha automática ou manual e volante ou toque na tela: `TouchControls.ts` (chaves `MODE_KEY` e `STEERING_KEY`).
@@ -96,4 +106,4 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Versão publicada: `dist/version.json`, criado no build. O app compara sem cache (`src/main.ts`).
 
 ## A fazer
-- Carreira: está sendo feita em outra thread, que vai acrescentar as próprias linhas aqui.
+- Carreira, etapa 2: os outros quatro carros de Novatos (`careerData.ts` já traz os nomes). Etapa 3: som próprio deles. Depois: melhorias e pontos.

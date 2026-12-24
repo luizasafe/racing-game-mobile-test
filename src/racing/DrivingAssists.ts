@@ -1,4 +1,3 @@
-import { steerLimitAt, WHEELBASE } from '../physics/Gt3Vehicle';
 import { rotateVector, type AssistCommand, type VehicleState } from '../physics/VehicleBody';
 import type { RacingLine } from './racingLine';
 
@@ -50,12 +49,12 @@ export class DrivingAssists {
     }
     if (this.steeringHelp) {
       // Mira em um ponto do traçado à frente e calcula o volante que leva até ele.
-      const reach = 7 + speed * 0.45;
+      const { car } = this.line, reach = 7 + speed * 0.45;
       const target = points[(this.nearest + Math.round(reach / this.spacing)) % count];
       const dx = target.x - x, dz = target.z - z;
       const sideways = dz * forward.x - dx * forward.z;
       const curvature = (2 * sideways) / Math.max(dx * dx + dz * dz, 1);
-      command.steering = Math.min(1, Math.max(-1, (WHEELBASE * curvature) / steerLimitAt(speed, this.line.grip)));
+      command.steering = Math.min(1, Math.max(-1, (car.spec.wheelbase * curvature) / car.steerLimitAt(speed, this.line.grip)));
     }
     return command;
   }

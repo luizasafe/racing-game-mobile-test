@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import type { CarId, CarModel } from '../physics/carSpecs';
 import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import type { Track } from '../tracks/Track';
+import type { CarVisual } from '../vehicles/CarVisual';
 import { Gt3Car } from '../vehicles/Gt3Car';
 import type { Team } from '../vehicles/gt3Livery';
-import { DifficultyPicker, LEVELS } from './Difficulty';
+import { DifficultyPicker, LEVELS, type Difficulty } from './Difficulty';
 import { formatLapTime } from './LapTimer';
 import type { RacingLine } from './racingLine';
 import { RivalDriver } from './RivalDriver';
@@ -52,7 +54,11 @@ export class Rival {
   /** Largou do grid, então os metros dele valem para a posição na corrida. */
   private fromGrid = false;
   private vehicle: Gt3Vehicle | null = null;
-  private visual: Gt3Car | null = null;
+  private visual: CarVisual | null = null;
+  /** Um modelo por carro, feito na primeira vez em que ele corre. */
+  private readonly visuals = new Map<CarId, CarVisual>();
+  /** Nível de uma prova da carreira; `null` vale o que o jogador escolheu. */
+  fixedLevel: Difficulty | null = null;
   private enabled = false;
   /** Segundos até ele reagir à largada; nulo depois que saiu. */
   private reaction: number | null = 0;
@@ -74,7 +80,7 @@ export class Rival {
     private readonly track: Track,
     private readonly line: RacingLine,
     private readonly player: Gt3Vehicle,
-    private readonly createVisual: () => Gt3Car,
+    private readonly createVisual: (car: CarId) => CarVisual,
   ) {
     this.length = track.nodes.length * track.spacing;
     this.playerClock = new SectorClock(this.length);
@@ -88,8 +94,12 @@ export class Rival {
     this.applyProfile();
   }
 
+  private get level() {
+    return this.fixedLevel ?? this.difficulty.value;
+  }
+
   private get adaptive() {
-    return this.difficulty.value === 'adaptive';
+    return this.level === 'adaptive';
   }
 
   /** Nome do nível, para o relatório da volta. */
@@ -118,7 +128,26 @@ export class Rival {
 
   /** Muda a cor do carro dele. */
   repaint(team: Team) {
-    this.visual?.repaint(team);
+    for (const visual of this.visuals.values()) visual.repaint(team);
+  }
+
+  /** Ele corre sempre com o mesmo carro do jogador. */
+  setCar(car: CarModel) {
+    if (!this.vehicle || !this.visual) return;
+    this.vehicle.setCar(car);
+    this.visual.object.visible = false;
+    this.visual = this.visualFor(car.spec.id);
+    this.visual.object.visible = this.enabled;
+  }
+
+  private visualFor(car: CarId) {
+    let visual = this.visuals.get(car);
+    if (!visual) {
+      visual = this.createVisual(car);
+      this.visuals.set(car, visual);
+      this.scene.add(visual.object);
+    }
+    return visual;
   }
 
   private get gridMeters() {
@@ -133,7 +162,7 @@ export class Rival {
 
   /** Volta típica dele, em torno da qual sai o tempo de classificação. */
   get qualifyingLapMs() {
-    const level = this.difficulty.value;
+    const { level } = this;
     this.profile.wet = this.line.grip < 1;
     if (level === 'adaptive') return this.profile.lapMs;
     // Na chuva a volta fica perto de 20% mais lenta.
@@ -156,8 +185,7 @@ export class Rival {
     this.gapRow.hidden = !enabled;
     if (enabled && !this.vehicle) {
       this.vehicle = this.player.createCompanion(this.track);
-      this.visual = this.createVisual();
-      this.scene.add(this.visual.object);
+      this.visual = this.visualFor(this.player.car.spec.id);
     }
     this.vehicle?.setPresent(enabled);
     if (this.visual) this.visual.object.visible = enabled;
@@ -216,6 +244,8 @@ export class Rival {
    * só com o melhor de cada um, e já usa o tempo novo na hora.
    */
   watch(delta: number, player: VehicleState) {
+    // Os setores guardados são os do GT3; o tempo de outro carro não serve para eles.
+    if (this.player.car.spec.id !== 'gt3') return;
     const place = this.driver.locate(player.position, this.watchedNode);
     this.watchedNode = place.index;
     const { left, right } = this.track.nodes[place.index];
@@ -230,7 +260,7 @@ export class Rival {
   }
 
   private applyProfile() {
-    const level = this.difficulty.value;
+    const { level } = this;
     if (level !== 'adaptive') {
       const { skills, pace, lapMs, expert = false } = LEVELS[level];
       this.driver.skills = skills;
@@ -306,12 +336,12 @@ export class Rival {
   }
 
   dispose() {
-    this.visual?.dispose();
+    for (const visual of this.visuals.values()) visual.dispose();
   }
 }
 
 /** Põe o modelo de outro carro onde a física o deixou. */
-export function drawOpponent(visual: Gt3Car, state: VehicleState, braking: boolean, delta: number, camera: THREE.Camera) {
+export function drawOpponent(visual: CarVisual, state: VehicleState, braking: boolean, delta: number, camera: THREE.Camera) {
   const { object } = visual;
   object.quaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
   object.position.set(0, -0.72, 0).applyQuaternion(object.quaternion).add(state.position as THREE.Vector3);

@@ -1,30 +1,20 @@
 import * as THREE from 'three';
 import { AXLE, GROUND, HUB_Y, TRACK, WHEEL_RADIUS } from './carShape';
 import { blackParts, buildShell, carbonParts, grilles, headlights, mirrorPods, paintedParts, tailLights } from './carParts';
+import type { CarVisual, CarVisualInput } from './CarVisual';
 import { wheelGeometries } from './carWheels';
 import { ANISOTROPY } from '../graphics/quality';
 import { NOT_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
-import { Gt3Cockpit, type CockpitReadout } from './Gt3Cockpit';
+import { DRIVER_EYE, Gt3Cockpit } from './Gt3Cockpit';
 import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM, type Team } from './gt3Livery';
-
-export interface CarVisualInput {
-  speedKmh: number;
-  /** De -1 (esquerda) a 1 (direita). */
-  steering: number;
-  braking: boolean;
-  /** Só com a câmera dentro do carro: o que o painel mostra. */
-  cockpit?: CockpitReadout;
-  /** Quanto cada roda subiu: dianteiras e depois traseiras, esquerda primeiro. */
-  wheelTravel?: readonly number[];
-}
 
 const MAX_STEER = 0.42;
 
 /** Folga entre a sombra de contato e o asfalto. */
-const CONTACT_LIFT = 0.035;
+export const CONTACT_LIFT = 0.035;
 
 /** Sombra macia de contato, que assenta o carro no asfalto. */
-function contactShadow() {
+export function contactShadow() {
   const canvas = document.createElement('canvas');
   canvas.width = 64; canvas.height = 128;
   const c = canvas.getContext('2d')!;
@@ -57,7 +47,8 @@ function teamSpots(colours: THREE.BufferAttribute) {
 }
 
 /** GT3 original do Racing Lab. Somente visual: não interfere na física. */
-export class Gt3Car {
+export class Gt3Car implements CarVisual {
+  readonly eye = DRIVER_EYE;
   readonly object = new THREE.Group();
   private readonly wheelMeshes: THREE.InstancedMesh[];
   private readonly calipers: THREE.InstancedMesh;
