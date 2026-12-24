@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
+import { FriendVehicle } from './FriendVehicle';
 import type { Track, TrackNode } from '../tracks/Track';
 import {
   alongGround, createSurroundings, rotateVector, VehicleBody,
@@ -121,6 +122,14 @@ const MANUAL_STALL_RPM = 2000;
 /** Radianos do motor por metro percorrido, em cada marcha. */
 const GEARING = GT3.gearTops.map((kmh) => (GT3.engine.redline * Math.PI) / 30 / (kmh / 3.6));
 
+function gt3Collider() {
+  const { mass, centreOfMass } = GT3;
+  return RAPIER.ColliderDesc.cuboid(0.98, 0.43, 2.2)
+    .setMassProperties(mass, centreOfMass, { x: mass * 1.55, y: mass * 1.65, z: mass * 0.36 }, { x: 0, y: 0, z: 0, w: 1 })
+    .setFriction(0.45)
+    .setRestitution(0.02);
+}
+
 /**
  * GT3 com motor, câmbio automático de 6 marchas, aerodinâmica e pneus que
  * perdem aderência aos poucos depois do limite. ABS e controle de tração
@@ -151,14 +160,17 @@ export class Gt3Vehicle extends VehicleBody {
     return other;
   }
 
+  /** O carro de um amigo neste mundo, que segue as posições vindas da internet. */
+  createFriend(track: Track): FriendVehicle {
+    const friend = new FriendVehicle(this.surroundings, track, FIXED_DT, gt3Collider());
+    this.addCompanion(friend);
+    return friend;
+  }
+
   private constructor(surroundings: Awaited<ReturnType<typeof createSurroundings>>, track: Track) {
-    const { mass, centreOfMass } = GT3;
     super(surroundings, track, FIXED_DT,
       RAPIER.RigidBodyDesc.dynamic().setLinearDamping(0).setAngularDamping(0.5).setCanSleep(false).setCcdEnabled(true),
-      RAPIER.ColliderDesc.cuboid(0.98, 0.43, 2.2)
-        .setMassProperties(mass, centreOfMass, { x: mass * 1.55, y: mass * 1.65, z: mass * 0.36 }, { x: 0, y: 0, z: 0, w: 1 })
-        .setFriction(0.45)
-        .setRestitution(0.02),
+      gt3Collider(),
     );
     this.nodes = track.nodes;
   }

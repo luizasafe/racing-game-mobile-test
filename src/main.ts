@@ -19,6 +19,7 @@ import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { Atmosphere } from './graphics/Atmosphere';
 import { AdaptiveResolution } from './graphics/AdaptiveResolution';
+import { OnlineRace } from './online/OnlineRace';
 import { RaceStart } from './ui/RaceStart';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakingGuide } from './racing/BrakingGuide';
@@ -48,7 +49,7 @@ document.addEventListener('touchstart', (event) => {
   }
   if (event.touches.length !== 1) return;
   // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .settings-overlay, .start-menu')) return;
+  if ((event.target as Element).closest('.gear-button, .settings-overlay, .start-menu, .online-panel')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -109,7 +110,10 @@ async function startGame() {
   sceneElement.appendChild(resetButton);
   function lineUp() {
     vehicle.reset();
+    // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
+    rival?.setEnabled(rivalChosen && !online?.connected);
     rival?.restart();
+    online?.lineUp();
     lapTimer.resetRun();
     recorder.restart();
     controls.releaseAll();
@@ -118,7 +122,7 @@ async function startGame() {
     tyreSmoke.clear();
     statusElement.textContent = 'No grid de largada';
   }
-  resetButton.addEventListener('click', () => raceStart.begin());
+  resetButton.addEventListener('click', () => requestStart());
 
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, `racing-lab-best-lap-${track.id}-v2`);
   const lapDisplay = document.createElement('div');
@@ -186,7 +190,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
-      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${rival.active ? 'ligado' : 'desligado'}` : ''}`,
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? 'ligado' : 'desligado'}` : ''}`,
     ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
@@ -198,9 +202,15 @@ async function startGame() {
   });
 
   // Menu da engrenagem. Enquanto ele está aberto, o carro e o cronômetro param.
-  let paused = false;
+  // Com um amigo ligado a corrida não para: o carro só freia.
+  let menuOpen = false, paused = false;
+  function refreshPause() {
+    paused = (menuOpen || !!online?.panel.open) && !online?.connected;
+    menu.setNote(online?.connected ? 'A corrida continua' : 'Jogo pausado');
+  }
   const menu = new SettingsMenu(sceneElement, (open) => {
-    paused = open;
+    menuOpen = open;
+    refreshPause();
     if (open) telemetrySummary.textContent = recorder.getSummary();
     controls.releaseAll();
     if (!open) refreshUpdateNotice();
@@ -215,21 +225,37 @@ async function startGame() {
   }
   const raceStart = new RaceStart(sceneElement, {
     prepare: lineUp,
+    start: () => requestStart(),
+    online: rival ? () => online?.openPanel() : undefined,
     go: () => { controls.start(); rival?.go(); },
     openSettings: () => menu.toggle(),
   });
+  /** Com um amigo na sala, os dois largam juntos; sem ele, só este aparelho. */
+  function requestStart() {
+    if (!online?.requestStart()) raceStart.begin();
+  }
+  let rivalChosen = false;
+  const online: OnlineRace | null = rival && vehicle instanceof Gt3Vehicle ? new OnlineRace({
+    parent: sceneElement, track, scene, player: vehicle, guestSpot: rival.gridSpot,
+    createVisual: () => createRivalCar(renderer, atmosphere.reflections),
+    begin: (signal) => { if (menuOpen) menu.toggle(); raceStart.begin(signal); },
+    prepare: lineUp,
+    // O amigo toma o lugar do adversário do jogo.
+    presence: (connected) => { if (connected) rival.setEnabled(false); refreshPause(); },
+    panelToggled: () => { controls.releaseAll(); refreshPause(); },
+  }) : null;
   // Marcha manual: opcional, só no carro GT3 e só com o controle no comando.
   const gearbox = vehicle instanceof Gt3Vehicle ? vehicle : null;
   let manualChosen = false;
   const manualSwitch = gearbox ? savedSwitch('racing-lab-manual-gears', (on) => { manualChosen = on; }) : null;
   const gamepad = new GamepadControls({
-    confirm: () => { if (!paused && raceStart.inMenu) raceStart.begin(); },
+    confirm: () => { if (!menuOpen && raceStart.inMenu) requestStart(); },
     shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
     camera: () => { if (!paused) cameraSwitch.toggle(); },
-    reset: () => { if (!paused && !raceStart.inMenu) raceStart.begin(); },
-    menu: () => { if (!paused && raceStart.inMenu) raceStart.begin(); else menu.toggle(); },
+    reset: () => { if (!menuOpen && !raceStart.inMenu) requestStart(); },
+    menu: () => { if (!menuOpen && raceStart.inMenu) requestStart(); else menu.toggle(); },
     // Só com o menu aberto: na pista, o direcional continua virando o carro.
-    volume: (step) => { if (paused) engineAudio.changeVolume(step); },
+    volume: (step) => { if (menuOpen) engineAudio.changeVolume(step); },
     // Com o controle no comando, os botões de pilotagem saem da tela.
     activeChanged: (active) => {
       sceneElement.classList.toggle('is-gamepad', active);
@@ -239,7 +265,14 @@ async function startGame() {
   });
   menu.add(0, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB)', manualSwitch)] : []), settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
   if (rival) {
-    menu.add(1, settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => rival.setEnabled(on), {
+    if (online) {
+      online.menuButton.addEventListener('click', () => { menu.toggle(); online.openPanel(); });
+      menu.add(1, settingsRow('Correr com amigo', online.menuButton));
+    }
+    menu.add(1, settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
+      rivalChosen = on;
+      if (!online?.connected) rival.setEnabled(on);
+    }, {
       initial: true, labels: ['LIGADO', 'DESLIGADO'],
     })), rival.card);
   }
@@ -272,7 +305,7 @@ async function startGame() {
   }
 
   function autoUpdate() {
-    if (!pendingCommitId) return;
+    if (!pendingCommitId || online?.active) return;
     try {
       if (sessionStorage.getItem('racing-lab-auto-update') === pendingCommitId) return;
       if (currentSpeedKmh >= 1) return;
@@ -309,7 +342,9 @@ async function startGame() {
 
   updateButton?.addEventListener('click', () => { applyUpdate(); });
 
-  void checkForUpdate(true);
+  // Primeiro a versão nova, depois a sala do convite: os dois precisam da mesma.
+  void Promise.race([checkForUpdate(true), new Promise((resolve) => setTimeout(resolve, 3000))])
+    .then(() => online?.joinFromLink());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void checkForUpdate(true);
   });
@@ -324,15 +359,18 @@ async function startGame() {
     if (running) raceStart.update(delta);
     const input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
-    if (raceStart.held) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
+    const stopped = raceStart.held || (!paused && (menuOpen || !!online?.panel.open));
+    if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
     if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active;
     if (state) input.assist = assists?.update(state);
     if (running && state) rival?.think(delta, state);
+    online?.sync();
     if (running) state = vehicle.update(delta, input);
     state = state!;
+    if (running) online?.report(state);
     // Pausado: o motor fica em marcha lenta.
     engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);
-    engineAudio.updateRival(running ? rival?.read() ?? null : null, state);
+    engineAudio.updateRival(running ? online?.read() ?? rival?.read() ?? null : null, state);
     visualPosition.set(state.position.x, state.position.y - .72, state.position.z);
     visualQuaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
     car.quaternion.copy(visualQuaternion);
@@ -369,6 +407,7 @@ async function startGame() {
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
       rival?.showGap(currentSpeedKmh);
+      online?.showGap(currentSpeedKmh);
       lapNumberElement.textContent = lapState.lap === 0 ? '—' : String(lapState.lap);
       lapTimeElement.textContent = formatLapTime(lapState.elapsedMs);
       lastLapElement.textContent = formatLapTime(lapState.lastLapMs);
@@ -381,6 +420,7 @@ async function startGame() {
     else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack);
 
     rival?.render(running ? delta : 0, camera);
+    online?.render(running ? delta : 0, camera);
 
     const now = performance.now();
     const frameMs = now - lastFrame;
@@ -411,6 +451,7 @@ async function startGame() {
     engineAudio.dispose();
     vehicle.dispose();
     rival?.dispose();
+    online?.dispose();
     carVisual.dispose();
     tyreMarks.dispose();
     tyreSmoke.dispose();

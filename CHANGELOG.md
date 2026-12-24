@@ -1,3 +1,19 @@
+## [0.25.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste entre dois aparelhos de verdade pendente**
+
+- Corrida online contra um amigo, a pedido do Asafe. No menu de abertura, "Correr com amigo" cria uma sala e gera um link; quem abre o link entra na sala. Também dá para criar a sala pela engrenagem.
+- Quem criou a sala dá a largada, e as cinco luzes apagam na mesma hora nos dois aparelhos. REINICIAR, de qualquer um dos dois, leva os dois de volta ao grid.
+- Cada um se vê no carro laranja e vê o amigo no azul, com som e distância no painel. O amigo toma o lugar do adversário do jogo enquanto está na sala.
+- Os carros batem um no outro. Com muito atraso na internet, um toque pode parecer diferente em cada tela.
+- Com o amigo na sala, abrir as opções não pausa a corrida: o carro só freia.
+- Se a ligação cair, quem entrou pelo link tenta voltar sozinho. Se a rede não deixar ligar os aparelhos, o jogo avisa.
+- Sem servidor próprio: o serviço público e gratuito do PeerJS apresenta os aparelhos, e os dados da corrida vão direto entre eles ou por um retransmissor.
+
+### Validação
+- Dois navegadores separados, com um serviço de apresentação local: criar, entrar, largar juntos, reiniciar, recarregar a página, sair da sala e dono da sala ausente.
+- Física em simulação com atraso de 40 e 120 ms e perda de até 5% das mensagens: o carro do amigo fica a cerca de 0,6 m do lugar real a até 245 km/h, sem saltos, e os toques não jogam ninguém para o alto.
+- Não testado: o serviço público do PeerJS e redes de verdade (Wi-Fi de casa, 4G/5G). Teste no iPhone: pendente.
+
 ## [0.24.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

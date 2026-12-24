@@ -19,6 +19,7 @@ O jogo roda no Safari do iPhone, na horizontal. Já tem física de veículo, dir
 - **TypeScript** — lógica e estrutura do projeto.
 - **Three.js** — renderização 3D com WebGL.
 - **Vite** — desenvolvimento e build.
+- **PeerJS** — liga dois jogadores pela internet, sem servidor próprio.
 - **HTML e CSS** — interface e adaptação para telas móveis.
 - **GitHub Actions** — build e publicação automatizados.
 - **GitHub Pages** — hospedagem da versão de demonstração.

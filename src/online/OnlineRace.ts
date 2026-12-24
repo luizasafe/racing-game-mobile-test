@@ -1,0 +1,208 @@
+import type * as THREE from 'three';
+import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
+import type { VehicleState } from '../physics/VehicleBody';
+import { around, locateOnTrack } from '../racing/trackPosition';
+import type { Track } from '../tracks/Track';
+import { drawHold, type StartSignal } from '../ui/RaceStart';
+import type { Gt3Car } from '../vehicles/Gt3Car';
+import { FriendCar, pack } from './FriendCar';
+import { OnlinePanel } from './OnlinePanel';
+import { Room, type RaceMessage, type RoomStatus } from './Room';
+
+// Corrida contra um amigo: junta a sala, o carro dele e a largada combinada.
+// Cada aparelho simula o próprio carro e conta onde ele está.
+
+const SEND_MS = 1000 / 30;
+/** Tempo para o aviso de largada chegar ao outro aparelho. */
+const START_DELAY_MS = 1200;
+
+export interface OnlineRaceOptions {
+  parent: HTMLElement;
+  track: Track;
+  scene: THREE.Scene;
+  player: Gt3Vehicle;
+  /** Vaga ao lado da do dono da sala. */
+  guestSpot: Track['spawn'];
+  createVisual(): Gt3Car;
+  /** Leva os dois ao grid e acende as luzes na hora combinada. */
+  begin(signal: StartSignal): void;
+  /** Põe os carros no grid, sem largar. */
+  prepare(): void;
+  /** O amigo entrou ou saiu. */
+  presence(connected: boolean): void;
+  panelToggled(): void;
+}
+
+export class OnlineRace {
+  readonly panel: OnlinePanel;
+  /** Linha do menu da engrenagem. */
+  readonly menuButton = document.createElement('button');
+  private readonly room = new Room();
+  private friend: FriendCar | null = null;
+  private run = 0;
+  private racing = false;
+  private lastSent = 0;
+  private node = -1;
+  private meters: number | null = null;
+  private total = 0;
+
+  constructor(private readonly options: OnlineRaceOptions) {
+    const { room } = this;
+    this.panel = new OnlinePanel(options.parent, room, {
+      start: () => this.start(),
+      toggled: () => options.panelToggled(),
+    });
+    this.menuButton.type = 'button';
+    room.onStatus = (status, previous) => this.statusChanged(status, previous);
+    room.onFriendLeft = () => this.panel.notify(room.role === 'host' ? 'Seu amigo saiu da sala.' : 'Seu amigo fechou a sala.');
+    room.onRace = (message) => this.raceMessage(message);
+    room.onState = (data) => this.friend?.receive(data, this.run, (time) => room.toLocal(time));
+    this.refreshMenuButton();
+  }
+
+  get connected() {
+    return this.room.connected;
+  }
+
+  /** Há uma sala aberta: não é hora de recarregar a página. */
+  get active() {
+    return this.room.active;
+  }
+
+  /** Abre a tela; sem sala, já cria uma. */
+  openPanel() {
+    if (!this.room.active) this.room.create();
+    this.panel.setOpen(true);
+  }
+
+  /** Entra pela sala do link de convite, se a página foi aberta por um. */
+  joinFromLink() {
+    const code = new URLSearchParams(location.search).get('sala');
+    if (!code || !/^[a-z0-9]{4,16}$/.test(code)) return;
+    this.room.join(code);
+    this.panel.setOpen(true);
+  }
+
+  /**
+   * Alguém pediu a largada (menu, REINICIAR ou controle). Devolve `false`
+   * quando não há amigo e a corrida é só deste aparelho.
+   */
+  requestStart() {
+    if (!this.connected) return this.panel.open;
+    if (this.room.role === 'host') this.start();
+    else if (this.racing) this.room.send({ t: 'again' });
+    return true;
+  }
+
+  /** Coloca cada carro na sua vaga; o jogador já está na primeira. */
+  lineUp() {
+    this.node = -1;
+    this.meters = null;
+    if (!this.connected) return;
+    const { track, player, guestSpot } = this.options, host = this.room.role === 'host';
+    if (!host) player.placeAt(guestSpot, 0);
+    this.friend?.lineUp(host ? guestSpot : track.spawn);
+  }
+
+  /** Conta ao amigo onde este carro está; chame depois de a física andar. */
+  report(state: VehicleState) {
+    const { track, player } = this.options, length = track.nodes.length * track.spacing;
+    const place = locateOnTrack(track, state.position, this.node);
+    this.node = place.index;
+    if (this.meters === null) this.total = around(place.meters, length);
+    else this.total += around(place.meters - this.meters, length);
+    this.meters = place.meters;
+    const time = performance.now();
+    if (!this.connected || time - this.lastSent < SEND_MS - 4) return;
+    this.lastSent = time;
+    this.room.sendState(pack({ run: this.run, time, state, motion: player.motion, braking: player.braking, total: this.total }));
+  }
+
+  /** Chame antes de a física andar. */
+  sync() {
+    this.friend?.sync();
+  }
+
+  read() {
+    return this.friend?.read() ?? null;
+  }
+
+  render(delta: number, camera: THREE.Camera) {
+    this.friend?.render(delta, camera);
+  }
+
+  showGap(playerKmh: number) {
+    this.friend?.showGap(this.total, playerKmh);
+  }
+
+  dispose() {
+    this.room.dispose();
+    this.friend?.dispose();
+  }
+
+  private start() {
+    if (!this.connected) return;
+    const signal = { at: performance.now() + START_DELAY_MS, hold: drawHold() };
+    this.room.send({ t: 'start', run: this.run + 1, ...signal });
+    this.begin(this.run + 1, signal);
+  }
+
+  private raceMessage(message: RaceMessage) {
+    if (message.t === 'again') {
+      if (this.room.role === 'host' && this.racing) this.start();
+      return;
+    }
+    const { run, at, hold } = message;
+    if (this.room.role !== 'guest' || ![run, at, hold].every(Number.isFinite)) return;
+    this.begin(run, { at: this.room.toLocal(at), hold });
+  }
+
+  private begin(run: number, signal: StartSignal) {
+    this.run = run;
+    this.racing = this.panel.racing = true;
+    this.panel.setOpen(false);
+    this.options.begin(signal);
+  }
+
+  private statusChanged(status: RoomStatus, previous: RoomStatus) {
+    if (status === 'connected' && previous !== 'connected') {
+      if (!this.friend) this.createFriend();
+      this.options.presence(true);
+      if (this.racing) this.panel.notify('Seu amigo voltou. REINICIAR faz os dois largarem juntos.');
+      else this.options.prepare();
+    } else if (previous === 'connected' && status !== 'connected') {
+      this.friend?.leave();
+      this.options.presence(false);
+      if (this.racing && status !== 'off') this.panel.notify('A ligação com seu amigo caiu. Tentando de novo.');
+      if (!this.racing) this.options.prepare();
+    } else if (status === 'failed' && !this.panel.open) this.panel.notify(this.room.problem);
+    if (status === 'off') {
+      this.racing = this.panel.racing = false;
+      this.run = 0;
+      this.forgetLink();
+      this.panel.setOpen(false);
+    }
+    this.panel.refresh();
+    this.refreshMenuButton();
+  }
+
+  private createFriend() {
+    const { track, scene, player, createVisual, parent } = this.options;
+    const visual = createVisual();
+    scene.add(visual.object);
+    this.friend = new FriendCar(track, player.createFriend(track), visual);
+    parent.querySelector('.lap-display')?.append(this.friend.gapRow);
+  }
+
+  private refreshMenuButton() {
+    this.menuButton.textContent = this.connected ? 'LIGADO' : this.active ? 'VER SALA' : 'CRIAR SALA';
+  }
+
+  /** Fora da sala, recarregar a página não deve voltar para ela. */
+  private forgetLink() {
+    const url = new URL(location.href);
+    if (!url.searchParams.has('sala')) return;
+    url.searchParams.delete('sala');
+    history.replaceState(null, '', url);
+  }
+}

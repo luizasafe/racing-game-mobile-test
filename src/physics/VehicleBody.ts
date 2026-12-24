@@ -213,6 +213,11 @@ export abstract class VehicleBody {
     return this.chassis.isEnabled();
   }
 
+  /** Velocidade (m/s) e giro (rad/s) nos eixos do mundo. */
+  get motion() {
+    return { velocity: this.chassis.linvel(), spin: this.chassis.angvel() };
+  }
+
   update(frameDelta: number, input: DrivingInput): VehicleState {
     this.drive(input);
     const cars = [this, ...this.companions.filter((car) => car.present)];

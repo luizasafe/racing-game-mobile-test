@@ -1,0 +1,33 @@
+/* Tela da sala, no mesmo lugar e estilo do menu de abertura. */
+.online-panel {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 12px 12px 12px max(28px, env(safe-area-inset-left));
+  background: linear-gradient(90deg, rgba(5, 9, 16, .94), rgba(5, 9, 16, .8) 40%, rgba(5, 9, 16, .1) 70%);
+}
+.online-panel [hidden], .online-panel[hidden], .online-toast[hidden] { display: none; }
+.is-online-panel .start-menu { display: none; }
+.online-panel .start-card { width: 300px; }
+.online-panel h2 { font-size: 26px; }
+.online-panel .online-text { font-size: 13px; }
+.online-panel .online-link { color: #e4bd70; font-size: 11px; overflow-wrap: anywhere; }
+
+.online-toast {
+  position: absolute;
+  z-index: 7;
+  top: 104px;
+  left: 50%;
+  max-width: min(420px, 70vw);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(6, 8, 12, .88);
+  color: #f4f6fa;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
