@@ -1,3 +1,14 @@
+## [0.29.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Classificação antes da corrida, a pedido do Asafe: opção "Classificação" (Não/Sim) na tela "Configurar corrida". Começa em "Não".
+- O jogador anda sozinho. A cada volta completa aparece o grid, com a melhor volta dele e o tempo do adversário, que acompanha a dificuldade escolhida. "Mais uma volta" continua já lançado; "Ir para a corrida" leva ao grid.
+- Quem faz o menor tempo larga na frente; o outro larga 8 m atrás. REINICIAR volta ao começo sem perder o tempo marcado.
+- Não há classificação na corrida com um amigo nem com o adversário desligado. O tempo do adversário é calculado, ele não é visto na pista durante a classificação.
+
+### Validação
+- Build e navegador simulado (844×390): escolha, tabela do grid, pole do jogador e do adversário, reiniciar. As voltas foram simuladas, não dirigidas. Teste no iPhone: pendente.
+
 ## [0.28.2] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no computador do Asafe pendente**
 
@@ -706,7 +717,6 @@
 - Build e deploy serão confirmados pelo GitHub Actions.
 - Teste solicitado: manter o dedo pressionado em Reiniciar, FPS, velocímetro, pedais e área do jogo; nenhum menu de seleção deve surgir e os botões devem continuar respondendo.
 
-
 ## [0.3.1] — 2026-12-23
 **Status: correção publicada — validação no iPhone pendente**
 
@@ -719,7 +729,6 @@
 - `npm run build`: reportado como aprovado após as duas correções de física.
 - Ajuste visual do botão FPS: aplicado nesta revisão; aguardando build/deploy e inspeção no iPhone.
 - Volta completa, colisões com barreiras e desempenho próximo de 60 FPS no iPhone: ainda pendentes.
-
 
 ## [0.3.0] — 2026-12-23
 **Status: publicada — validação funcional e de desempenho pendente no iPhone**
