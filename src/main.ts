@@ -6,6 +6,7 @@ import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
 import { GamepadControls } from './input/GamepadControls';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
+import { FrameBudget } from './diagnostics/FrameBudget';
 import { FpsDisplay } from './diagnostics/FpsDisplay';
 import { formatLapTime, LapTimer } from './racing/LapTimer';
 import { createInterlagos } from './tracks/Track';
@@ -91,6 +92,7 @@ async function startGame() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   // Cada quadro soma a cena e os retrovisores; as contagens do diagnóstico valem para tudo.
   renderer.info.autoReset = false;
+  const budget = new FrameBudget(renderer.getContext());
   /** O aparelho não segurou o ritmo: retrovisores mais espaçados. */
   let economy = false;
   const resolution = new AdaptiveResolution(renderer, () => {
@@ -226,6 +228,7 @@ async function startGame() {
     <div><span>FPS</span><strong data-m="fps">—</strong></div><div><span>QUADRO MÉDIO</span><strong data-m="frame">—</strong></div>
     <div><span>RESOLUÇÃO</span><strong data-m="resolution">—</strong></div><div><span>PIXEL RATIO</span><strong data-m="ratio">—</strong></div>
     <div><span>CHAMADAS</span><strong data-m="calls">—</strong></div><div><span>TRIÂNGULOS</span><strong data-m="triangles">—</strong></div></div>
+    <p class="diagnostics-note" data-m="budget"></p>
     <p class="diagnostics-note" data-m="device"></p>`;
   const fpsDisplay = new FpsDisplay(diagnosticsPanel);
   sceneElement.append(diagnosticsPanel, fpsDisplay.badge);
@@ -254,6 +257,7 @@ async function startGame() {
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
       `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? `ligado (${rival.difficultyName})` : 'desligado'}` : ''}`,
+      `Por quadro: ${budget.summary()} · placa: ${budget.graphicsCard}`,
     ]);
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API indisponível');
@@ -515,6 +519,7 @@ async function startGame() {
   statusElement.textContent = 'Pronto para pilotar';
   document.querySelector('#app')?.classList.add('is-ready');
   renderer.setAnimationLoop(() => {
+    budget.begin(performance.now() - lastFrame);
     const delta = Math.min(clock.getDelta(), .1);
     const padInput = gamepad.poll();
     const running = !paused || !state;
@@ -618,7 +623,8 @@ async function startGame() {
       metric('ratio')!.textContent = renderer.getPixelRatio().toFixed(2);
       metric('calls')!.textContent = String(renderer.info.render.calls);
       metric('triangles')!.textContent = renderer.info.render.triangles.toLocaleString('pt-BR');
-      metric('device')!.textContent = `Tela: ${innerWidth} × ${innerHeight} · WebGL ${renderer.capabilities.isWebGL2 ? '2' : '1'}`;
+      metric('budget')!.textContent = `Por quadro: ${budget.summary()}`;
+      metric('device')!.textContent = `Tela: ${innerWidth} × ${innerHeight} · ${budget.graphicsCard}`;
       frames = 0; total = 0; last = now;
     }
     renderer.info.reset();
@@ -628,6 +634,7 @@ async function startGame() {
     carVisual.renderMirrors(renderer, scene, economy);
     renderer.render(scene, camera);
     scene.matrixWorldAutoUpdate = true;
+    budget.end();
   });
 
   window.addEventListener('pagehide', () => {

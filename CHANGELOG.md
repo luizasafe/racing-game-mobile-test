@@ -1,3 +1,12 @@
+## [0.31.1] — 2026-12-24
+**Status: implementada e verificada em simulação — medição no computador do Asafe pendente**
+
+- O painel de FPS completo e o relatório da volta agora mostram quanto o processador e a placa de vídeo trabalham por quadro, qual placa o navegador está usando e o que segura o FPS: o jogo ou a tela e o navegador.
+- Motivo: no computador do Asafe o jogo segue perto de 60 FPS depois da v0.28.2, mas o trabalho medido por quadro, com a câmera de fora, está igual ao da v0.25.0, que ele rodava a 144.
+
+### Validação
+- Build e navegador simulado. A medida da placa de vídeo só existe em alguns navegadores, como o Chrome no computador.
+
 ## [0.31.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 
