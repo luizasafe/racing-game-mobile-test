@@ -18,6 +18,8 @@ import { around, describeGap } from './trackPosition';
 /** Larga lado a lado com o jogador, a esta distância da linha. */
 const GRID_METERS = -30;
 const GRID_SIDE = 3.4;
+/** Com pole definida, o segundo larga este tanto atrás. */
+const GRID_STAGGER = 8;
 /** Ao ser ligado no meio da volta, aparece este tanto à frente. */
 const JOIN_AHEAD = 45;
 /** Mais longe que isto ele não passa de um ponto na neblina, e não é desenhado. */
@@ -46,6 +48,10 @@ export class Rival {
   private readonly gapText: HTMLElement;
   private readonly driver: RivalDriver;
   private readonly length: number;
+  /** Quem larga na frente; `null` é lado a lado. Vale a partir da próxima ida ao grid. */
+  pole: 'player' | 'rival' | null = null;
+  /** Largou do grid, então os metros dele valem para a posição na corrida. */
+  private fromGrid = false;
   private vehicle: Gt3Vehicle | null = null;
   private visual: Gt3Car | null = null;
   private enabled = false;
@@ -102,7 +108,22 @@ export class Rival {
     this.driver.reset();
     // Do lado contrário ao traçado: o caminho do jogador até a primeira curva fica livre.
     const side = -Math.sign(this.driver.lineOffsetAt(GRID_METERS + 200)) || 1;
-    return this.driver.spotAhead(GRID_METERS, side * GRID_SIDE);
+    return this.driver.spotAhead(this.gridMeters, side * GRID_SIDE);
+  }
+
+  private get gridMeters() {
+    return GRID_METERS - (this.pole === 'player' ? GRID_STAGGER : 0);
+  }
+
+  /** Vaga do jogador quando o adversário é o pole. */
+  get secondSpot(): Track['spawn'] {
+    this.driver.reset();
+    return this.driver.spotAhead(GRID_METERS - GRID_STAGGER, 0);
+  }
+
+  /** Metros desde a linha, para a posição na corrida; `null` se ele não largou junto. */
+  get raceMeters() {
+    return this.enabled && this.fromGrid ? this.ownTotal : null;
   }
 
   /** Estado do carro do adversário, ou `null` quando ele não está na pista. */
@@ -145,8 +166,9 @@ export class Rival {
     this.reaction = 0.05 + Math.random() * 0.15;
     this.playerNode = -1;
     this.playerMeters = null;
-    this.ownMeters = this.length + GRID_METERS;
-    this.ownTotal = GRID_METERS;
+    this.ownMeters = this.length + this.gridMeters;
+    this.ownTotal = this.gridMeters;
+    this.fromGrid = true;
     this.startLap(false);
   }
 
@@ -157,6 +179,7 @@ export class Rival {
     const spot = this.driver.spotAhead(place.meters + JOIN_AHEAD);
     this.vehicle?.placeAt(spot, Math.max(0, state.speedKmh / 3.6));
     this.reaction = null;
+    this.fromGrid = false;
     this.playerNode = place.index;
     this.playerMeters = place.meters;
     this.playerTotal = place.meters;

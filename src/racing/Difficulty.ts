@@ -30,7 +30,7 @@ const NAMES: ReadonlyArray<[Difficulty, string]> = [
 const STORAGE_KEY = 'racing-lab-difficulty';
 
 export class DifficultyPicker {
-  /** Duas setas com o nível no meio, para um menu. A escolha fica salva no aparelho. */
+  /** Duas setas com o nível no meio, para a tela de configuração. A escolha fica salva no aparelho. */
   readonly element = document.createElement('div');
   private index = NAMES.findIndex(([level]) => level === 'adaptive');
   private readonly label = document.createElement('output');

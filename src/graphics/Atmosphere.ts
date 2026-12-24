@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { QUALITY } from './quality';
 
 // Luz do fim de tarde: sol, céu com nuvens, neblina e reflexos saem todos daqui,
 // para combinarem entre si. O céu é desenhado uma vez só, ao carregar.
@@ -11,9 +12,9 @@ const FOG_SUN_COLOR = new THREE.Color('#ecd9bb');
 const FOG_DISTANCE = 540;
 
 /** Área com sombra em volta do carro, em metros para cada lado, e o quanto ela avança. */
-const SHADOW_REACH = 62;
-const SHADOW_AHEAD = 40;
-const SHADOW_MAP = 2048;
+const { shadowReach: SHADOW_REACH, shadowAhead: SHADOW_AHEAD } = QUALITY;
+/** Mapa de sombra quando o computador precisa de alívio. */
+const LIGHT_SHADOW_MAP = 2048;
 
 const glsl = (v: THREE.Vector3) => `vec3(${[v.x, v.y, v.z].map((n) => n.toFixed(5)).join(', ')})`;
 const glslColor = (c: THREE.Color) => {
@@ -114,7 +115,8 @@ function createDome(map: THREE.Texture) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
     uniforms: { map: { value: map } },
     vertexShader: /* glsl */`varying vec3 vDirection;
-      void main() { vDirection = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      void main() { vDirection = position; // No fundo da profundidade: aparece mesmo quando a câmera enxerga menos longe que a cúpula.
+        gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww; }`,
     fragmentShader: /* glsl */`varying vec3 vDirection; uniform sampler2D map;
       ${HAZE}
       void main() {
@@ -169,7 +171,7 @@ export class Atmosphere {
 
     const { sun } = this, { camera } = sun.shadow;
     sun.castShadow = true;
-    sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+    sun.shadow.mapSize.setScalar(QUALITY.shadowMap);
     sun.shadow.bias = -0.0009;
     sun.shadow.normalBias = 0.06;
     camera.left = camera.bottom = -SHADOW_REACH;
@@ -182,11 +184,20 @@ export class Atmosphere {
 
   /** A sombra acompanha o carro, em passos do tamanho de um ponto do mapa, para não tremer. */
   follow(position: THREE.Vector3, rotation: THREE.Quaternion) {
-    const step = (SHADOW_REACH * 2) / SHADOW_MAP, { focus, sun } = this;
+    const step = (SHADOW_REACH * 2) / this.sun.shadow.mapSize.x, { focus, sun } = this;
     focus.set(0, 0, -SHADOW_AHEAD).applyQuaternion(rotation).setY(0).add(position).applyMatrix4(this.toLight);
     focus.set(Math.round(focus.x / step) * step, Math.round(focus.y / step) * step, focus.z).applyMatrix4(this.fromLight);
     sun.target.position.copy(focus);
     sun.position.copy(focus).addScaledVector(SUN_DIRECTION, 170);
+  }
+
+  /** Sombra mais leve, para um computador que não segura os 60 FPS. */
+  lighten() {
+    const { shadow } = this.sun;
+    if (shadow.mapSize.x <= LIGHT_SHADOW_MAP) return;
+    shadow.mapSize.setScalar(LIGHT_SHADOW_MAP);
+    shadow.map?.dispose();
+    shadow.map = null;
   }
 
   dispose() {

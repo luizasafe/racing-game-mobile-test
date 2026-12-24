@@ -1,15 +1,4 @@
-.difficulty-control { display: flex; align-items: center; gap: 4px; }
-.difficulty-control output { min-width: 84px; text-align: center; font-size: 10px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
-.settings-row .difficulty-control button {
-  min-width: 34px;
-  min-height: 34px;
-  padding: 4px;
-  border: 1px solid #52647a;
-  border-radius: 8px;
-  background: #172538;
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 18px;
-  line-height: 1;
-}
-.settings-panel .settings-row .difficulty-control button { min-width: 34px; padding: 4px; font-size: 18px; }
+.difficulty-control { display: flex; align-items: center; gap: 5px; }
+.difficulty-control output { min-width: 112px; color: #ffd98f; text-align: center; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.difficulty-control button { font-size: 20px; line-height: 1; }
+.setup-rows .rival-card { margin: -2px 0 0; font-size: 11px; }
