@@ -88,7 +88,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
 - Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`).
 - Controle de videogame: `racing-lab-gamepad` (`GamepadControls.ts`).
-- Chuva ou seco, marcha, direção: `TouchControls.ts` (modo automático/manual e volante/toque).
+- Marcha automática ou manual e volante ou toque na tela: `TouchControls.ts` (chaves `MODE_KEY` e `STEERING_KEY`).
 - Tela cheia: `fullscreen.ts`.
 
 ## Atualização do app
