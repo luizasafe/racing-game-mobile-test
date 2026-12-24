@@ -128,7 +128,7 @@ export class TyreSmoke {
       if (this.puffs.length >= CAPACITY) this.puffs.shift();
       const behind = SPRAY_BEHIND + Math.random() * speed * delta, side = (Math.random() < 0.5 ? -0.8 : 0.8) + (Math.random() - 0.5) * 0.4;
       // Sai do pneu mais devagar que o carro e fica para trás.
-      const carry = speed * 0.55;
+      const carry = speed * 0.78;
       this.puffs.push({
         x: position.x - forward.x * behind + right.x * side,
         y: position.y - 0.45 - forward.y * behind + right.y * side,
@@ -139,7 +139,7 @@ export class TyreSmoke {
         age: 0, life: 0.6 + Math.random() * 0.5,
         size: 0.6, growth: 2.2 + Math.random() * 1.4,
         spin: (Math.random() - 0.5) * 1.2, angle: Math.random() * Math.PI * 2,
-        alpha: 0.1 + 0.2 * strength, dust: 0,
+        alpha: 0.16 + 0.3 * strength, dust: 0,
       });
     }
     this.sprayOwed.set(car, owed);

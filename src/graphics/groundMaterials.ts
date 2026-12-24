@@ -74,13 +74,13 @@ export function createGroundMaterials(reflections: THREE.Texture): GroundMateria
           diffuseColor.rgb *= 1.0 - 0.74 * rubber;
           #ifdef WET
           // A água junta nas manchas largas; por onde os carros passam ela é jogada para fora.
-          float puddle = smoothstep(0.5, 0.66, wide.g * 0.55 + middle.b * 0.45 - rubber * 0.16);
+          float puddle = smoothstep(0.46, 0.58, wide.g * 0.55 + middle.b * 0.45 - rubber * 0.16);
           diffuseColor.rgb *= mix(0.5, 0.34, puddle);
           #endif`)
         .replace('#include <roughnessmap_fragment>', /* glsl */`
           float roughnessFactor = roughness - rubber * 0.24 + (middle.r - 0.5) * 0.12;
           #ifdef WET
-          roughnessFactor = mix(0.36 + (middle.r - 0.5) * 0.14, 0.07, puddle);
+          roughnessFactor = mix(0.3 + (middle.r - 0.5) * 0.14, 0.04, puddle);
           #endif`)
         .replace('#include <normal_fragment_maps>', /* glsl */`
           #include <normal_fragment_maps>
@@ -139,7 +139,7 @@ export function createGroundMaterials(reflections: THREE.Texture): GroundMateria
   return {
     asphalt, apron, grass, terrain, gravel,
     setWet(wet) {
-      for (const road of [asphalt, apron]) road.envMapIntensity = wet ? 1 : ROAD_REFLECTION;
+      for (const road of [asphalt, apron]) road.envMapIntensity = wet ? 1.3 : ROAD_REFLECTION;
       for (const material of [asphalt, apron, grass, terrain, gravel] as (THREE.Material & { defines?: Record<string, unknown> })[]) {
         const { WET: _, ...others } = material.defines ?? {};
         material.defines = wet ? { ...others, WET: '' } : others;

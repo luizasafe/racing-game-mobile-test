@@ -27,11 +27,11 @@ const vertexShader = /* glsl */ `
     // Largura sempre de frente para a câmera e nunca mais fina que um ponto da tela.
     vec2 along = head.xy / -min(head.z, -0.1) - tail.xy / -min(tail.z, -0.1);
     vec2 across = length(along) > 1e-5 ? normalize(vec2(-along.y, along.x)) : vec2(1.0, 0.0);
-    here.xy += across * position.x * max(0.004, -here.z * 0.0011);
+    here.xy += across * position.x * max(0.005, -here.z * 0.0014);
     float distance = length(place.xz);
     // Perto demais a gota viraria uma barra na tela; de dentro do carro, ela cairia na cabine.
     vAlpha = smoothstep(clear.x, clear.y, distance) * (1.0 - smoothstep(box.x * 0.34, box.x * 0.5, distance));
-    vAlpha *= 0.42 * (0.5 + 0.5 * seed.x);
+    vAlpha *= 0.62 * (0.5 + 0.5 * seed.x);
     vSide = position.x;
     gl_Position = max(tail.z, head.z) > -0.4 || vAlpha < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * here;
   }`;
