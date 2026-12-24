@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { AXLE, GROUND, HUB_Y, TRACK, WHEEL_RADIUS } from './carShape';
-import { blackParts, buildShell, carbonParts, grilles, headlights, paintedParts, tailLights } from './carParts';
+import { blackParts, buildShell, carbonParts, grilles, headlights, mirrorPods, paintedParts, tailLights } from './carParts';
 import { wheelGeometries } from './carWheels';
+import { QUALITY } from '../graphics/quality';
+import { NOT_IN_MIRRORS } from '../graphics/layers';
 import { Gt3Cockpit, type CockpitReadout } from './Gt3Cockpit';
 import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM } from './gt3Livery';
 
@@ -54,10 +56,11 @@ export class Gt3Car {
   private readonly cockpit: Gt3Cockpit | null = null;
   private readonly contact = contactShadow();
   private steering = 0;
+  private readonly pods: THREE.Mesh;
 
   constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true } = {}) {
-    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const detail = cockpit ? 1 : 0.5;
+    const anisotropy = Math.min(QUALITY.anisotropy, renderer.capabilities.getMaxAnisotropy());
+    const detail = cockpit ? QUALITY.liveryDetail : QUALITY.rivalLiveryDetail;
     const glossy = { envMap, metalness: 0.2, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true };
     const paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: createLiveryTexture(anisotropy, team, detail) });
     const plainPaint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, side: THREE.DoubleSide });
@@ -80,18 +83,21 @@ export class Gt3Car {
     };
 
     const { shell, windows } = buildShell();
-    add(shell, paint, true);
+    const body: THREE.Object3D[] = [add(shell, paint, true)];
     // De dentro, os vidros não aparecem (só têm face externa) e a chapa ganha forro escuro.
     if (cockpit) {
       this.cockpit = new Gt3Cockpit(shell, envMap);
       this.object.add(this.cockpit.object);
     }
-    add(windows, glass, true);
+    body.push(add(windows, glass, true));
     // Recebem sombra: sem ela, o sol acenderia as caixas de roda por dentro da lataria.
-    add(carbonParts(), carbon, true).receiveShadow = true;
+    const wing = add(carbonParts(), carbon, true);
+    wing.receiveShadow = true;
+    body.push(wing);
     add(blackParts(), black, true).receiveShadow = true;
     add(grilles(), mesh);
     add(paintedParts(team), plainPaint, true);
+    this.pods = add(mirrorPods(team), plainPaint, true);
     add(headlights(), lamp);
     add(tailLights(), this.brakeLight);
 
@@ -107,6 +113,8 @@ export class Gt3Car {
     }
     this.placeWheels();
     this.object.add(this.contact);
+    // Nos retrovisores, do próprio carro só aparecem a lateral e a asa.
+    if (cockpit) for (const part of this.object.children) if (!body.includes(part)) part.layers.set(NOT_IN_MIRRORS);
   }
 
   update(deltaSeconds: number, input: CarVisualInput) {
@@ -114,6 +122,8 @@ export class Gt3Car {
     this.spin = (this.spin + (input.speedKmh / 3.6 / WHEEL_RADIUS) * deltaSeconds) % (Math.PI * 2);
     this.placeWheels(input.wheelTravel);
     if (this.cockpit) this.cockpit.object.visible = input.cockpit !== undefined;
+    // De dentro, os retrovisores são os do interior, com a imagem de trás.
+    this.pods.visible = input.cockpit === undefined;
     if (input.cockpit) this.cockpit?.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : 0.55;
   }
@@ -145,6 +155,11 @@ export class Gt3Car {
       index++;
     }
     for (const mesh of [...this.wheelMeshes, this.calipers]) mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Redesenha os retrovisores, se a câmera estiver dentro do carro. */
+  renderMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, economy: boolean) {
+    if (this.cockpit?.object.visible) this.cockpit.mirrors.render(renderer, scene, this.object, economy);
   }
 
   dispose() {
