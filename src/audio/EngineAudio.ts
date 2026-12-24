@@ -1,5 +1,6 @@
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import { Gt3Sound } from './Gt3Sound';
+import { type EngineProfile, GT3_ENGINE, engineFor } from './engineSynth';
 import { IDLE_RPM, Gearbox } from './gearbox';
 import { RainSound } from './RainSound';
 
@@ -36,6 +37,8 @@ export class EngineAudio {
   private sound: Gt3Sound | null = null;
   private rivalSound: Gt3Sound | null = null;
   private rainSound: RainSound | null = null;
+  /** Motor do carro em uso (V8 do GT3 ou um dos Novatos). */
+  private engine: EngineProfile = GT3_ENGINE;
   /** Está chovendo. */
   wet = false;
   private readonly gearbox = new Gearbox();
@@ -125,6 +128,18 @@ export class EngineAudio {
       skid: 0,
       shift: 0,
     });
+  }
+
+  /** Troca o motor pelo do carro (id: gt3 ou um Novato). Refaz os sons do jogador e do adversário. */
+  setCarEngine(carId: string) {
+    const engine = engineFor(carId);
+    if (engine === this.engine) return;
+    this.engine = engine;
+    if (!this.context || !this.master) return;
+    this.sound?.dispose();
+    this.rivalSound?.dispose();
+    this.sound = new Gt3Sound(this.context, this.master, { engine, pitch: engine.pitch });
+    this.rivalSound = new Gt3Sound(this.context, this.master, { engine, pitch: RIVAL_PITCH * engine.pitch, volume: 0 });
   }
 
   /** Bipe curto dos avisos da pista. */
@@ -225,8 +240,8 @@ export class EngineAudio {
     master.gain.value = this.enabled ? gainForLevel(this.level) : 0;
     master.connect(this.context.destination);
     this.master = master;
-    this.sound = new Gt3Sound(this.context, master);
-    this.rivalSound = new Gt3Sound(this.context, master, { pitch: RIVAL_PITCH, volume: 0 });
+    this.sound = new Gt3Sound(this.context, master, { engine: this.engine, pitch: this.engine.pitch });
+    this.rivalSound = new Gt3Sound(this.context, master, { engine: this.engine, pitch: RIVAL_PITCH * this.engine.pitch, volume: 0 });
     this.rainSound = new RainSound(this.context, master);
     this.refreshButton();
   }

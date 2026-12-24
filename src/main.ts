@@ -428,6 +428,7 @@ async function startGame() {
     vehicle.setCar(CARS[id]);
     brakingGuide?.line.setCar(CARS[id]);
     rival?.setCar(CARS[id]);
+    engineAudio.setCarEngine(id);
     car.visible = false;
     // O GT3 já nasce no mapa; os outros são feitos quando aparecem.
     carVisual = carVisuals.get(id) ?? new HatchCar(id as HatchId, atmosphere.reflections, CAR_COLOURS[ownColour()].team);

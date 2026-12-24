@@ -1,6 +1,6 @@
 // Mixagem do carro no Web Audio: motor, escapamento, transmissão, vento e pneus.
 
-import { LOOP_SAMPLE_RATE, RPM_ANCHORS, renderEngineLoop } from './engineSynth';
+import { type EngineProfile, GT3_ENGINE, LOOP_SAMPLE_RATE, RPM_ANCHORS, renderEngineLoop } from './engineSynth';
 import { IDLE_RPM, REDLINE_RPM } from './gearbox';
 
 export interface SoundFrame {
@@ -20,17 +20,19 @@ export interface Gt3SoundOptions {
   pitch?: number;
   /** Volume inicial da mixagem toda (0 a 1). */
   volume?: number;
+  /** Motor do carro (padrão: o V8 do GT3). */
+  engine?: EngineProfile;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 // Os laços do motor são sempre iguais: renderiza uma vez e reaproveita (o segundo carro não repete o trabalho).
 const loopCache = new Map<string, ReturnType<typeof renderEngineLoop>>();
-function engineLoop(anchor: number, load: boolean) {
-  const key = `${anchor}-${load}`;
+function engineLoop(anchor: number, load: boolean, engine: EngineProfile) {
+  const key = `${engine.id}-${anchor}-${load}`;
   let data = loopCache.get(key);
   if (!data) {
-    data = renderEngineLoop(anchor, load);
+    data = renderEngineLoop(anchor, load, engine);
     loopCache.set(key, data);
   }
   return data;
@@ -48,6 +50,8 @@ export class Gt3Sound {
   private readonly windGain: GainNode;
   private readonly squealFilter: BiquadFilterNode;
   private readonly squealGain: GainNode;
+  private readonly turbo: OscillatorNode | null = null;
+  private readonly turboGain: GainNode | null = null;
   private readonly noise: AudioBuffer;
   private readonly sources: AudioScheduledSourceNode[] = [];
   private throttle = 0;
@@ -71,9 +75,10 @@ export class Gt3Sound {
     this.engineBus = this.gain(1, this.mix);
     this.fxBus = this.gain(1, this.mix);
 
+    const engine = options.engine ?? GT3_ENGINE;
     for (const load of [false, true]) {
       for (const anchor of RPM_ANCHORS) {
-        const data = engineLoop(anchor, load);
+        const data = engineLoop(anchor, load, engine);
         const buffer = context.createBuffer(1, data.length, LOOP_SAMPLE_RATE);
         buffer.getChannelData(0).set(data);
         const gain = this.gain(0, this.engineBus);
@@ -100,6 +105,16 @@ export class Gt3Sound {
     this.squealGain = this.gain(0, compressor);
     this.squealFilter = this.filter('bandpass', 1700, 7, this.squealGain);
     this.loop(this.noise, this.squealFilter);
+
+    // Turbo (Faísca): assobio que sobe com o giro, só quando o motor tem turbo.
+    if (engine.turbo) {
+      this.turboGain = this.gain(0, compressor);
+      this.turbo = context.createOscillator();
+      this.turbo.type = 'sine';
+      this.turbo.connect(this.turboGain);
+      this.turbo.start();
+      this.sources.push(this.turbo);
+    }
   }
 
   update(frame: SoundFrame) {
@@ -153,6 +168,10 @@ export class Gt3Sound {
     this.windGain.gain.setTargetAtTime(Math.pow(clamp(speed / 180, 0, 1), 2) * 0.3, now, 0.1);
     this.squealGain.gain.setTargetAtTime(frame.skid * 0.22, now, 0.08);
     this.squealFilter.frequency.setTargetAtTime(1500 + frame.skid * 700, now, 0.1);
+    if (this.turbo && this.turboGain) {
+      this.turbo.frequency.setTargetAtTime(1400 + rpmNorm * 2600, now, 0.05);
+      this.turboGain.gain.setTargetAtTime(rpmNorm * rpmNorm * (0.004 + load * 0.02), now, 0.05);
+    }
   }
 
   /** Volume de toda a mixagem, de 0 a 1 (com suavização para não estalar). */
@@ -162,6 +181,8 @@ export class Gt3Sound {
 
   dispose() {
     for (const source of this.sources) source.stop();
+    // Tira a mixagem do compressor: o som para de chegar ao alto-falante.
+    this.mix.disconnect();
   }
 
   /** Estalo curto de ruído filtrado (trocas de marcha e escapamento). */

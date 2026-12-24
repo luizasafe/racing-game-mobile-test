@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.42.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.43.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -51,6 +51,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Som
 - Ligação ao jogo: `src/audio/EngineAudio.ts` (lê o estado do carro, não muda a física).
 - Motor e síntese: `src/audio/engineSynth.ts`, `Gt3Sound.ts`. Marchas: `src/audio/gearbox.ts`.
+- Motores dos Novatos: `engineFor` e `NOVICE_ENGINES` em `engineSynth.ts` (perfil por carro: cilindros, escapamento, ruído, turbo). Troca ao escolher o carro: `EngineAudio.setCarEngine`, chamado em `useCar` (`main.ts`).
 - Chuva: `src/audio/RainSound.ts`.
 
 ## Gráficos
@@ -106,4 +107,4 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Versão publicada: `dist/version.json`, criado no build. O app compara sem cache (`src/main.ts`).
 
 ## A fazer
-- Carreira, etapa 3: som próprio dos carros de Novatos, que hoje usam o do GT3. Depois: melhorias e pontos.
+- Carreira: etapas 1 a 3 prontas (Novatos com som próprio desde a v0.43.0). Depois: melhorias e pontos.
