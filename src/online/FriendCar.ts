@@ -1,0 +1,109 @@
+import type * as THREE from 'three';
+import type { FriendVehicle } from '../physics/FriendVehicle';
+import type { VehicleState } from '../physics/VehicleBody';
+import { drawOpponent } from '../racing/Rival';
+import { describeGap } from '../racing/trackPosition';
+import type { Track } from '../tracks/Track';
+import type { Gt3Car } from '../vehicles/Gt3Car';
+
+/** O que cada aparelho conta sobre o próprio carro. */
+export interface CarReport {
+  /** Qual largada é esta: posições de uma corrida anterior não valem. */
+  run: number;
+  /** Relógio de quem enviou, em ms. */
+  time: number;
+  state: VehicleState;
+  motion: FriendVehicle['motion'];
+  braking: boolean;
+  /** Metros andados desde a linha de largada. */
+  total: number;
+}
+
+const FIELDS = 26;
+/** Sem notícia por este tempo, o carro some da pista até ele voltar. */
+const HIDE_MS = 1500;
+
+export function pack({ run, time, state, motion, braking, total }: CarReport) {
+  const { position: p, rotation: q, drivetrain } = state, { velocity: v, spin: w } = motion;
+  return Float64Array.of(
+    run, time, total, p.x, p.y, p.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z, state.steering ?? 0, Number(braking),
+    drivetrain?.rpm ?? 0, drivetrain?.gear ?? 0, drivetrain?.throttle ?? 0, drivetrain?.tyreSlip ?? 0,
+    ...(state.wheelTravel ?? [0, 0, 0, 0]),
+  );
+}
+
+/** O carro do amigo na pista deste aparelho. */
+export class FriendCar {
+  /** Linha para o painel de tempos. */
+  readonly gapRow = document.createElement('div');
+  private readonly gapText: HTMLElement;
+  private readonly length: number;
+  private lastNews = -Infinity;
+  private total: number | null = null;
+
+  constructor(track: Track, private readonly vehicle: FriendVehicle, private readonly visual: Gt3Car) {
+    this.length = track.nodes.length * track.spacing;
+    this.gapRow.className = 'rival-gap';
+    this.gapRow.innerHTML = '<span>AMIGO</span><strong>—</strong>';
+    this.gapText = this.gapRow.querySelector('strong')!;
+    this.leave();
+  }
+
+  /** Espera na vaga dele até chegar a primeira posição. */
+  lineUp(spot: Track['spawn']) {
+    this.vehicle.placeAt(spot, 0);
+    this.vehicle.setPresent(true);
+    this.visual.object.visible = true;
+    this.gapRow.hidden = false;
+    this.lastNews = performance.now();
+    this.total = null;
+  }
+
+  leave() {
+    this.vehicle.setPresent(false);
+    this.visual.object.visible = false;
+    this.gapRow.hidden = true;
+  }
+
+  receive(data: Float64Array, run: number, toLocal: (time: number) => number) {
+    if (data.length !== FIELDS || data[0] !== run || !data.every(Number.isFinite)) return;
+    const [, time, total, px, py, pz, qx, qy, qz, qw, vx, vy, vz, wx, wy, wz, steering, braking, rpm, gear, throttle, tyreSlip, ...wheelTravel] = data;
+    this.vehicle.receive({
+      time: toLocal(time),
+      position: { x: px, y: py, z: pz }, rotation: { x: qx, y: qy, z: qz, w: qw },
+      velocity: { x: vx, y: vy, z: vz }, spin: { x: wx, y: wy, z: wz },
+      steering, braking: braking > 0, drivetrain: { rpm, gear, throttle, tyreSlip }, wheelTravel,
+    });
+    this.total = total;
+    this.lastNews = performance.now();
+    if (!this.vehicle.present) {
+      this.vehicle.setPresent(true);
+      this.gapRow.hidden = false;
+    }
+  }
+
+  /** Chame a cada quadro, antes de a física andar. */
+  sync() {
+    const now = performance.now();
+    this.vehicle.sync(now);
+    if (this.vehicle.present && now - this.lastNews > HIDE_MS) this.leave();
+  }
+
+  read(): VehicleState | null {
+    return this.vehicle.present ? this.vehicle.read() : null;
+  }
+
+  render(delta: number, camera: THREE.Camera) {
+    if (this.vehicle.present) drawOpponent(this.visual, this.vehicle.read(), this.vehicle.braking, delta, camera);
+  }
+
+  showGap(playerTotal: number, playerKmh: number) {
+    if (!this.vehicle.present) return;
+    const text = this.total === null ? '—' : describeGap(this.total - playerTotal, this.length, playerKmh, this.vehicle.read().speedKmh);
+    if (this.gapText.textContent !== text) this.gapText.textContent = text;
+  }
+
+  dispose() {
+    this.visual.dispose();
+  }
+}

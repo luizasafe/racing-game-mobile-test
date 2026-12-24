@@ -43,6 +43,11 @@ export class SettingsMenu {
     parent.append(this.button, this.overlay);
   }
 
+  /** O que acontece com a corrida enquanto o menu está aberto. */
+  setNote(text: string) {
+    this.overlay.querySelector('.settings-header span')!.textContent = text;
+  }
+
   add(column: 0 | 1, ...elements: HTMLElement[]) {
     this.columns[column].append(...elements);
   }

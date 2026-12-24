@@ -8,6 +8,7 @@ import { DriverProfile, type LapSummary } from './DriverProfile';
 import { formatLapTime } from './LapTimer';
 import type { RacingLine } from './racingLine';
 import { RivalDriver } from './RivalDriver';
+import { around, describeGap } from './trackPosition';
 
 // O adversário na pista: um segundo GT3, com a mesma física, dirigido por um
 // piloto que imita o jogador e acompanha a evolução das voltas dele.
@@ -30,9 +31,6 @@ function paceFor(lapMs: number, steering: number, braking: number, trim: number)
   const mistakes = 10 * (1 - (steering + braking) / 200);
   return Math.min(1.05, Math.max(0.7, 1 - (lapMs / 1000 - 105.5 - mistakes) / 70 + trim));
 }
-
-/** Diferença entre dois pontos da volta, de -metade a +metade do comprimento. */
-const around = (meters: number, length: number) => ((meters + length * 1.5) % length) - length / 2;
 
 export class Rival {
   readonly profile: DriverProfile;
@@ -85,6 +83,14 @@ export class Rival {
     return this.enabled;
   }
 
+  /** Segunda vaga do grid, ao lado da do jogador. */
+  get gridSpot(): Track['spawn'] {
+    this.driver.reset();
+    // Do lado contrário ao traçado: o caminho do jogador até a primeira curva fica livre.
+    const side = -Math.sign(this.driver.lineOffsetAt(GRID_METERS + 200)) || 1;
+    return this.driver.spotAhead(GRID_METERS, side * GRID_SIDE);
+  }
+
   /** Estado do carro do adversário, ou `null` quando ele não está na pista. */
   read(): VehicleState | null {
     return this.enabled && this.vehicle ? this.vehicle.read() : null;
@@ -121,9 +127,7 @@ export class Rival {
 
   private lineUp() {
     this.driver.reset();
-    // Do lado contrário ao traçado: o caminho do jogador até a primeira curva fica livre.
-    const side = -Math.sign(this.driver.lineOffsetAt(GRID_METERS + 200)) || 1;
-    this.vehicle?.placeAt(this.driver.spotAhead(GRID_METERS, side * GRID_SIDE), 0);
+    this.vehicle?.placeAt(this.gridSpot, 0);
     this.reaction = 0.05 + Math.random() * 0.15;
     this.playerNode = -1;
     this.playerMeters = null;
@@ -220,15 +224,7 @@ export class Rival {
   /** Desenha o carro onde a física o deixou. */
   render(delta: number, camera: THREE.Camera) {
     if (!this.enabled || !this.vehicle || !this.visual) return;
-    const state = this.vehicle.read(), { object } = this.visual;
-    object.quaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
-    object.position.set(0, -0.72, 0).applyQuaternion(object.quaternion).add(state.position as THREE.Vector3);
-    object.visible = object.position.distanceTo(camera.position) < DRAW_DISTANCE;
-    if (object.visible) {
-      this.visual.update(delta, {
-        speedKmh: state.speedKmh, steering: state.steering ?? 0, braking: this.vehicle.braking, wheelTravel: state.wheelTravel,
-      });
-    }
+    drawOpponent(this.visual, this.vehicle.read(), this.vehicle.braking, delta, camera);
     this.notice.seconds -= delta;
   }
 
@@ -240,19 +236,23 @@ export class Rival {
   }
 
   private describeGap(playerKmh: number) {
-    const gap = this.ownTotal - this.playerTotal, distance = Math.abs(gap);
     if (this.reaction !== null) return 'no grid';
-    if (distance < 5) return 'lado a lado';
-    const place = gap > 0 ? 'à frente' : 'atrás';
-    if (distance > this.length) return `${Math.floor(distance / this.length)} volta(s) ${place}`;
-    // O tempo que quem está atrás leva para chegar onde o outro está.
-    const chasing = (gap > 0 ? playerKmh : this.vehicle!.read().speedKmh) / 3.6;
-    return `${(distance / Math.max(chasing, 20)).toFixed(1).replace('.', ',')} s ${place}`;
+    return describeGap(this.ownTotal - this.playerTotal, this.length, playerKmh, this.vehicle!.read().speedKmh);
   }
 
   dispose() {
     this.visual?.dispose();
   }
+}
+
+/** Põe o modelo de outro carro onde a física o deixou. */
+export function drawOpponent(visual: Gt3Car, state: VehicleState, braking: boolean, delta: number, camera: THREE.Camera) {
+  const { object } = visual;
+  object.quaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
+  object.position.set(0, -0.72, 0).applyQuaternion(object.quaternion).add(state.position as THREE.Vector3);
+  object.visible = object.position.distanceTo(camera.position) < DRAW_DISTANCE;
+  if (!object.visible) return;
+  visual.update(delta, { speedKmh: state.speedKmh, steering: state.steering ?? 0, braking, wheelTravel: state.wheelTravel });
 }
 
 export const createRivalCar = (renderer: THREE.WebGLRenderer, reflections: THREE.Texture) =>

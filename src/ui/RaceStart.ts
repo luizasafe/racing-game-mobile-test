@@ -11,7 +11,20 @@ const HOLD = { min: 0.6, max: 2.4 };
 /** As luzes apagadas ainda ficam na tela por este tempo. */
 const FADE_SECONDS = 1;
 
+/** Largada combinada entre dois aparelhos: `at` é a hora da contagem, em `performance.now()`. */
+export interface StartSignal {
+  at: number;
+  hold: number;
+}
+
+export const drawHold = () => HOLD.min + Math.random() * (HOLD.max - HOLD.min);
+
 export interface RaceStartActions {
+  /** Botão de começar. */
+  start(): void;
+  /** Só com corrida online disponível: abre a sala. */
+  online?(): void;
+
   /** Põe os carros no grid. */
   prepare(): void;
   /** As luzes apagaram. */
@@ -25,6 +38,7 @@ export class RaceStart {
   private phase: 'menu' | 'lights' | 'racing' = 'menu';
   private clock = 0;
   private hold = HOLD.min;
+  private signal: StartSignal | null = null;
 
   constructor(private readonly parent: HTMLElement, private readonly actions: RaceStartActions) {
     this.menu.className = 'start-menu';
@@ -32,10 +46,12 @@ export class RaceStart {
       <h2>Racing Lab</h2>
       <p>Interlagos</p>
       <button type="button" class="start-race">COMEÇAR CORRIDA</button>
+      ${actions.online ? '<button type="button" class="start-online">CORRER COM AMIGO</button>' : ''}
       <button type="button" class="start-settings">OPÇÕES</button>
       <p class="start-pad-hint">No controle: A/✕ ou Start para começar.</p>
     </div>`;
-    this.menu.querySelector('.start-race')!.addEventListener('click', () => this.begin());
+    this.menu.querySelector('.start-race')!.addEventListener('click', () => this.actions.start());
+    this.menu.querySelector('.start-online')?.addEventListener('click', () => this.actions.online?.());
     this.menu.querySelector('.start-settings')!.addEventListener('click', () => this.actions.openSettings());
     this.lights.className = 'start-lights';
     this.lights.hidden = true;
@@ -55,10 +71,11 @@ export class RaceStart {
   }
 
   /** Carros no grid e luzes desde o começo; serve também para reiniciar. */
-  begin() {
+  begin(signal: StartSignal | null = null) {
     this.phase = 'lights';
     this.clock = 0;
-    this.hold = HOLD.min + Math.random() * (HOLD.max - HOLD.min);
+    this.signal = signal;
+    this.hold = signal?.hold ?? drawHold();
     this.menu.hidden = true;
     this.parent.classList.remove('is-start-menu');
     this.lights.hidden = false;
@@ -70,12 +87,13 @@ export class RaceStart {
   update(delta: number) {
     if (this.phase === 'menu' || this.lights.hidden) return;
     this.clock += delta;
+    if (this.phase === 'lights' && this.signal) this.clock = (performance.now() - this.signal.at) / 1000;
     if (this.phase === 'racing') {
       if (this.clock > FADE_SECONDS) this.lights.hidden = true;
       return;
     }
     if (this.clock < LIGHTS * SECONDS_PER_LIGHT + this.hold) {
-      this.show(Math.min(LIGHTS, Math.floor(this.clock / SECONDS_PER_LIGHT)));
+      this.show(Math.max(0, Math.min(LIGHTS, Math.floor(this.clock / SECONDS_PER_LIGHT))));
       return;
     }
     this.phase = 'racing';

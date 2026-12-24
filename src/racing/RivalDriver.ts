@@ -3,6 +3,7 @@ import { rotateVector, type DrivingInput, type VehicleState } from '../physics/V
 import type { Track } from '../tracks/Track';
 import type { Skills } from './DriverProfile';
 import type { RacingLine } from './racingLine';
+import { locateOnTrack } from './trackPosition';
 
 // O piloto do adversário. Só mexe em volante, acelerador e freio: o carro dele
 // tem a mesma física do carro do jogador. Segue o traçado da linha de frenagem
@@ -114,22 +115,7 @@ export class RivalDriver {
 
   /** Onde um carro está na pista. `near` é o índice da última busca, ou -1. */
   locate(position: { x: number; z: number }, near: number) {
-    const { nodes, spacing } = this.track, count = nodes.length;
-    let best = -1, bestDistance = Infinity;
-    const test = (i: number) => {
-      const distance = (nodes[i].x - position.x) ** 2 + (nodes[i].z - position.z) ** 2;
-      if (distance < bestDistance) { bestDistance = distance; best = i; }
-    };
-    if (near >= 0) for (let k = -30; k <= 30; k++) test((near + k + count) % count);
-    if (bestDistance > 30 * 30) for (let i = 0; i < count; i++) test(i);
-    const node = nodes[best];
-    const along = (position.x - node.x) * node.tx + (position.z - node.z) * node.tz;
-    const length = count * spacing;
-    return {
-      index: best,
-      meters: (best * spacing + along + length) % length,
-      lateral: (position.x - node.x) * node.tz - (position.z - node.z) * node.tx,
-    };
+    return locateOnTrack(this.track, position, near);
   }
 
   update(delta: number, state: VehicleState, opponent: Opponent | null): DrivingInput {
