@@ -131,6 +131,9 @@ export async function createSurroundings(track: Track, timestep: number): Promis
   return { world, roadColliderHandle: roadCollider.handle, grip: DRY };
 }
 
+/** Grupos de colisão: com tudo, como nasce, ou com nada. */
+const EVERYTHING = 0xffffffff, NOTHING = 0;
+
 /** Partes comuns a qualquer carro: passo fixo, interpolação e reinício. */
 export abstract class VehicleBody {
   protected readonly surroundings: Surroundings;
@@ -148,6 +151,7 @@ export abstract class VehicleBody {
   private currentPosition = { ...this.previousPosition };
   private currentRotation = { ...this.previousRotation };
   private speed = 0;
+  private ghost = false;
   /** Carros que dividem este mundo e avançam junto, no mesmo passo. */
   private readonly companions: VehicleBody[] = [];
   private command: DrivingInput = { left: false, right: false, accelerate: false, brake: false, reverse: false };
@@ -209,7 +213,20 @@ export abstract class VehicleBody {
 
   /** Tira o carro da pista (sem colisão nem movimento) ou o devolve a ela. */
   setPresent(present: boolean) {
+    // Desligar o corpo não basta: no Rapier 0.19 o colisor dele ainda pode barrar
+    // outro carro que chegue ao mesmo lugar. Sem grupos, ele não toca em nada.
     this.chassis.setEnabled(present);
+    this.refreshCollisions();
+  }
+
+  /** Fantasma: está na pista, mas ninguém encosta nele. */
+  setGhost(ghost: boolean) {
+    this.ghost = ghost;
+    this.refreshCollisions();
+  }
+
+  private refreshCollisions() {
+    this.chassis.collider(0).setCollisionGroups(this.present && !this.ghost ? EVERYTHING : NOTHING);
   }
 
   get present() {
