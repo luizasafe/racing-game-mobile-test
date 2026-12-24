@@ -130,14 +130,14 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   }
 
   addBarriers(scene, track, findBrakingZones(track));
-  addGrassTufts(scene, track);
+  const setGrassReach = addGrassTufts(scene, track);
   addPitBuilding(scene, track, materials.apron);
   addGrandstands(scene, track);
   const city = createCity(ground);
   addCity(scene, ground, city);
   addTrees(scene, ground, track, city);
   addMirrorTrack(scene);
-  return materials;
+  return { setWet: materials.setWet, setGrassReach };
 }
 
 /** Asfalto, com os dados que o material usa para desenhar o traçado emborrachado e as freadas. */

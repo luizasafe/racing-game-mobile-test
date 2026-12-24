@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AXLE, GROUND, HUB_Y, TRACK, WHEEL_RADIUS } from './carShape';
 import { blackParts, buildShell, carbonParts, grilles, headlights, mirrorPods, paintedParts, tailLights } from './carParts';
 import { wheelGeometries } from './carWheels';
-import { QUALITY } from '../graphics/quality';
+import { ANISOTROPY } from '../graphics/quality';
 import { NOT_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
 import { Gt3Cockpit, type CockpitReadout } from './Gt3Cockpit';
 import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM } from './gt3Livery';
@@ -63,7 +63,7 @@ export class Gt3Car {
   private solidLook: { materials: { material: THREE.Material; transparent: boolean }[]; casters: THREE.Object3D[] } | null = null;
 
   constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true } = {}) {
-    const anisotropy = Math.min(QUALITY.anisotropy, renderer.capabilities.getMaxAnisotropy());
+    const anisotropy = Math.min(ANISOTROPY, renderer.capabilities.getMaxAnisotropy());
     const detail = cockpit ? 1 : 0.5;
     const glossy = { envMap, metalness: 0.2, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true };
     const paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: createLiveryTexture(anisotropy, team, detail) });
@@ -193,8 +193,8 @@ export class Gt3Car {
   }
 
   /** Redesenha os retrovisores, se a câmera estiver dentro do carro. */
-  renderMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, economy: boolean) {
-    if (this.cockpit?.object.visible) this.cockpit.mirrors.render(renderer, scene, this.object, economy);
+  renderMirrors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, width: number, economy: boolean) {
+    if (this.cockpit?.object.visible) this.cockpit.mirrors.render(renderer, scene, this.object, width, economy);
   }
 
   dispose() {

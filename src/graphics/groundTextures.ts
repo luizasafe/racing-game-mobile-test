@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { QUALITY } from './quality';
+import { ANISOTROPY } from './quality';
 import { createRandom } from '../tracks/sceneTools';
 
 // Texturas do chão geradas ao carregar. Todas se repetem sem emenda.
@@ -10,7 +10,7 @@ function finish(canvas: HTMLCanvasElement, color: boolean) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   if (color) texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = QUALITY.anisotropy;
+  texture.anisotropy = ANISOTROPY;
   return texture;
 }
 

@@ -1,15 +1,11 @@
 import type { WebGLRenderer } from 'three';
-import { IS_COMPUTER } from './quality';
+import { IS_COMPUTER, type Quality } from './quality';
 
 // Nitidez automática: usa a maior resolução que o aparelho aguenta. Se os quadros
 // ficarem lentos, reduz: no celular, um degrau por vez, para segurar o mínimo de
 // 30 FPS; no computador, até a placa de vídeo dar conta de 144 quadros por segundo.
+// O nível de gráficos escolhido no menu define os degraus.
 
-/** O computador começa na nitidez natural da tela, até 2x, e só reduz se faltar fôlego. */
-const LEVELS = IS_COMPUTER
-  ? [0.55, 0.65, 0.75, 0.85, 1].map((scale) => scale * Math.min(Math.max(1, window.devicePixelRatio), 2))
-  : [1.25, 1.5, 1.75, 2, 2.25];
-const FIRST_LEVEL = IS_COMPUTER ? 4 : 3;
 /** Maior nitidez que faz sentido nesta tela. */
 const FINEST = IS_COMPUTER ? Infinity : window.devicePixelRatio;
 /**
@@ -33,8 +29,8 @@ const LIMITING = 0.75, SPARE = 0.65;
 export interface GraphicsClock { readonly graphicsMs: number | null; forget(): void }
 
 export class AdaptiveResolution {
-  private level = FIRST_LEVEL;
-  private ceiling = LEVELS.length - 1;
+  private level = 0;
+  private ceiling = 0;
   private frames = 0;
   private elapsed = 0;
   private good = 0;
@@ -51,12 +47,22 @@ export class AdaptiveResolution {
     private readonly renderer: WebGLRenderer,
     private readonly clock: GraphicsClock,
     private readonly lighten: () => boolean,
+    private quality: Quality,
   ) {
+    this.setQuality(quality);
+  }
+
+  /** Recomeça com os degraus de outro nível de gráficos. */
+  setQuality(quality: Quality) {
+    this.quality = quality;
+    this.level = quality.firstResolution;
+    this.ceiling = quality.resolutions.length - 1;
+    this.start = null; this.capped = this.raised = false; this.patience = PATIENCE;
     this.apply();
   }
 
   get pixelRatio() {
-    return Math.min(FINEST, LEVELS[this.level]);
+    return Math.min(FINEST, this.quality.resolutions[this.level]);
   }
 
   private apply() {
@@ -86,6 +92,7 @@ export class AdaptiveResolution {
    * 60 Hz os quadros também demoram, mas com a placa folgada, e a nitidez fica.
    */
   private followScreen(average: number, graphicsMs: number) {
+    const { resolutions } = this.quality;
     if (average > ON_TARGET_MS && graphicsMs > average * LIMITING) {
       this.good = 0;
       if (this.capped) return;
@@ -100,14 +107,14 @@ export class AdaptiveResolution {
       this.start ??= { level: this.level, average: graphicsMs };
       if (this.raised) { this.patience *= 2; this.raised = false; }
       // Vai direto ao degrau que deve bastar, em vez de passar por todos.
-      const wanted = LEVELS[this.level] * Math.sqrt(COMFORT_MS / graphicsMs);
-      do this.level--; while (this.level > 0 && LEVELS[this.level] > wanted);
+      const wanted = resolutions[this.level] * Math.sqrt(COMFORT_MS / graphicsMs);
+      do this.level--; while (this.level > 0 && resolutions[this.level] > wanted);
       this.apply();
       return;
     }
     this.capped = false; this.start = null;
-    const next = LEVELS[this.level + 1];
-    const fits = next !== undefined && graphicsMs * (next / LEVELS[this.level]) ** 2 < average * SPARE;
+    const next = resolutions[this.level + 1];
+    const fits = next !== undefined && graphicsMs * (next / resolutions[this.level]) ** 2 < average * SPARE;
     this.good = fits ? this.good + 1 : 0;
     if (this.good >= this.patience) { this.level++; this.raised = true; this.apply(); }
   }
@@ -129,7 +136,7 @@ export class AdaptiveResolution {
     } else {
       this.capped = false; this.start = null;
       this.good = average < FAST_MS ? this.good + 1 : 0;
-      if (this.good >= PATIENCE && this.level < this.ceiling && LEVELS[this.level] < FINEST) {
+      if (this.good >= PATIENCE && this.level < this.ceiling && this.quality.resolutions[this.level] < FINEST) {
         this.level++; this.apply();
       }
     }

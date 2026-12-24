@@ -1,3 +1,15 @@
+## [0.39.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste do Asafe pendente**
+
+- Seção "Gráficos" no menu de opções, a pedido do Asafe: qualidade Baixo, Médio ou Alto e, à parte, sombras ligadas ou desligadas. Vale na hora e fica guardada em cada aparelho.
+- O Alto é o gráfico que já existia e continua sendo o padrão. O Médio reduz nitidez, sombra e retrovisores e deixa a grama alta só perto do carro. O Baixo reduz mais, tira a grama alta e redesenha os retrovisores com menos frequência.
+- Desligar as sombras tira a sombra do sol de toda a pista. O escurecido embaixo do carro fica, para ele não parecer flutuar.
+- A nitidez automática continua agindo dentro do nível escolhido. O relatório da volta passa a dizer o nível e se as sombras estão ligadas.
+
+### Validação
+- Jogo aberto em navegador simulado de celular e de computador, trocando os três níveis e as sombras com a pista na tela, sem erros; a escolha voltou depois de recarregar.
+- O ganho de FPS só pode ser medido nos aparelhos do Asafe.
+
 ## [0.38.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste do Asafe pendente**
 

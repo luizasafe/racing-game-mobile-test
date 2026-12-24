@@ -110,9 +110,9 @@
 }
 .settings-panel .tilt-sensitivity input { touch-action: none; }
 
-.fps-options { display: flex; gap: 4px; }
-.settings-panel .settings-row .fps-options button { min-width: 0; padding: 6px 8px; white-space: nowrap; }
-.settings-panel .settings-row .fps-options button[aria-pressed="true"] { border-color: #c99b45; background: #c99b45; color: #111722; }
+.choice-buttons { display: flex; gap: 4px; }
+.settings-panel .settings-row .choice-buttons button { min-width: 0; padding: 6px 8px; white-space: nowrap; }
+.settings-panel .settings-row .choice-buttons button[aria-pressed="true"] { border-color: #c99b45; background: #c99b45; color: #111722; }
 .fps-badge {
   position: absolute;
   z-index: 4;
@@ -139,3 +139,7 @@
 .lap-display .rival-gap { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; }
 .lap-display .rival-gap[hidden] { display: none; }
 .lap-display .rival-gap strong { color: #6fb0ff; font-size: 11px; }
+
+.graphics-options { display: flex; flex-direction: column; gap: 8px; padding: 9px 0; border: solid #28384b; border-width: 1px 0; }
+.graphics-options h3 { margin: 0; color: #e4bd70; font-size: 11px; letter-spacing: .12em; }
+.graphics-options p { margin: -2px 0 0; color: #8494a8; font-size: 9px; line-height: 1.4; }

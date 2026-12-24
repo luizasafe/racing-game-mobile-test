@@ -17,7 +17,6 @@ const SKIES = {
 /** Área com sombra em volta do carro, em metros para cada lado, e o quanto ela avança. */
 const SHADOW_REACH = 62;
 const SHADOW_AHEAD = 40;
-const SHADOW_MAP = 2048;
 
 const glsl = (v: THREE.Vector3) => `vec3(${[v.x, v.y, v.z].map((n) => n.toFixed(5)).join(', ')})`;
 const glslColor = (c: THREE.Color) => {
@@ -172,6 +171,8 @@ export class Atmosphere {
   private readonly toLight = new THREE.Matrix4();
   private readonly fromLight = new THREE.Matrix4();
   private readonly focus = new THREE.Vector3();
+  private rain = false;
+  private shadows = true;
 
   constructor(private readonly renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     installHaze();
@@ -190,9 +191,8 @@ export class Atmosphere {
     this.light(false);
 
     const { sun } = this, { camera } = sun.shadow;
-    sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+    this.setShadows(true, 2048);
     sun.shadow.bias = -0.0009;
-    sun.shadow.normalBias = 0.06;
     camera.left = camera.bottom = -SHADOW_REACH;
     camera.right = camera.top = SHADOW_REACH;
     camera.near = 10; camera.far = 330;
@@ -207,8 +207,23 @@ export class Atmosphere {
    * aparelho para desenhar a chuva.
    */
   setRain(rain: boolean) {
+    this.rain = rain;
     this.paint(rain, this.reflectionTarget);
     this.light(rain);
+  }
+
+  /** Liga ou desliga a sombra do sol e escolhe o tamanho do mapa dela, em pontos. */
+  setShadows(on: boolean, size: number) {
+    const { shadow } = this.sun;
+    this.shadows = on;
+    this.sun.castShadow = on && !this.rain;
+    // Com pontos maiores, a superfície precisa de mais folga para não riscar a si mesma.
+    shadow.normalBias = 0.06 * Math.max(1, 2048 / size);
+    if (shadow.mapSize.x === size && on) return;
+    shadow.mapSize.set(size, size);
+    // O three.js cria outro mapa, do tamanho novo, quando voltar a precisar.
+    shadow.map?.dispose();
+    shadow.map = null;
   }
 
   private paint(rain: boolean, reuse?: THREE.WebGLRenderTarget) {
@@ -223,7 +238,7 @@ export class Atmosphere {
 
   private light(rain: boolean) {
     const look = rain ? SKIES.rain : SKIES.dry, { sun, ambient, fog, haze } = this;
-    sun.color.set(look.sunColor); sun.intensity = look.sun; sun.castShadow = !rain;
+    sun.color.set(look.sunColor); sun.intensity = look.sun; sun.castShadow = this.shadows && !rain;
     ambient.color.set(look.sky); ambient.groundColor.set(look.ground); ambient.intensity = look.ambient;
     fog.color.set(look.fog).convertLinearToSRGB();
     haze.fogNear.value = fog.near = look.glow;
@@ -232,7 +247,7 @@ export class Atmosphere {
 
   /** A sombra acompanha o carro, em passos do tamanho de um ponto do mapa, para não tremer. */
   follow(position: THREE.Vector3, rotation: THREE.Quaternion) {
-    const step = (SHADOW_REACH * 2) / SHADOW_MAP, { focus, sun } = this;
+    const step = (SHADOW_REACH * 2) / this.sun.shadow.mapSize.x, { focus, sun } = this;
     focus.set(0, 0, -SHADOW_AHEAD).applyQuaternion(rotation).setY(0).add(position).applyMatrix4(this.toLight);
     focus.set(Math.round(focus.x / step) * step, Math.round(focus.y / step) * step, focus.z).applyMatrix4(this.fromLight);
     sun.target.position.copy(focus);
