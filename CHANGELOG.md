@@ -1,3 +1,31 @@
+## [0.29.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Corrida na chuva, a pedido do Asafe: na tela "Configurar corrida", a linha "Tempo" escolhe Seco ou Chuva. A escolha fica salva no aparelho.
+- Pista molhada escorrega de verdade: cerca de 70% da aderência do seco no asfalto, menos nas zebras e na grama. A freada de 200 km/h até parar passa de 89 para 117 m, e de 0 a 100 km/h, de 2,9 para 6,2 s. No seco, nada mudou.
+- Linha de frenagem, ajudas de pilotagem e adversário já contam com a pista molhada. As voltas ficam perto de 20% mais lentas.
+- Visual de chuva: céu fechado, neblina mais próxima, asfalto molhado com poças, gotas caindo, água levantada pelos carros e lanternas acesas. Com som de chuva e de água nos pneus.
+- Recorde de volta separado para seco e chuva. O adversário adaptativo aprende só com as voltas no seco, e o relatório da volta diz como estava a pista.
+- Na corrida com amigo vale o tempo escolhido por quem criou a sala. Os dois precisam estar nesta versão.
+- Na chuva não há sombra do sol para calcular, o que alivia o aparelho.
+
+### Validação
+- Física no seco comparada passo a passo com a versão anterior, em três voltas simuladas: idêntica.
+- Adversário na chuva em simulação, sozinho na pista, do nível mais lento ao mais rápido: voltas entre 2min02 e 2min24, sem ficar preso.
+- Navegador simulado (844×390): menu, largada, pista, câmera de dentro, troca repetida entre seco e chuva; imagem no seco igual à anterior.
+- Corrida online com dois navegadores e serviço de apresentação local: os dois largam com o tempo de quem criou a sala.
+- Os valores de aderência na chuva são estimados. FPS real e teste no iPhone: pendentes.
+
+## [0.28.1] — 2026-12-24
+**Status: implementada e verificada em simulação — teste entre dois aparelhos de verdade pendente**
+
+- Corrigido na corrida com amigo: em uma chegada muito apertada, os dois viam "Você venceu!". Agora cada aparelho manda o próprio tempo, contado das mesmas luzes, e os dois mostram o mesmo vencedor.
+- Quem criou a sala agora escolhe as voltas antes de largar, sem precisar sair da sala.
+- Os dois precisam estar nesta versão para correr juntos; se não estiverem, o jogo avisa.
+
+### Validação
+- Dois navegadores com serviço de apresentação local: escolha de voltas, chegada com folga, chegada apertada (16 ms) e nova largada.
+
 ## [0.28.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone pendente**
 

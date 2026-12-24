@@ -3,7 +3,7 @@ import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
 import type { VehicleState } from '../physics/VehicleBody';
 import { around, locateOnTrack } from '../racing/trackPosition';
 import type { Track } from '../tracks/Track';
-import { drawHold, type StartSignal } from '../ui/RaceStart';
+import { drawHold, lightsOutAt, type StartSignal } from '../ui/RaceStart';
 import type { Gt3Car } from '../vehicles/Gt3Car';
 import { FriendCar, pack } from './FriendCar';
 import { OnlinePanel } from './OnlinePanel';
@@ -24,6 +24,8 @@ export interface OnlineRaceOptions {
   /** Vaga ao lado da do dono da sala. */
   guestSpot: Track['spawn'];
   createVisual(): Gt3Car;
+  /** Abre a tela em que o dono da sala escolhe as voltas e larga. */
+  configure(): void;
   /** Voltas escolhidas neste aparelho; vale quando ele dá a largada. */
   laps(): number;
   /** Chuva escolhida neste aparelho; vale quando ele dá a largada. */
@@ -49,11 +51,17 @@ export class OnlineRace {
   private node = -1;
   private meters: number | null = null;
   private total = 0;
+  private lightsOut = 0;
+  private ownFinishMs: number | null = null;
+  private friendFinishMs: number | null = null;
 
   constructor(private readonly options: OnlineRaceOptions) {
     const { room } = this;
     this.panel = new OnlinePanel(options.parent, room, {
-      start: () => this.start(),
+      configure: () => {
+        this.panel.setOpen(false);
+        options.configure();
+      },
       toggled: () => options.panelToggled(),
     });
     this.menuButton.type = 'button';
@@ -76,6 +84,22 @@ export class OnlineRace {
   /** Metros do amigo desde a linha; `null` sem amigo na pista. */
   get friendMeters() {
     return this.friend?.meters ?? null;
+  }
+
+  /** Relógio da corrida, igual nos dois aparelhos, e a chegada do amigo. */
+  get timing() {
+    return this.connected ? { clockMs: performance.now() - this.lightsOut, friendFinishMs: this.friendFinishMs } : undefined;
+  }
+
+  /** Este jogador cruzou a linha final. */
+  finish(timeMs: number) {
+    if (!this.racing || this.ownFinishMs !== null) return;
+    this.ownFinishMs = timeMs;
+    this.sendFinish();
+  }
+
+  private sendFinish() {
+    if (this.ownFinishMs !== null) this.room.send({ t: 'finish', run: this.run, timeMs: this.ownFinishMs });
   }
 
   /** Entrou pelo link e a corrida ainda não começou. */
@@ -166,6 +190,10 @@ export class OnlineRace {
       if (this.room.role === 'host' && this.racing) this.start();
       return;
     }
+    if (message.t === 'finish') {
+      if (message.run === this.run && Number.isFinite(message.timeMs)) this.friendFinishMs = message.timeMs;
+      return;
+    }
     const { run, at, hold, laps, wet } = message;
     if (this.room.role !== 'guest' || ![run, at, hold, laps].every(Number.isFinite)) return;
     this.begin(run, { at: this.room.toLocal(at), hold, laps, wet: wet === true });
@@ -173,6 +201,8 @@ export class OnlineRace {
 
   private begin(run: number, signal: StartSignal) {
     this.run = run;
+    this.lightsOut = lightsOutAt(signal);
+    this.ownFinishMs = this.friendFinishMs = null;
     this.racing = this.panel.racing = true;
     this.panel.setOpen(false);
     this.options.begin(signal);
@@ -182,6 +212,7 @@ export class OnlineRace {
     if (status === 'connected' && previous !== 'connected') {
       if (!this.friend) this.createFriend();
       this.options.presence(true);
+      this.sendFinish();
       if (this.racing) this.panel.notify('Seu amigo voltou. REINICIAR faz os dois largarem juntos.');
       else this.options.prepare();
     } else if (previous === 'connected' && status !== 'connected') {
