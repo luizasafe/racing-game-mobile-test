@@ -1,0 +1,44 @@
+/* Configuração e resultado da corrida: à esquerda, com os carros visíveis ao lado. */
+.race-setup {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 10px 12px 10px max(20px, env(safe-area-inset-left));
+  background: linear-gradient(90deg, rgba(5, 9, 16, .92), rgba(5, 9, 16, .78) 58%, rgba(5, 9, 16, .15) 82%);
+}
+.race-setup[hidden] { display: none; }
+.setup-card { display: flex; flex-direction: column; gap: 10px; width: min(430px, 100%); max-height: 100%; }
+.setup-card h2 { margin: 0; color: #f4f6fa; font-size: 24px; letter-spacing: -.03em; }
+.setup-rows, .setup-card dl { display: flex; flex-direction: column; gap: 6px; min-height: 0; margin: 0; overflow-y: auto; touch-action: pan-y; }
+.setup-row, .setup-rows .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.setup-rows span { color: #b6c2d1; font-size: 12px; font-weight: 700; }
+.setup-row > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.setup-card button, .setup-card select {
+  min-height: 38px;
+  min-width: 42px;
+  padding: 6px 11px;
+  border: 1px solid #52647a;
+  border-radius: 9px;
+  background: rgba(23, 37, 56, .92);
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.setup-card button[aria-pressed="true"] { border-color: #e4bd70; background: #3a3324; color: #ffd98f; }
+.setup-actions { display: flex; gap: 8px; }
+.setup-actions button { min-height: 46px; }
+.setup-actions .setup-go { flex: 1; border-color: #c99b45; background: #c99b45; color: #111722; font-size: 14px; }
+
+.setup-card dl div { display: flex; justify-content: space-between; gap: 14px; color: #f4f6fa; font-size: 13px; }
+.setup-card dt { color: #b6c2d1; }
+.setup-card dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 800; }
+.race-result .setup-card { width: min(300px, 100%); }
+
+/* Na configuração e no resultado, sem os controles de pilotagem. */
+.is-race-setup :is(.touch-controls, .reset-button, .speed-display, .lap-display, .gear-button, .camera-button),
+.is-race-result :is(.touch-controls, .reset-button, .speed-display, .lap-display, .camera-button) { display: none; }
+.is-race-setup .start-menu { display: none; }

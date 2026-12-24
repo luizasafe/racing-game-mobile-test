@@ -1,3 +1,17 @@
+## [0.27.0] — 2026-12-24
+**Status: implementada e verificada em simulação — teste no iPhone pendente**
+
+- Tela "Configurar corrida", a pedido do Asafe: "Começar corrida" agora abre a escolha do número de voltas (1, 3, 5, 10 ou treino livre). A escolha fica salva no aparelho.
+- Durante a corrida o painel mostra a volta (2/3), o tempo da volta, o tempo total e a posição (1º ou 2º).
+- Bandeirada e tela de resultado: tempo total, melhor volta, tempo de cada volta e a diferença para o adversário, que continua na pista até chegar. "Correr de novo" ou "Menu".
+- Engrenagem: "Voltar ao menu" abandona a corrida, para mudar as voltas.
+- Com um amigo, valem as voltas escolhidas por quem criou a sala. Os dois precisam estar nesta versão.
+- O painel de tempos agora esconde linhas vazias.
+
+### Validação
+- Build e navegador simulado (844×390): configuração, largada, chegada com o carro movido ao longo da pista, resultado, correr de novo, voltar ao menu e grid com o adversário na frente.
+- Não testado: corrida com várias voltas dirigindo de verdade e voltas na corrida online. Teste no iPhone: pendente.
+
 ## [0.26.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste no iPhone e no computador pendente**
 

@@ -49,6 +49,11 @@ export class FriendCar {
     this.leave();
   }
 
+  /** Metros dele desde a linha; `null` sem notícia. */
+  get meters() {
+    return this.vehicle.present ? this.total : null;
+  }
+
   /** Espera na vaga dele até chegar a primeira posição. */
   lineUp(spot: Track['spawn']) {
     this.vehicle.placeAt(spot, 0);
