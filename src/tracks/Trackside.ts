@@ -171,7 +171,10 @@ function tuftTexture() {
   return texture;
 }
 
-/** Tufos de grama entre o asfalto e o muro. Só os trechos próximos são desenhados. */
+/**
+ * Tufos de grama entre o asfalto e o muro. Só os trechos próximos são desenhados.
+ * Devolve como mudar o alcance: 1 é o normal, 0 tira a grama.
+ */
 export function addGrassTufts(scene: THREE.Scene, track: Track) {
   const { nodes, spacing } = track, random = createRandom(8);
   // Dois cartões cruzados, com a luz do chão para não destoar da grama.
@@ -189,11 +192,13 @@ export function addGrassTufts(scene: THREE.Scene, track: Track) {
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setIndex(indices);
   const material = new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.4, side: THREE.DoubleSide });
+  const reach = { value: 1 }, lods: THREE.LOD[] = [];
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', /* glsl */`
+    shader.uniforms.reach = reach;
+    shader.vertexShader = `uniform float reach;\n${shader.vertexShader}`.replace('#include <project_vertex>', /* glsl */`
       // Encolhe com a distância, para surgir sem salto.
       float away = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz, cameraPosition.xz);
-      transformed *= 1.0 - smoothstep(38.0, 72.0, away);
+      transformed *= 1.0 - smoothstep(38.0 * reach, 72.0 * reach, away);
       #include <project_vertex>`);
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;');
@@ -233,5 +238,10 @@ export function addGrassTufts(scene: THREE.Scene, track: Track) {
     mesh.layers.set(NOT_IN_MIRRORS);
     lod.addLevel(mesh, 0).addLevel(new THREE.Object3D(), TUFT_REACH);
     scene.add(lod);
+    lods.push(lod);
   }
+  return (scale: number) => {
+    reach.value = Math.max(scale, 0.01);
+    for (const lod of lods) { lod.visible = scale > 0; lod.levels[1].distance = TUFT_REACH * scale; }
+  };
 }

@@ -12,7 +12,7 @@ export class FpsDisplay {
   readonly badge = document.createElement('div');
 
   constructor(private readonly panel: HTMLElement) {
-    this.options.className = 'fps-options';
+    this.options.className = 'choice-buttons';
     this.options.setAttribute('role', 'group');
     this.options.setAttribute('aria-label', 'FPS na pista');
     this.badge.className = 'fps-badge';

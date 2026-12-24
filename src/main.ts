@@ -35,6 +35,7 @@ import { RaceResultPanel } from './ui/RaceResultPanel';
 import { DRY, WET } from './racing/roadGrip';
 import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
+import { GraphicsOptions } from './ui/GraphicsOptions';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { DriveHud } from './ui/DriveHud';
 import { setupFullscreen } from './ui/fullscreen';
@@ -102,11 +103,16 @@ async function startGame() {
   const budget = new FrameBudget(renderer.getContext());
   /** O aparelho não segurou o ritmo: retrovisores mais espaçados. */
   let economy = false;
+  const graphics = new GraphicsOptions(() => {
+    economy = false;
+    resolution.setQuality(graphics.quality);
+    applyGraphics();
+  });
   const resolution = new AdaptiveResolution(renderer, budget, () => {
     if (economy || !cameraSwitch.inside) return false;
     economy = true;
     return true;
-  });
+  }, graphics.quality);
   renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   sceneElement.appendChild(renderer.domElement);
@@ -114,6 +120,11 @@ async function startGame() {
   const atmosphere = new Atmosphere(renderer, scene);
   const track = createInterlagos();
   const ground = addTrackScene(scene, track, atmosphere.reflections);
+  function applyGraphics() {
+    atmosphere.setShadows(graphics.shadows, graphics.quality.shadowMap);
+    ground.setGrassReach(graphics.quality.grassReach);
+  }
+  applyGraphics();
 
   const carVisual = new Gt3Car(renderer, atmosphere.reflections);
   const car = carVisual.object;
@@ -259,7 +270,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
-      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? `ligado (${rival.difficultyName})` : 'desligado'}` : ''}`,
+      `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}, ${graphics.summary}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigo online' : rival.active ? `ligado (${rival.difficultyName})` : 'desligado'}` : ''}`,
       `Por quadro: ${budget.summary()} · placa: ${budget.graphicsCard}`,
     ]);
     try {
@@ -531,7 +542,7 @@ async function startGame() {
   quitButton.textContent = 'VOLTAR AO MENU';
   quitButton.addEventListener('click', () => { menu.toggle(); quitRace(); });
   menu.add(0, settingsRow('Corrida', quitButton));
-  menu.add(1, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
+  menu.add(1, graphics.element, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   let currentSpeedKmh = 0;
@@ -715,7 +726,7 @@ async function startGame() {
     // As posições são calculadas uma vez e servem para todos os desenhos do quadro.
     scene.updateMatrixWorld();
     scene.matrixWorldAutoUpdate = false;
-    carVisual.renderMirrors(renderer, scene, economy);
+    carVisual.renderMirrors(renderer, scene, graphics.quality.mirrorWidth, economy || graphics.quality.slowMirrors);
     renderer.render(scene, camera);
     scene.matrixWorldAutoUpdate = true;
     budget.end();

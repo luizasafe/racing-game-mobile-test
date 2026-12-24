@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { ONLY_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
-import { QUALITY } from '../graphics/quality';
 import { box, CABIN_SHIFT, merge, tint } from './carShape';
 import { TEAM } from './gt3Livery';
 
@@ -138,7 +137,7 @@ export class CockpitMirrors {
   constructor(trim: THREE.Material) {
     this.object.add(new THREE.Mesh(housings(), trim));
     const { across, up, far } = REAR_VIEW, aspect = across / up;
-    this.rear = mirrorTarget(QUALITY.mirrorWidth, QUALITY.mirrorWidth / aspect);
+    this.rear = mirrorTarget(1, 1);
     this.rearCamera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(2 * Math.atan(up)), aspect, 0.2, far);
     this.rearCamera.layers.enable(ONLY_IN_MIRRORS);
 
@@ -165,8 +164,12 @@ export class CockpitMirrors {
     });
   }
 
-  /** Redesenha os retrovisores. `car` já está na posição deste quadro. */
-  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, car: THREE.Object3D, economy: boolean) {
+  /** Redesenha os retrovisores. `car` já está na posição deste quadro; `width` é a largura da imagem, em pontos. */
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, car: THREE.Object3D, width: number, economy: boolean) {
+    if (this.rear.width !== width) {
+      this.rear.setSize(width, Math.round(width * REAR_VIEW.up / REAR_VIEW.across));
+      this.drawn = 0;
+    }
     const now = performance.now();
     // No começo saem todas as imagens, para nenhum espelho aparecer vazio.
     const all = this.drawn < 2;
