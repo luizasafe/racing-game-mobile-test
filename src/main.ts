@@ -12,7 +12,7 @@ import { createInterlagos } from './tracks/Track';
 import { addTrackScene } from './tracks/TrackScene';
 import { EngineAudio } from './audio/EngineAudio';
 import { ChaseCamera } from './camera/ChaseCamera';
-import { CockpitCamera } from './camera/CockpitCamera';
+import { CockpitCamera, stickLooksBack } from './camera/CockpitCamera';
 import { CameraSwitch } from './camera/CameraSwitch';
 import { Rain } from './effects/Rain';
 import { TyreMarks } from './effects/TyreMarks';
@@ -496,13 +496,14 @@ async function startGame() {
       otherMeters: online?.connected ? online.friendMeters : rival?.raceMeters ?? null,
       online: online?.timing,
     })) showResult();
+    const rearView = gamepad.lookBack || stickLooksBack(gamepad.look);
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
       steering,
       braking: input.brake || (input.assist?.brake ?? 0) > 0.1,
       wheelTravel: state.wheelTravel,
       // No retrovisor o carro é visto por fora, sem o interior.
-      cockpit: cameraSwitch.inside && !gamepad.lookBack
+      cockpit: cameraSwitch.inside && !rearView
         ? { rpm: state.drivetrain?.rpm, gear: state.drivetrain?.gear, redline: GT3.engine.redline, lapMs: lapState.elapsedMs }
         : undefined,
     });
@@ -544,10 +545,10 @@ async function startGame() {
     }
     refreshUpdateNotice();
 
-    if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, gamepad.lookBack);
-    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack);
+    if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, rearView, gamepad.look);
+    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack, gamepad.look);
 
-    fallingRain.update(running ? delta : 0, camera, cameraSwitch.inside && !gamepad.lookBack);
+    fallingRain.update(running ? delta : 0, camera, cameraSwitch.inside && !rearView);
     rival?.render(running ? delta : 0, camera);
     online?.render(running ? delta : 0, camera);
 

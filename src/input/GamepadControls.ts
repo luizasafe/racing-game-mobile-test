@@ -36,6 +36,8 @@ export class GamepadControls {
   private pressed: boolean[] = [];
   /** Retrovisor: vale só enquanto o botão está apertado. */
   lookBack = false;
+  /** Analógico direito, que move a câmera. */
+  readonly look = { x: 0, y: 0 };
   private wakeLock: WakeLockSentinel | null = null;
   private readonly onVisibility = () => {
     // O sistema solta o bloqueio de tela quando o jogo sai da frente.
@@ -78,6 +80,7 @@ export class GamepadControls {
     if (!pad || !this.enabled) {
       this.pressed = [];
       this.lookBack = false;
+      this.look.x = this.look.y = 0;
       return undefined;
     }
 
@@ -89,6 +92,8 @@ export class GamepadControls {
     const gearDown = tapped(BUTTON.shiftDown), gearUp = tapped(BUTTON.shiftUp);
     this.pressed = down;
     this.lookBack = down[BUTTON.lookBack] ?? false;
+    this.look.x = pad.axes[2] ?? 0;
+    this.look.y = pad.axes[3] ?? 0;
     if (confirm) this.actions.confirm();
     if (camera) this.actions.camera();
     if (reset) this.actions.reset();
@@ -123,7 +128,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. Analógico vira, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start abre este menu; nele, o direcional para os lados muda o volume.'
+        ? 'Conectado. Analógico esquerdo vira, o direito move a câmera, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start abre este menu; nele, o direcional para os lados muda o volume.'
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.toggleButton.textContent !== button) this.toggleButton.textContent = button;
     if (this.status.textContent !== status) this.status.textContent = status;
