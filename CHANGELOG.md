@@ -11,6 +11,17 @@
 - Volta completa simulada no seco e na chuva: o comando passa sempre perto de 244 km/h, cerca de 9 segundos depois do começo, sem sair da pista.
 - Dois navegadores ligados pelo serviço de apresentação, com a volta encurtada para o teste: saída junto, fantasma, os dois tempos nos dois lados, repetir e correr uma corrida normal em seguida.
 
+## [0.34.2] — 2026-12-24
+**Status: implementada e verificada em simulação — teste do Asafe pendente**
+
+- Correção: o adversário batia no jogador na largada, relatado pelo Asafe. Ao apagar das luzes ele ia direto para o traçado, que passa pela faixa do jogador. Agora larga reto na própria faixa e só muda de lado quando há espaço.
+- Lado a lado, em qualquer ponto da pista, ele guarda a largura de um carro, abre espaço se o jogador vier para o lado dele e alivia se for espremido.
+- Depois de passar, só fecha a frente quando o jogador já ficou longe o bastante para não bater atrás.
+
+### Validação
+- 162 largadas simuladas no seco (lado a lado, jogador na pole e adversário na pole): contatos nos primeiros 230 m caíram de 45 para 6, todos com o jogador virando para cima dele. Com o jogador indo reto, nenhum.
+- 108 largadas na chuva: de 50 para 6. Em 12 inícios de corrida, os que tiveram contato caíram de 12 para 3. Passar por um carro parado continua igual.
+
 ## [0.34.1] — 2026-12-24
 **Status: implementada e verificada em simulação — teste entre dois aparelhos pendente**
 
