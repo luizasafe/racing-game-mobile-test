@@ -1,3 +1,9 @@
+## [0.47.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- A pedido do Asafe, o painel de voltas e a tabela de tempos viraram um painel só: volta, tempo, última, melhor e total em cima, a tabela ao vivo embaixo.
+- O campo POSIÇÃO sai quando a tabela está na tela, porque a linha "Você" já mostra a posição.
+
 ## [0.46.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
