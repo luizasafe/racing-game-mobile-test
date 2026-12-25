@@ -41,7 +41,7 @@ export class RaceSetup {
       </div>
     </section>`;
     this.rows = this.overlay.querySelector('.setup-rows')!;
-    this.overlay.querySelector('.setup-back')!.addEventListener('click', () => { this.close(); actions.back(); });
+    this.overlay.querySelector('.setup-back')!.addEventListener('click', () => actions.back());
     this.overlay.querySelector('.setup-go')!.addEventListener('click', () => actions.start());
     parent.append(this.overlay);
   }

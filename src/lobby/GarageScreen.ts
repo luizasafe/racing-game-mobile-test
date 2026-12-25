@@ -21,7 +21,7 @@ export class GarageScreen {
   looking: CarId = 'gt3';
   private from: number | null = null;
 
-  constructor(private readonly parent: HTMLElement, colours: HTMLElement, private readonly onClose: () => void) {
+  constructor(private readonly parent: HTMLElement, colours: HTMLElement, private readonly leave: () => void) {
     try {
       const saved = localStorage.getItem(STORAGE_KEY) as CarId;
       if (GARAGE_IDS.includes(saved)) this.chosen = saved;
@@ -37,7 +37,7 @@ export class GarageScreen {
       <div class="garage-car"><small></small><strong></strong><div class="garage-colours"></div></div>
       <button type="button" class="lobby-go">USAR</button>`;
     element.querySelector('.garage-colours')!.append(colours);
-    element.querySelector('.garage-back')!.addEventListener('click', () => this.close());
+    element.querySelector('.garage-back')!.addEventListener('click', () => this.leave());
     element.querySelector('.is-left')!.addEventListener('click', () => this.step(-1));
     element.querySelector('.is-right')!.addEventListener('click', () => this.step(1));
     element.querySelector('.lobby-go')!.addEventListener('click', () => this.use());
@@ -67,13 +67,12 @@ export class GarageScreen {
     if (!this.isOpen) return;
     this.element.hidden = true;
     this.parent.classList.remove('is-garage');
-    this.onClose();
   }
 
   use() {
     this.chosen = this.looking;
     try { localStorage.setItem(STORAGE_KEY, this.chosen); } catch { /* vale só nesta visita */ }
-    this.close();
+    this.leave();
   }
 
   step(by: number) {

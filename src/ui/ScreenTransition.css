@@ -1,0 +1,13 @@
+/* Por cima de tudo, até das margens da tela, e sem deixar passar toques. */
+.screen-transition { position: fixed; z-index: 80; inset: 0; overflow: hidden; touch-action: none; }
+.screen-transition[hidden] { display: none; }
+/* Larga o bastante para a inclinação não mostrar os cantos. */
+.screen-transition i {
+  position: absolute;
+  inset: 0 calc(-14vh - 60px);
+  border: solid var(--accent);
+  border-width: 0 14px;
+  background: #07090e;
+  transform: translate3d(100%, 0, 0) skewX(-14deg);
+  will-change: transform;
+}
