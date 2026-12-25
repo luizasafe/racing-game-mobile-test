@@ -16,7 +16,7 @@ const CATEGORIES = [
   ['car', 'Carro'],
 ] as const;
 export type SettingsCategory = typeof CATEGORIES[number][0];
-type Page = 'pause' | 'settings' | SettingsCategory;
+type Page = 'pause' | 'settings' | 'bindings' | SettingsCategory;
 
 /** Um número do quadro da corrida na pausa. */
 export interface PauseStat {
@@ -33,6 +33,8 @@ export class SettingsMenu {
   private readonly backButton: HTMLButtonElement;
   private readonly closeButton: HTMLButtonElement;
   private page: Page = 'pause';
+  /** De que categoria a tela de botões foi aberta, para o "voltar". */
+  private parent: Page = 'settings';
   private last: SettingsCategory = 'sound';
   private readonly summaryBox = document.createElement('div');
   /** Como está a corrida; lido cada vez que o menu abre. */
@@ -65,7 +67,8 @@ export class SettingsMenu {
       </section>`;
     this.backButton = this.overlay.querySelector('.settings-back')!;
     this.closeButton = this.overlay.querySelector('.settings-close')!;
-    this.backButton.addEventListener('click', () => this.show(this.page === 'settings' ? 'pause' : 'settings'));
+    this.backButton.addEventListener('click', () => this.show(
+      this.page === 'bindings' ? this.parent : this.page === 'settings' ? 'pause' : 'settings'));
     this.closeButton.addEventListener('click', () => this.setOpen(false));
     // Tocar fora do painel também fecha.
     this.overlay.addEventListener('click', (event) => {
@@ -73,7 +76,7 @@ export class SettingsMenu {
     });
 
     const body = this.overlay.querySelector('.settings-body')!;
-    for (const id of ['pause', 'settings', ...CATEGORIES.map(([category]) => category)] as const) {
+    for (const id of ['pause', 'settings', 'bindings', ...CATEGORIES.map(([category]) => category)] as const) {
       const page = document.createElement('div');
       page.className = 'settings-page';
       page.dataset.page = id;
@@ -102,6 +105,16 @@ export class SettingsMenu {
 
   add(category: SettingsCategory, ...elements: HTMLElement[]) {
     this.pages.get(category)!.append(...elements);
+  }
+
+  /** A tela de "Botões e teclas", aberta por dentro de uma categoria. */
+  setBindings(element: HTMLElement) {
+    this.pages.get('bindings')!.append(element);
+  }
+
+  openBindings() {
+    this.parent = this.page;
+    this.show('bindings');
   }
 
   /** Um botão a mais na tela de pausa, abaixo de "Configurações". */
@@ -160,7 +173,7 @@ export class SettingsMenu {
     this.summaryBox.hidden = page !== 'pause' || !this.summaryBox.childElementCount;
     this.overlay.querySelector('.settings-header strong')!.textContent = page === 'pause'
       ? 'PAUSA'
-      : page === 'settings' ? 'CONFIGURAÇÕES' : CATEGORIES.find(([id]) => id === page)![1].toUpperCase();
+      : page === 'settings' ? 'CONFIGURAÇÕES' : page === 'bindings' ? 'BOTÕES E TECLAS' : CATEGORIES.find(([id]) => id === page)![1].toUpperCase();
     this.overlay.querySelector('.settings-panel')!.setAttribute('data-page', page);
     // No menu de abertura não há corrida pausada.
     this.overlay.querySelector<HTMLElement>('.settings-header span')!.hidden = this.settingsOnly;
@@ -169,7 +182,7 @@ export class SettingsMenu {
     this.closeButton.hidden = page === 'pause';
     this.closeButton.setAttribute('aria-label', this.settingsOnly ? 'Fechar' : 'Retomar');
     // De volta à lista, a categoria em que o jogador estava fica acesa.
-    if (page !== 'pause' && page !== 'settings') this.last = page;
+    if (page !== 'pause' && page !== 'settings' && page !== 'bindings') this.last = page;
     for (const button of this.overlay.querySelectorAll<HTMLElement>('.settings-category')) button.toggleAttribute('data-last', button.dataset.category === this.last);
     this.overlay.querySelector('.settings-body')!.scrollTop = 0;
   }

@@ -1,6 +1,7 @@
 import type { DrivingInput } from '../physics/VehicleBody';
 import { switchWords } from '../ui/switchWords';
 import type { Direction } from './MenuNavigator';
+import type { Bindings, PadAction } from './bindings';
 
 const STORAGE_KEY = 'racing-lab-gamepad';
 /** Folga do analógico, que raramente volta exatamente ao centro. */
@@ -12,8 +13,8 @@ const TRIGGER_DEAD_ZONE = 0.04;
 const MENU_STICK = 0.55;
 const REPEAT_AFTER_MS = 420;
 const REPEAT_EVERY_MS = 130;
-/** Numeração do mapeamento "standard" (Xbox, PlayStation e MFi). */
-const BUTTON = { confirm: 0, cancel: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, up: 12, down: 13, left: 14, right: 15, shiftDown: 4, shiftUp: 5, flashback: 13 };
+/** Os botões que os menus usam, fixos. O resto o jogador escolhe (bindings.ts). */
+const BUTTON = { confirm: 0, cancel: 1, menu: 9, up: 12, down: 13, left: 14, right: 15 };
 
 export interface GamepadActions {
   /** A no Xbox, ✕ no PlayStation. */
@@ -22,8 +23,9 @@ export interface GamepadActions {
   navigate(direction: Direction): void;
   /** Analógico direito para cima ou para baixo, a cada quadro: -1 a 1. */
   scroll(amount: number): void;
+  /** Há um menu ou o flashback na tela: aí A e B são só deles. */
+  inMenu(): boolean;
   camera(): void;
-  /** Direcional para baixo. */
   flashback(): void;
   /** B no Xbox, ○ no PlayStation. */
   cancel(): void;
@@ -58,7 +60,12 @@ export class GamepadControls {
     if (document.visibilityState === 'visible' && this.isActive) void this.keepScreenOn();
   };
 
-  constructor(private readonly actions: GamepadActions) {
+  constructor(
+    private readonly bindings: Bindings,
+    /** A tela de "Botões e teclas", quando está esperando um botão. */
+    private readonly capture: () => { pickButton(button: number): void } | null,
+    private readonly actions: GamepadActions,
+  ) {
     this.element.className = 'gamepad-settings';
     this.element.innerHTML = `
       <div class="settings-row"><span>Controle de videogame</span><button type="button"></button></div>
@@ -102,12 +109,28 @@ export class GamepadControls {
 
     const down = pad.buttons.map((button) => button.pressed);
     const tapped = (index: number) => down[index] && this.pressed[index] === false;
-    const confirm = tapped(BUTTON.confirm);
-    const camera = tapped(BUTTON.camera), reset = tapped(BUTTON.reset), menu = tapped(BUTTON.menu);
-    const gearDown = tapped(BUTTON.shiftDown), gearUp = tapped(BUTTON.shiftUp);
-    const flashback = tapped(BUTTON.flashback), cancel = tapped(BUTTON.cancel);
+    const capture = this.capture();
+    if (capture) {
+      const chosen = down.findIndex((_, index) => tapped(index));
+      this.pressed = down;
+      this.lookBack = false;
+      this.look.x = this.look.y = 0;
+      // O botão que ainda está apertado não pode andar pelo menu no quadro seguinte.
+      this.navigate(down, pad.axes[0] ?? 0, pad.axes[1] ?? 0, false);
+      if (chosen >= 0) capture.pickButton(chosen);
+      return { left: false, right: false, accelerate: false, brake: false, reverse: false };
+    }
+    const inMenu = this.actions.inMenu();
+    /** A ação do jogador, que não vale quando o botão está servindo ao menu. */
+    const chose = (action: PadAction) => {
+      const index = this.bindings.button(action);
+      return tapped(index) && !(inMenu && (index === BUTTON.confirm || index === BUTTON.cancel));
+    };
+    const confirm = tapped(BUTTON.confirm), cancel = tapped(BUTTON.cancel), menu = tapped(BUTTON.menu);
+    const camera = chose('camera'), reset = chose('reset'), flashback = chose('flashback');
+    const gearDown = chose('shiftDown'), gearUp = chose('shiftUp');
     this.pressed = down;
-    this.lookBack = down[BUTTON.lookBack] ?? false;
+    this.lookBack = down[this.bindings.button('lookBack')] ?? false;
     this.look.x = pad.axes[2] ?? 0;
     this.look.y = pad.axes[3] ?? 0;
     if (confirm) this.actions.confirm();
@@ -125,30 +148,31 @@ export class GamepadControls {
       const value = pad.buttons[index]?.value ?? 0;
       return value > TRIGGER_DEAD_ZONE ? value : 0;
     };
-    const throttle = trigger(BUTTON.accelerate), brakeAmount = trigger(BUTTON.brake);
+    const value = (action: PadAction) => trigger(this.bindings.button(action));
+    const throttle = value('accelerate'), brakeAmount = value('brake');
     const x = pad.axes[0] ?? 0;
     const tilt = Math.max(0, Math.abs(x) - STICK_DEAD_ZONE) / (1 - STICK_DEAD_ZONE);
     return {
-      left: down[BUTTON.left] ?? false,
-      right: down[BUTTON.right] ?? false,
+      left: down[this.bindings.button('left')] ?? false,
+      right: down[this.bindings.button('right')] ?? false,
       accelerate: throttle > 0,
       brake: brakeAmount > 0,
       reverse: false,
-      // Analógico parado: valem as setas do direcional, com a entrada progressiva.
+      // Analógico parado: valem os botões de virar, com a entrada progressiva.
       steering: tilt > 0 ? Math.sign(x) * Math.min(1, tilt) ** STICK_CURVE : undefined,
       throttle,
       brakeAmount,
     };
   }
 
-  private navigate(down: boolean[], x: number, y: number) {
+  private navigate(down: boolean[], x: number, y: number, fire = true) {
     let direction: Direction | null = down[BUTTON.up] ? 'up' : down[BUTTON.down] ? 'down'
       : down[BUTTON.left] ? 'left' : down[BUTTON.right] ? 'right' : null;
     if (!direction && Math.max(Math.abs(x), Math.abs(y)) > MENU_STICK) {
       direction = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
     }
     const now = performance.now();
-    if (direction && (direction !== this.held || now >= this.repeatAt)) {
+    if (fire && direction && (direction !== this.held || now >= this.repeatAt)) {
       this.repeatAt = now + (direction !== this.held ? REPEAT_AFTER_MS : REPEAT_EVERY_MS);
       this.actions.navigate(direction);
     }
@@ -159,7 +183,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. Analógico esquerdo vira, o direito move a câmera, gatilhos aceleram e freiam (com o carro parado, o do freio dá ré), X/□ troca a câmera, Y/△ segurado olha para trás, direcional para baixo abre o flashback, Select reinicia, Start pausa e volta à pista. Nos menus, analógico ou direcional escolhe, A/✕ confirma, B/○ volta e o analógico direito rola a lista.'
+        ? 'Conectado. O analógico esquerdo vira e o direito move a câmera. Veja e troque os botões em "Botões e teclas".'
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.status.textContent !== status) this.status.textContent = status;
   }

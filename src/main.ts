@@ -56,6 +56,8 @@ import { BrakeReverse } from './input/BrakeReverse';
 import { LapPanel } from './ui/LapPanel';
 import { DriveHud } from './ui/DriveHud';
 import { LayoutEditor } from './ui/LayoutEditor';
+import { Bindings } from './input/bindings';
+import { BindingsPanel } from './ui/BindingsPanel';
 import { TimingTower, type TowerCar } from './ui/TimingTower';
 import { setupFullscreen } from './ui/fullscreen';
 import { CarColour } from './ui/CarColour';
@@ -747,7 +749,7 @@ async function startGame() {
   const inScene = (selector: string) => sceneElement.querySelector<HTMLElement>(selector)!;
   function menuScreen(): MenuScreen | null {
     if (flashback.active) return null;
-    if (menuOpen) return { root: menu.element, primary: '.menu-primary, .menu-button', back: () => menu.back() };
+    if (menuOpen) return { root: menu.element, primary: '.menu-primary, .menu-button, .bindings-panel button', back: () => menu.back() };
     if (layoutEditor?.open) return { root: inScene('.layout-editor'), primary: '[data-done]', back: () => layoutEditor!.close() };
     if (online?.panel.open) return { root: online.panel.element, primary: '.start-race, [data-key="1"]', back: () => online.panel.back() };
     if (qualifyingPanel.open) return { root: inScene('.quali-card'), primary: '[data-race]' };
@@ -762,7 +764,10 @@ async function startGame() {
   const gearbox = vehicle instanceof Gt3Vehicle ? vehicle : null;
   let manualChosen = false;
   const manualSwitch = gearbox ? savedSwitch('racing-lab-manual-gears', (on) => { manualChosen = on; }) : null;
-  const gamepad = new GamepadControls({
+  const bindings = new Bindings();
+  const bindingsPanel = new BindingsPanel(bindings, IS_COMPUTER);
+  const gamepad = new GamepadControls(bindings, () => bindingsPanel.waitingButton ? bindingsPanel : null, {
+    inMenu: () => flashback.active || menuScreen() !== null,
     confirm: () => {
       const screen = menuScreen();
       if (screen) menuNavigator.press(screen);
@@ -802,7 +807,7 @@ async function startGame() {
       controls.stop();
     },
   });
-  const keyboard = new KeyboardMouseControls(sceneElement, {
+  const keyboard = new KeyboardMouseControls(sceneElement, bindings, {
     camera: () => cameraSwitch.toggle(),
     flashback: () => { if (flashbackAllowed() && !flashback.active) flashback.open(); },
     shift: (step) => { if (!raceStart.held) gearbox?.shift(step); },
@@ -824,7 +829,7 @@ async function startGame() {
       controls.stop();
     },
   });
-  menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB ou Q/E)', manualSwitch)] : []), ...(IS_COMPUTER ? [keyboard.element] : []));
+  menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual', manualSwitch)] : []), ...(IS_COMPUTER ? [keyboard.element] : []));
   menu.addAction('REINICIAR', () => { menu.toggle(); restartRace(); });
   if (rival) {
     if (online) {
@@ -865,6 +870,18 @@ async function startGame() {
     refreshPause();
   });
   menu.add('view', settingsRow('Layout da tela', editLayout));
+  menu.setBindings(bindingsPanel.element);
+  // Fica em Controles e também ao lado do layout.
+  for (const category of ['controls', 'view'] as const) {
+    const configure = document.createElement('button');
+    configure.type = 'button';
+    configure.textContent = 'CONFIGURAR';
+    configure.dataset.id = 'bindings';
+    configure.addEventListener('click', () => menu.openBindings());
+    const row = settingsRow('Botões e teclas', configure);
+    menu.add(category, row);
+    if (category === 'controls') row.parentElement!.prepend(row);
+  }
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   let currentSpeedKmh = 0;
