@@ -37,6 +37,10 @@ export class EngineAudio {
 
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** Motor, pneus, vento e chuva: passam por aqui, para calar nos menus sem tocar na música. */
+  private driveBus: GainNode | null = null;
+  /** Menus abertos: carro e chuva calados, só a música toca. */
+  private quiet = false;
   private sound: Gt3Sound | null = null;
   private rivalSound: Gt3Sound | null = null;
   private rainSound: RainSound | null = null;
@@ -138,11 +142,11 @@ export class EngineAudio {
     const engine = engineFor(carId);
     if (engine === this.engine) return;
     this.engine = engine;
-    if (!this.context || !this.master) return;
+    if (!this.context || !this.driveBus) return;
     this.sound?.dispose();
     this.rivalSound?.dispose();
-    this.sound = new Gt3Sound(this.context, this.master, { engine, pitch: engine.pitch });
-    this.rivalSound = new Gt3Sound(this.context, this.master, { engine, pitch: RIVAL_PITCH * engine.pitch, volume: 0 });
+    this.sound = new Gt3Sound(this.context, this.driveBus, { engine, pitch: engine.pitch });
+    this.rivalSound = new Gt3Sound(this.context, this.driveBus, { engine, pitch: RIVAL_PITCH * engine.pitch, volume: 0 });
   }
 
   /** Bipe curto dos avisos da pista. */
@@ -165,6 +169,13 @@ export class EngineAudio {
       this.master.gain.setTargetAtTime(value ? gainForLevel(this.level) : 0, this.context.currentTime, 0.05);
     }
     this.refreshButton();
+  }
+
+  /** true no menu (carro e chuva calados, só a música); false na pista e na largada. */
+  setMenu(on: boolean) {
+    this.quiet = on;
+    this.music.setMenu(on);
+    if (this.driveBus && this.context) this.driveBus.gain.setTargetAtTime(on ? 0 : 1, this.context.currentTime, 0.05);
   }
 
   /** Sobe (1) ou desce (-1) um degrau. Mexer no volume religa o som. */
@@ -243,10 +254,14 @@ export class EngineAudio {
     master.gain.value = this.enabled ? gainForLevel(this.level) : 0;
     master.connect(this.context.destination);
     this.master = master;
+    const driveBus = this.context.createGain();
+    driveBus.gain.value = this.quiet ? 0 : 1;
+    driveBus.connect(master);
+    this.driveBus = driveBus;
     this.music.attach(this.context, master);
-    this.sound = new Gt3Sound(this.context, master, { engine: this.engine, pitch: this.engine.pitch });
-    this.rivalSound = new Gt3Sound(this.context, master, { engine: this.engine, pitch: RIVAL_PITCH * this.engine.pitch, volume: 0 });
-    this.rainSound = new RainSound(this.context, master);
+    this.sound = new Gt3Sound(this.context, driveBus, { engine: this.engine, pitch: this.engine.pitch });
+    this.rivalSound = new Gt3Sound(this.context, driveBus, { engine: this.engine, pitch: RIVAL_PITCH * this.engine.pitch, volume: 0 });
+    this.rainSound = new RainSound(this.context, driveBus);
     this.refreshButton();
   }
 
