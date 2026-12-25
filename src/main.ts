@@ -47,6 +47,7 @@ import { createOdometer } from './racing/trackPosition';
 import { GraphicsOptions } from './ui/GraphicsOptions';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { DriveHud } from './ui/DriveHud';
+import { LayoutEditor } from './ui/LayoutEditor';
 import { TimingTower, type TowerCar } from './ui/TimingTower';
 import { setupFullscreen } from './ui/fullscreen';
 import { CarColour } from './ui/CarColour';
@@ -80,7 +81,7 @@ document.addEventListener('touchstart', (event) => {
   }
   if (event.touches.length !== 1) return;
   // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .flashback-button, .flashback-panel, .settings-overlay, .start-menu, .online-panel, .race-setup')) return;
+  if ((event.target as Element).closest('.gear-button, .flashback-button, .flashback-panel, .settings-overlay, .start-menu, .online-panel, .race-setup, .layout-editor')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -328,8 +329,9 @@ async function startGame() {
   // Menu de pausa (engrenagem ou Start). Enquanto ele está aberto, o carro e o cronômetro param.
   // Com um amigo ligado a corrida não para: o carro só freia.
   let menuOpen = false, paused = false;
+  let layoutEditor: LayoutEditor | null = null;
   function refreshPause() {
-    paused = (menuOpen || !!online?.panel.open || qualifyingPanel.open || flashback.active) && !online?.connected;
+    paused = (menuOpen || !!layoutEditor?.open || !!online?.panel.open || qualifyingPanel.open || flashback.active) && !online?.connected;
     menu.setNote(online?.connected ? 'A corrida continua' : 'Jogo pausado');
   }
   // Flashback: volta até 10 segundos com os adversários, as posições e o cronômetro.
@@ -614,6 +616,7 @@ async function startGame() {
     createVisual: (colour) => createRivalCar(renderer, atmosphere.reflections, CAR_COLOURS[colour].team),
     repaint: () => repaintCars(),
     begin: (agreed) => {
+      layoutEditor?.close();
       if (menuOpen) menu.toggle();
       endQualifying();
       leaveCareer();
@@ -709,13 +712,16 @@ async function startGame() {
   let manualChosen = false;
   const manualSwitch = gearbox ? savedSwitch('racing-lab-manual-gears', (on) => { manualChosen = on; }) : null;
   const gamepad = new GamepadControls({
-    confirm: () => { if (!menuOpen) advance(); },
+    confirm: () => { if (!menuOpen && !layoutEditor?.open) advance(); },
     shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
     camera: () => { if (!paused) cameraSwitch.toggle(); },
     flashback: () => { if (!paused && flashbackAllowed()) flashback.open(); },
     cancel: () => flashback.cancel(),
-    reset: () => { if (!menuOpen && !raceStart.inMenu) restartRace(); },
-    menu: () => { if (menuOpen || !advance()) menu.toggle(); },
+    reset: () => { if (!menuOpen && !layoutEditor?.open && !raceStart.inMenu) restartRace(); },
+    menu: () => {
+      if (layoutEditor?.open) layoutEditor.close();
+      else if (menuOpen || !advance()) menu.toggle();
+    },
     // Só com o menu aberto: na pista, o direcional continua virando o carro.
     volume: (step) => { if (menuOpen) engineAudio.changeVolume(step); },
     // Com o controle no comando, os botões de pilotagem saem da tela.
@@ -744,6 +750,17 @@ async function startGame() {
   menu.addAction('VOLTAR AO MENU', () => { menu.toggle(); quitRace(); });
   menu.add('graphics', graphics.element, settingsRow('FPS na pista', fpsDisplay.options));
   menu.add('driving', telemetryControls);
+  // Depois de tudo que aparece na pista já estar criado.
+  layoutEditor = new LayoutEditor(sceneElement, () => { menu.toggle(); });
+  const editLayout = document.createElement('button');
+  editLayout.type = 'button';
+  editLayout.textContent = 'EDITAR';
+  editLayout.addEventListener('click', () => {
+    menu.toggle();
+    layoutEditor!.show();
+    refreshPause();
+  });
+  menu.add('view', settingsRow('Layout da tela', editLayout));
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   let currentSpeedKmh = 0;
@@ -828,7 +845,7 @@ async function startGame() {
     if (running) raceStart.update(delta);
     let input = padInput ?? controls.getInput();
     if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
-    const stopped = raceStart.held || session.finished || (!paused && (menuOpen || raceSetup.isOpen || !!online?.panel.open));
+    const stopped = raceStart.held || session.finished || (!paused && (menuOpen || !!layoutEditor?.open || raceSetup.isOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
     if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active && !trial?.driving;
     if (state) input.assist = assists?.update(state);
