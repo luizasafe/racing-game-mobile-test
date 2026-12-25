@@ -1,3 +1,8 @@
+## [0.49.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Velocímetro menor no celular (70% do tamanho), a pedido do Asafe; o número de giros em RPM sai no celular, porque o arco já mostra. No computador nada muda, nem a caixa da câmera de dentro.
+
 ## [0.48.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
