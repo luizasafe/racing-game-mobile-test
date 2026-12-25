@@ -9,8 +9,10 @@ export type CategoryId = 'novatos' | 'gt3';
 export interface CareerEvent {
   id: string;
   name: string;
-  level: Difficulty;
-  levelName: string;
+  /** Nível do rival; sem ele, a prova é contra o grid de dez carros, que tem níveis próprios. */
+  level?: Difficulty;
+  /** O que aparece ao lado das voltas: a dificuldade ou o tamanho do grid. */
+  about: string;
   rain: boolean;
   laps: number;
 }
@@ -29,16 +31,11 @@ export interface Category {
   about: string;
   cars: CareerCar[];
   events: CareerEvent[];
+  /** Terminar até esta posição abre a próxima prova. */
+  unlock: number;
+  /** Contra quem se corre, para o texto da tela. */
+  against: string;
 }
-
-/** Terminar até esta posição abre a próxima prova. */
-export const UNLOCK_POSITION = 2;
-
-const events = (category: CategoryId, names: [string, string, string]): CareerEvent[] => [
-  { id: `${category}-1`, name: names[0], level: 'easy', levelName: 'Fácil', rain: false, laps: 3 },
-  { id: `${category}-2`, name: names[1], level: 'medium', levelName: 'Médio', rain: false, laps: 3 },
-  { id: `${category}-3`, name: names[2], level: 'hard', levelName: 'Difícil', rain: true, laps: 3 },
-];
 
 export const CATEGORIES: Category[] = [
   {
@@ -50,12 +47,22 @@ export const CATEGORIES: Category[] = [
       { id: 'agata', name: 'Ágata SE', about: '1.6 aspirado · 128 cv · 1.080 kg', style: 'Seis marchas curtas e motor que gira alto. O mais ágil.' },
       { id: 'faisca', name: 'Faísca TB', about: '1.0 turbo · 116 cv · 1.120 kg', style: 'Força em baixo giro e marchas longas.' },
     ],
-    events: events('novatos', ['Primeira Largada', 'Prova de Fogo', 'Batismo de Chuva']),
+    events: [
+      { id: 'novatos-1', name: 'Primeira Largada', level: 'easy', about: 'Fácil', rain: false, laps: 3 },
+      { id: 'novatos-2', name: 'Prova de Fogo', level: 'medium', about: 'Médio', rain: false, laps: 3 },
+      { id: 'novatos-3', name: 'Batismo de Chuva', level: 'hard', about: 'Difícil', rain: true, laps: 3 },
+    ],
+    unlock: 2, against: 'contra um rival com o mesmo carro',
   },
   {
     id: 'gt3', name: 'GT3', about: 'Carros de corrida com V8 e aerodinâmica.',
     cars: [{ id: 'gt3', name: 'GT3 Racing Lab', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Corrida de verdade, com aerodinâmica e tração traseira.' }],
-    events: events('gt3', ['Sprint de Abertura', 'Troféu Interlagos', 'Final na Tempestade']),
+    events: [
+      { id: 'gt3-1', name: 'Sprint de Abertura', about: '10 carros', rain: false, laps: 3 },
+      { id: 'gt3-2', name: 'Troféu Interlagos', about: '10 carros', rain: false, laps: 5 },
+      { id: 'gt3-3', name: 'Final na Tempestade', about: '10 carros', rain: true, laps: 3 },
+    ],
+    unlock: 5, against: 'contra nove pilotos com o mesmo carro, largando em último',
   },
 ];
 

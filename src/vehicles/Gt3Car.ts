@@ -46,6 +46,33 @@ function teamSpots(colours: THREE.BufferAttribute) {
   return { base: find(TEAM.base), accent: find(TEAM.accent) };
 }
 
+type Shapes = Record<'shell' | 'windows' | 'carbon' | 'black' | 'grilles' | 'painted' | 'pods' | 'headlights' | 'tailLights' | 'tyre' | 'metal' | 'caliper', THREE.BufferGeometry>;
+let shapes: Shapes | null = null;
+/** As formas são iguais em todos os GT3: são feitas uma vez, e cada carro só copia as cores das peças pintadas. */
+function carShapes(): Shapes {
+  if (!shapes) {
+    const { shell, windows } = buildShell(), { tyre, metal, caliper } = wheelGeometries(TEAM);
+    shapes = {
+      shell, windows, carbon: carbonParts(), black: blackParts(), grilles: grilles(), painted: paintedParts(TEAM), pods: mirrorPods(TEAM),
+      headlights: headlights(), tailLights: tailLights(), tyre, metal, caliper,
+    };
+  }
+  return Object.fromEntries(Object.entries(shapes).map(([name, shape]) => {
+    const colours = shape.attributes.color as THREE.BufferAttribute | undefined;
+    if (!colours) return [name, shape];
+    const own = new THREE.BufferGeometry();
+    for (const [key, attribute] of Object.entries(shape.attributes)) own.setAttribute(key, key === 'color' ? colours.clone() : attribute);
+    own.setIndex(shape.index);
+    for (const { start, count, materialIndex } of shape.groups) own.addGroup(start, count, materialIndex);
+    own.userData.team = (shape.userData.team ??= teamSpots(colours));
+    return [name, own];
+  })) as Shapes;
+}
+
+let wear: { mesh: THREE.Texture; tyre: THREE.Texture } | null = null;
+/** Tela das grades e borracha dos pneus, também iguais em todos. */
+const sharedTextures = (anisotropy: number) => (wear ??= { mesh: createMeshTexture(anisotropy), tyre: createTyreTexture(anisotropy) });
+
 /** GT3 original do Racing Lab. Somente visual: não interfere na física. */
 export class Gt3Car implements CarVisual {
   readonly eye = DRIVER_EYE;
@@ -72,6 +99,7 @@ export class Gt3Car implements CarVisual {
   constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true } = {}) {
     const anisotropy = Math.min(ANISOTROPY, renderer.capabilities.getMaxAnisotropy());
     const detail = cockpit ? 1 : 0.5;
+    const shape = carShapes(), textures = sharedTextures(anisotropy);
     const glossy = { envMap, metalness: 0.2, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true };
     this.team = team;
     this.drawLivery = (colours) => ({ paint: createLiveryTexture(anisotropy, colours, detail), glass: createGlassTexture(anisotropy, colours, detail) });
@@ -81,8 +109,8 @@ export class Gt3Car implements CarVisual {
     const glass = this.glass = new THREE.MeshStandardMaterial({ envMap, map: livery.glass, roughness: 0.05, envMapIntensity: 1.5 });
     const carbon = new THREE.MeshStandardMaterial({ envMap, color: 0x1b1d21, metalness: 0.2, roughness: 0.5, envMapIntensity: 0.9, side: THREE.DoubleSide });
     const black = new THREE.MeshStandardMaterial({ envMap, color: 0x0b0c0f, roughness: 0.7, envMapIntensity: 0.6, side: THREE.DoubleSide });
-    const mesh = new THREE.MeshStandardMaterial({ envMap, map: createMeshTexture(anisotropy), roughness: 0.6, envMapIntensity: 0.6 });
-    const rubber = new THREE.MeshStandardMaterial({ envMap, map: createTyreTexture(anisotropy), roughness: 0.86, envMapIntensity: 0.55 });
+    const mesh = new THREE.MeshStandardMaterial({ envMap, map: textures.mesh, roughness: 0.6, envMapIntensity: 0.6 });
+    const rubber = new THREE.MeshStandardMaterial({ envMap, map: textures.tyre, roughness: 0.86, envMapIntensity: 0.55 });
     const alloy = new THREE.MeshStandardMaterial({ envMap, vertexColors: true, metalness: 0.7, roughness: 0.34, side: THREE.DoubleSide });
     const lamp = new THREE.MeshStandardMaterial({ envMap, color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 1.6 });
     this.brakeLight = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff1a10, emissiveIntensity: 0.55 });
@@ -96,27 +124,26 @@ export class Gt3Car implements CarVisual {
       return part;
     };
 
-    const { shell, windows } = buildShell();
-    const body: THREE.Object3D[] = [add(shell, paint, true)];
+    const body: THREE.Object3D[] = [add(shape.shell, paint, true)];
     // De dentro, os vidros não aparecem (só têm face externa) e a chapa ganha forro escuro.
     if (cockpit) {
-      this.cockpit = new Gt3Cockpit(shell, envMap);
+      this.cockpit = new Gt3Cockpit(shape.shell, envMap);
       this.object.add(this.cockpit.object);
     }
-    body.push(add(windows, glass, true));
+    body.push(add(shape.windows, glass, true));
     // Recebem sombra: sem ela, o sol acenderia as caixas de roda por dentro da lataria.
-    const wing = add(carbonParts(), carbon, true);
+    const wing = add(shape.carbon, carbon, true);
     wing.receiveShadow = true;
     body.push(wing);
-    add(blackParts(), black, true).receiveShadow = true;
-    add(grilles(), mesh);
-    add(paintedParts(TEAM), plainPaint, true);
-    this.pods = add(mirrorPods(TEAM), plainPaint, true);
-    add(headlights(), lamp);
-    add(tailLights(), this.brakeLight);
+    add(shape.black, black, true).receiveShadow = true;
+    add(shape.grilles, mesh);
+    add(shape.painted, plainPaint, true);
+    this.pods = add(shape.pods, plainPaint, true);
+    add(shape.headlights, lamp);
+    add(shape.tailLights, this.brakeLight);
 
     // As quatro rodas saem em uma chamada por material; as pinças de freio não giram.
-    const { tyre, metal, caliper } = wheelGeometries(TEAM);
+    const { tyre, metal, caliper } = shape;
     this.wheelMeshes = [new THREE.InstancedMesh(tyre, rubber, 4), new THREE.InstancedMesh(metal, alloy, 4)];
     this.wheelMeshes[0].castShadow = true;
     this.calipers = new THREE.InstancedMesh(caliper, alloy, 4);

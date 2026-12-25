@@ -15,6 +15,9 @@ const EMBLEMS: Record<CategoryId, string> = {
     <path d="M12 17h24M14 24h20M17 31h14" stroke="#e4bd70" stroke-width="3.5" stroke-linecap="round"/></svg>`,
 };
 
+/** O que é preciso para abrir a próxima prova. */
+export const unlockHint = ({ unlock }: Category) => `Chegue ${unlock > 2 ? `entre os ${unlock} primeiros` : 'em 1º ou 2º'} para abrir a próxima prova.`;
+
 const TABS = [['events', 'Provas'], ['garage', 'Garagem'], ['upgrades', 'Melhorias']] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -85,7 +88,7 @@ export class CareerPanel {
     this.tab = 'events';
     // Já deixa marcada a próxima prova a vencer.
     const open = category?.events.filter((event) => this.progress.isOpen(category, event)) ?? [];
-    this.chosen = open.find((event) => !this.progress.isDone(event)) ?? open[open.length - 1] ?? null;
+    this.chosen = open.find((event) => !this.progress.isDone(category!, event)) ?? open[open.length - 1] ?? null;
     this.draw();
   }
 
@@ -126,8 +129,8 @@ export class CareerPanel {
     this.card.querySelector('[data-do="car"][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   }
 
-  private doneCount({ events }: Category) {
-    return events.filter((event) => this.progress.isDone(event)).length;
+  private doneCount(category: Category) {
+    return category.events.filter((event) => this.progress.isDone(category, event)).length;
   }
 
   private categoriesScreen() {
@@ -155,10 +158,10 @@ export class CareerPanel {
       const open = this.progress.isOpen(category, event), result = this.progress.resultOf(event);
       const state = !open ? 'Bloqueada' : result ? `${result.position}º · ${formatLapTime(result.timeMs)}` : 'Aberta';
       return `<button type="button" class="career-event" data-do="event" data-id="${event.id}" aria-pressed="${event === this.chosen}" ${open ? '' : 'disabled'}>
-        <b>${i + 1}</b><span><strong>${event.name}</strong><small>${event.laps} voltas · ${event.levelName} · ${event.rain ? 'Chuva' : 'Seco'}</small></span>
+        <b>${i + 1}</b><span><strong>${event.name}</strong><small>${event.laps} voltas · ${event.about} · ${event.rain ? 'Chuva' : 'Seco'}</small></span>
         <em>${state}</em></button>`;
     }).join('');
-    return `${rows}<p class="career-hint">Interlagos, de ${this.progress.carOf(category).name}, contra um rival com o mesmo carro. Chegue em 1º ou 2º para abrir a próxima prova.</p>`;
+    return `${rows}<p class="career-hint">Interlagos, de ${this.progress.carOf(category).name}, ${category.against}. ${unlockHint(category)}</p>`;
   }
 
   private garage(category: Category) {

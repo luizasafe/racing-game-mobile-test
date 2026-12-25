@@ -36,6 +36,7 @@
 .setup-card dl div { display: flex; justify-content: space-between; gap: 14px; color: #f4f6fa; font-size: 13px; }
 .setup-card dt { color: #b6c2d1; }
 .setup-card dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 800; }
+.setup-card dl .is-you, .setup-card .is-you dt { color: #ffd98f; font-weight: 800; }
 .race-result .setup-card { width: min(300px, 100%); }
 
 /* Na configuração e no resultado, sem os controles de pilotagem. */

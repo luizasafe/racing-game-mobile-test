@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.43.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.44.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -45,6 +45,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## Adversário
 - Carro e piloto do adversário: `src/racing/Rival.ts` e `RivalDriver.ts`.
+- Grid de dez carros da carreira GT3 (nomes, cores, números, níveis, vagas): `src/racing/RivalPack.ts`. Velocidade de quem anda fora do traçado: `laneSpeeds.ts`. Ajustes do piloto no pelotão: `PACK` em `RivalDriver.ts`.
 - Ritmo de especialista (referência de velocidade): `src/racing/expertPace.ts`.
 - Níveis de dificuldade e adaptativo: `src/racing/SectorProfile.ts` e `Difficulty.ts`.
 
@@ -107,4 +108,4 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Versão publicada: `dist/version.json`, criado no build. O app compara sem cache (`src/main.ts`).
 
 ## A fazer
-- Carreira: etapas 1 a 3 prontas (Novatos com som próprio desde a v0.43.0). Depois: melhorias e pontos.
+- Carreira: etapas 1 a 3 prontas (Novatos com som próprio desde a v0.43.0) e provas de GT3 com dez carros (v0.44.0). Depois: melhorias e pontos.

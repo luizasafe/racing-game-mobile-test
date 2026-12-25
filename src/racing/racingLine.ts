@@ -64,7 +64,7 @@ function idealPath(nodes: TrackNode[]): LinePoint[] {
 }
 
 /** Raio das curvas da linha, como curvatura (1/m), com média curta para tirar ruído. */
-function curvatureOf(points: LinePoint[]) {
+export function curvatureOf(points: LinePoint[]) {
   const count = points.length, at = (i: number) => points[(i + count) % count];
   const raw = points.map((b, i) => {
     const a = at(i - 3), c = at(i + 3);
