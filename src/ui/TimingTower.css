@@ -1,0 +1,32 @@
+/* Tabela de tempos, colada ao painel de voltas, no alto à esquerda. */
+.lap-display .timing-tower {
+  position: absolute;
+  top: -1px;
+  left: calc(100% + 7px);
+  width: 148px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid rgba(230, 237, 245, .25);
+  border-radius: 12px;
+  background: rgba(8, 13, 22, .82);
+  list-style: none;
+}
+.lap-display .timing-tower[hidden], .timing-tower li[hidden] { display: none; }
+.timing-tower li {
+  display: grid;
+  grid-template-columns: 14px 3px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 5px;
+}
+.timing-tower li::before { grid-column: 2; grid-row: 1; height: 11px; border-radius: 2px; background: var(--car); content: ""; }
+.lap-display .timing-tower b { grid-column: 1; grid-row: 1; color: #aab7c7; font-size: 10px; text-align: right; }
+.lap-display .timing-tower span { grid-column: 3; grid-row: 1; overflow: hidden; color: #fff; font-size: 10px; letter-spacing: .04em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.lap-display .timing-tower strong { grid-column: 4; grid-row: 1; font-size: 11px; }
+.timing-tower .ahead strong { color: #ff8a7a; }
+.timing-tower .behind strong { color: #55d69e; }
+.lap-display .timing-tower .me { background: rgba(228, 189, 112, .28); }
+/* Nas telas estreitas, a tabela ficaria embaixo das luzes de largada. */
+:has(> .start-lights:not([hidden])) .timing-tower { visibility: hidden; }

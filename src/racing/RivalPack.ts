@@ -242,6 +242,12 @@ export class RivalPack {
     return this.entries.map(({ id, name, total }) => ({ id, name, meters: total }));
   }
 
+  /** Para a tabela de tempos. */
+  standings() {
+    return this.entries.map(({ id, name, total, vehicle, team: { base } }) => (
+      { id, name: name.split(' ').pop()!, colour: base, meters: total, speedKmh: vehicle.read().speedKmh }));
+  }
+
   /** Para o mapa, o som e a água da chuva. */
   read() {
     if (!this.enabled) return [];

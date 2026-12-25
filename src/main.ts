@@ -45,6 +45,7 @@ import { createOdometer } from './racing/trackPosition';
 import { GraphicsOptions } from './ui/GraphicsOptions';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { DriveHud } from './ui/DriveHud';
+import { TimingTower, type TowerCar } from './ui/TimingTower';
 import { setupFullscreen } from './ui/fullscreen';
 import { CarColour } from './ui/CarColour';
 import { CAR_COLOURS } from './vehicles/carColours';
@@ -206,6 +207,7 @@ async function startGame() {
     if (trial?.active) trial.place();
     session.reset(online?.connected ? signal?.laps ?? 0 : careerRace ? careerRace.event.laps : qualifying.active || trial?.active ? 0 : chosenLaps());
     odometer.reset();
+    tower.reset();
     lapTimer.resetRun();
     recorder.restart();
     controls.releaseAll();
@@ -232,7 +234,9 @@ async function startGame() {
     <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>
     <div data-position-row hidden><span>POSIÇÃO</span><strong data-position>—</strong></div>
     <div data-total-row hidden><span>TOTAL</span><strong data-total>00:00.000</strong></div>`;
-  if (rival) lapDisplay.append(rival.gapRow);
+  if (rival) lapDisplay.append(rival.noticeRow);
+  const tower = new TimingTower(track.nodes.length * track.spacing);
+  lapDisplay.append(tower.element);
   sceneElement.appendChild(lapDisplay);
   const lapNumberElement = lapDisplay.querySelector<HTMLElement>('[data-lap]')!;
   const lapTimeElement = lapDisplay.querySelector<HTMLElement>('[data-lap-time]')!;
@@ -639,6 +643,22 @@ async function startGame() {
     return cars.map((other) => ({ ...other, distance: Math.hypot(other.state.position.x - x, other.state.position.z - z) }))
       .sort((a, b) => a.distance - b.distance);
   }
+  /** Os outros carros com os metros de cada um, para a tabela de tempos. */
+  function towerCars(playerMeters: number): TowerCar[] {
+    if (online?.connected) {
+      const states = new Map(online.read().map((friend) => [friend.id, friend]));
+      return online.rivals.flatMap(({ id, name, meters }) => {
+        const friend = states.get(id);
+        return friend && meters !== null
+          ? [{ id, name: name.replace('Carro ', ''), colour: CAR_COLOURS[friend.colour].team.base, meters, speedKmh: friend.state.speedKmh }] : [];
+      });
+    }
+    if (pack?.active) return pack.standings();
+    const bot = rival?.read();
+    if (!bot) return [];
+    // Ligado no meio da volta, ele não tem metros de largada: vale a distância até o jogador.
+    return [{ id: 'rival', name: 'Rival', colour: rivalTeam().base, meters: rival!.raceMeters ?? playerMeters + rival!.lead, speedKmh: bot.speedKmh }];
+  }
   /** A/✕ ou Start nas telas fora da pista; devolve `false` durante a pilotagem. */
   function advance() {
     if (qualifyingPanel.open) raceFromQualifying();
@@ -805,6 +825,7 @@ async function startGame() {
       if (pack?.active) vehicle.setGhost(true);
     }
     if (running) trial?.update(delta, lapState, meters, state.speedKmh);
+    if (running && !raceStart.held) tower.tick(delta);
     const rearView = gamepad.lookBack || stickLooksBack(gamepad.look);
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
@@ -831,8 +852,9 @@ async function startGame() {
     driveHud.update(state.speedKmh, state.drivetrain, { point: state.position, colour: CAR_COLOURS[ownColour()].team.base }, others.map(({ state: other, colour }) => ({ point: other.position, colour })));
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
-      rival?.showGap(currentSpeedKmh);
-      online?.showGap(currentSpeedKmh);
+      rival?.showNotice();
+      if (session.finished || qualifying.active || careerPanel?.isOpen || raceSetup.isOpen || raceStart.inMenu) tower.hide();
+      else tower.update({ colour: CAR_COLOURS[ownColour()].team.base, meters, speedKmh: state.speedKmh }, towerCars(meters), !raceStart.held);
       const laps = session.totalLaps;
       lapNumberElement.textContent = laps ? `${Math.min(Math.max(lapState.lap, 1), laps)}/${laps}`
         : lapState.lap === 0 ? '—' : String(lapState.lap);

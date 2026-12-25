@@ -12,7 +12,7 @@ import type { RacingLine } from './racingLine';
 import { RivalDriver } from './RivalDriver';
 import { SectorClock } from './SectorClock';
 import { adaptiveSkills, SectorProfile } from './SectorProfile';
-import { around, describeGap } from './trackPosition';
+import { around } from './trackPosition';
 
 // O adversário na pista: um segundo GT3, com a mesma física, dirigido por um
 // piloto no nível escolhido. No adaptativo, ele procura repetir o melhor tempo
@@ -44,9 +44,9 @@ export class Rival {
   readonly difficultyControl = this.difficulty.element;
   /** Linhas para o menu: o que ele aprendeu e o ritmo dele. */
   readonly card = document.createElement('p');
-  /** Linha para o painel de tempos. */
-  readonly gapRow = document.createElement('div');
-  private readonly gapText: HTMLElement;
+  /** Linha para o painel de tempos, com o aviso de que ele melhorou um setor. */
+  readonly noticeRow = document.createElement('div');
+  private readonly noticeText: HTMLElement;
   private readonly driver: RivalDriver;
   private readonly length: number;
   /** Quem larga na frente; `null` é lado a lado. Vale a partir da próxima ida ao grid. */
@@ -87,10 +87,10 @@ export class Rival {
     this.ownClock = new SectorClock(this.length);
     this.driver = new RivalDriver(track, line);
     this.card.className = 'rival-card';
-    this.gapRow.className = 'rival-gap';
-    this.gapRow.innerHTML = '<span>RIVAL</span><strong>—</strong>';
-    this.gapRow.hidden = true;
-    this.gapText = this.gapRow.querySelector('strong')!;
+    this.noticeRow.className = 'rival-gap';
+    this.noticeRow.innerHTML = '<span>RIVAL</span><strong></strong>';
+    this.noticeRow.hidden = true;
+    this.noticeText = this.noticeRow.querySelector('strong')!;
     this.applyProfile();
   }
 
@@ -174,6 +174,11 @@ export class Rival {
     return this.enabled && this.fromGrid ? this.ownTotal : null;
   }
 
+  /** Metros que ele está à frente do jogador. */
+  get lead() {
+    return this.ownTotal - this.playerTotal;
+  }
+
   /** Estado do carro do adversário, ou `null` quando ele não está na pista. */
   read(): VehicleState | null {
     return this.enabled && this.vehicle ? this.vehicle.read() : null;
@@ -182,7 +187,7 @@ export class Rival {
   setEnabled(enabled: boolean) {
     if (enabled === this.enabled) return;
     this.enabled = enabled;
-    this.gapRow.hidden = !enabled;
+    if (!enabled) this.noticeRow.hidden = true;
     if (enabled && !this.vehicle) {
       this.vehicle = this.player.createCompanion(this.track);
       this.visual = this.visualFor(this.player.car.spec.id);
@@ -323,16 +328,11 @@ export class Rival {
     this.notice.seconds -= delta;
   }
 
-  /** Atualiza a distância no painel de tempos. */
-  showGap(playerKmh: number) {
-    if (!this.enabled || !this.vehicle) return;
-    const text = this.notice.seconds > 0 ? this.notice.text : this.describeGap(playerKmh);
-    if (this.gapText.textContent !== text) this.gapText.textContent = text;
-  }
-
-  private describeGap(playerKmh: number) {
-    if (this.reaction !== null) return 'no grid';
-    return describeGap(this.ownTotal - this.playerTotal, this.length, playerKmh, this.vehicle!.read().speedKmh);
+  /** Mostra o aviso enquanto ele vale. */
+  showNotice() {
+    const show = this.enabled && this.notice.seconds > 0;
+    this.noticeRow.hidden = !show;
+    if (show && this.noticeText.textContent !== this.notice.text) this.noticeText.textContent = this.notice.text;
   }
 
   dispose() {
