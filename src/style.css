@@ -682,6 +682,33 @@ html, body, body *, body *::before, body *::after {
   grid-template-columns: 1fr 1fr;
   pointer-events: auto;
 }
+.look-zone {
+  position: absolute;
+  inset: 0 0 55% 0;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Retrovisor: no alto, ao lado do mapa. */
+.mirror-button {
+  position: absolute;
+  top: 108px;
+  right: 124px;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, .55);
+  border-radius: 50%;
+  background: rgba(10, 14, 22, .32);
+  color: rgba(255, 255, 255, .92);
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.mirror-button svg { width: 70%; height: 70%; pointer-events: none; }
+.mirror-button.is-active { background: rgba(255, 255, 255, .88); border-color: #fff; color: #111722; }
 .steer-zone {
   display: flex;
   align-items: flex-end;

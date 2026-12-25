@@ -25,6 +25,7 @@ const PIECES: readonly (readonly [string, string, string])[] = [
   ['panel', 'Painel de voltas', '.lap-display'],
   ['map', 'Mapa', '.track-map'],
   ['flashback', 'Flashback', '.flashback-button'],
+  ['mirror', 'Retrovisor', '.mirror-button'],
   ['speed', 'Velocímetro', '.drive-cluster'],
   ['wheel', 'Volante', '.steering-wheel'],
   ['zone-left', 'Seta esquerda', '.steer-zone.drive-left span'],

@@ -1,0 +1,9 @@
+/* O botão marcado pelo controle de videogame. */
+.pad-focus {
+  outline: 3px solid #fff !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--accent), 0 0 18px var(--accent) !important;
+  filter: brightness(1.2);
+  /* O canto cortado esconderia o contorno. */
+  clip-path: none !important;
+}
