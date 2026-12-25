@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.49.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.50.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -19,6 +19,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Cronômetro de voltas e setores: `src/racing/LapTimer.ts`, `SectorClock.ts`, `SectorProfile.ts`.
 - Posição na pista (metros desde a linha): `src/racing/trackPosition.ts`.
 - Tomada de tempo sozinho ou com um amigo como fantasma: `src/racing/TimeTrial.ts`, `trialHistory.ts`.
+- Flashback (voltar até 10 s, 3 usos): `src/racing/Flashback.ts` (pontos guardados e fases) e `src/ui/FlashbackPanel.ts` (botão, barra e contagem). O que volta é juntado em `takeMoment` (`main.ts`): cada parte com estado de corrida tem um `remember()`. Campo novo que muda durante a corrida precisa entrar no `remember()` da classe dele. Onde vale: `flashbackAllowed` (`main.ts`).
 
 ## Carreira
 - Categorias, carros e provas (dados): `src/career/careerData.ts`. Para um carro ou uma prova nova, comece aqui.

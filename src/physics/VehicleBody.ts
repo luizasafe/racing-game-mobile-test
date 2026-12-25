@@ -82,6 +82,14 @@ function spawnRotation({ yaw, pitch }: Track['spawn']) {
   return { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp };
 }
 
+/** Tudo o que um carro precisa para continuar de onde estava. */
+export interface VehicleMemory {
+  position: VehicleState['position'];
+  rotation: VehicleState['rotation'];
+  /** Recoloca o corpo, com velocidade, giro e o que a física guarda entre passos. */
+  restore(): void;
+}
+
 /** Projeta uma direção no plano do chão e devolve o vetor unitário. */
 export function alongGround(v: { x: number; y: number; z: number }, n: { x: number; y: number; z: number }) {
   const d = v.x * n.x + v.y * n.y + v.z * n.z;
@@ -320,6 +328,36 @@ export abstract class VehicleBody {
     this.captureCurrent();
     this.previousPosition = { ...this.currentPosition };
     this.previousRotation = { ...this.currentRotation };
+  }
+
+  /** Guarda o carro como está agora, para o flashback. */
+  remember(): VehicleMemory {
+    const { chassis } = this, { position, rotation } = this.read();
+    const place = chassis.translation(), facing = chassis.rotation(), velocity = chassis.linvel(), spin = chassis.angvel();
+    const own = {
+      steering: this.steering, tow: this.tow, accumulator: this.accumulator, blend: this.blend, speed: this.speed,
+      previousPosition: this.previousPosition, previousRotation: this.previousRotation,
+      currentPosition: this.currentPosition, currentRotation: this.currentRotation,
+    };
+    return {
+      position, rotation,
+      restore: () => {
+        chassis.setTranslation(place, true);
+        chassis.setRotation(facing, true);
+        chassis.setLinvel(velocity, true);
+        chassis.setAngvel(spin, true);
+        Object.assign(this, own);
+      },
+    };
+  }
+
+  /** Só para o desenho: mostra o carro entre dois instantes guardados. */
+  drawBetween(from: VehicleMemory, to: VehicleMemory, share: number) {
+    this.previousPosition = from.position;
+    this.previousRotation = from.rotation;
+    this.currentPosition = to.position;
+    this.currentRotation = to.rotation;
+    this.blend = share;
   }
 
   dispose() {

@@ -5,7 +5,7 @@ import type { RoadGrip } from '../racing/roadGrip';
 import type { Track, TrackNode } from '../tracks/Track';
 import {
   alongGround, createSurroundings, rotateVector, VehicleBody,
-  type DrivetrainState, type DrivingInput, type VehicleState, type WheelContact,
+  type DrivetrainState, type DrivingInput, type VehicleMemory, type VehicleState, type WheelContact,
 } from './VehicleBody';
 
 const FIXED_DT = 1 / 120;
@@ -150,6 +150,22 @@ export class Gt3Vehicle extends VehicleBody {
     this.brakePedal = 0;
     this.shiftTimer = 0;
     this.arrows = 0;
+  }
+
+  override remember(): VehicleMemory {
+    const body = super.remember();
+    const drivetrain = { ...this.drivetrain }, wheelTravel = [...this.wheelTravel], wheels = this.wheels.map((wheel) => ({ ...wheel }));
+    const { nearestNode, brakePedal, brakedFrom, shiftTimer, arrows } = this;
+    return {
+      ...body,
+      restore: () => {
+        body.restore();
+        Object.assign(this, { nearestNode, brakePedal, brakedFrom, shiftTimer, arrows });
+        Object.assign(this.drivetrain, drivetrain);
+        Object.assign(this.wheelTravel, wheelTravel);
+        this.wheels.forEach((wheel, i) => Object.assign(wheel, wheels[i]));
+      },
+    };
   }
 
   /**

@@ -188,6 +188,20 @@ export class RivalDriver {
     this.turning = 0;
   }
 
+  /** Guarda o que ele está fazendo, para o flashback. */
+  remember(): () => void {
+    const {
+      pace, skills, expertise, racer, nearest, nextCorner, mistake, wide, shift, placed, passingSide,
+      drift, lastSeen, clock, lateral, stopped, heading, turning, heldUp,
+    } = this;
+    return () => {
+      Object.assign(this, {
+        pace, skills, expertise, racer, nearest, nextCorner, mistake, wide, shift, placed, passingSide,
+        drift, lastSeen, clock, lateral, stopped, heading, turning, heldUp,
+      });
+    };
+  }
+
   /** Passou a vigiar outro carro: o que sabia do anterior não vale. */
   meet() {
     this.passingSide = 0;

@@ -34,6 +34,17 @@ export class SectorClock {
     this.timed = false;
   }
 
+  /** Guarda a medida em andamento, para o flashback. */
+  remember(): () => void {
+    const { sector, meters, ms, flawedSeconds, timed } = this;
+    return () => { Object.assign(this, { sector, meters, ms, flawedSeconds, timed }); };
+  }
+
+  /** O setor em andamento não vale como tempo. */
+  discard() {
+    this.timed = false;
+  }
+
   /** Setor em que o carro está, ou -1 antes da primeira medida. */
   get current() {
     return this.sector;

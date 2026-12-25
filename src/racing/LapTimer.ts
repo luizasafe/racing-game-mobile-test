@@ -23,6 +23,10 @@ export class LapTimer {
   private checkpoint = 0;
   private lastLapMs: number | null = null;
   private bestLapMs: number | null = null;
+  /** Houve flashback na volta em andamento: ela não vale recorde. */
+  private rewound = false;
+  /** O mesmo, para a última volta completa. */
+  lastLapRewound = false;
 
   constructor(
     private readonly finish: TrackGate,
@@ -77,7 +81,9 @@ export class LapTimer {
         }
       } else if (this.crossedGate(this.previous, position, this.finish)) {
         this.lastLapMs = this.elapsedMs;
-        if (this.bestLapMs === null || this.lastLapMs < this.bestLapMs) {
+        this.lastLapRewound = this.rewound;
+        this.rewound = false;
+        if (!this.lastLapRewound && (this.bestLapMs === null || this.lastLapMs < this.bestLapMs)) {
           this.bestLapMs = this.lastLapMs;
           try {
             localStorage.setItem(this.storageKey, String(this.bestLapMs));
@@ -101,6 +107,18 @@ export class LapTimer {
     this.lap = 0;
     this.checkpoint = 0;
     this.lastLapMs = null;
+    this.rewound = this.lastLapRewound = false;
+  }
+
+  /** Guarda a volta em andamento, para o flashback. O recorde já marcado fica. */
+  remember(): () => void {
+    const { previous, elapsedMs, running, lap, checkpoint, lastLapMs, rewound, lastLapRewound } = this;
+    return () => { Object.assign(this, { previous, elapsedMs, running, lap, checkpoint, lastLapMs, rewound, lastLapRewound }); };
+  }
+
+  /** A volta em andamento passou por um flashback. */
+  markRewound() {
+    this.rewound = true;
   }
 
   snapshot(): LapSnapshot {

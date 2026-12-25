@@ -1,3 +1,16 @@
+## [0.50.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Flashback, a pedido do Asafe: volta até 10 segundos com os carros, as posições, os tempos e a volta em andamento. Botão na tela ou direcional para baixo no controle.
+- A cena volta sozinha; a barra (ou o direcional e o analógico para os lados) escolhe o ponto. Depois de confirmar, contagem de 3 segundos e o carro sai com a velocidade e a marcha daquele momento. Cancelar não gasta uso.
+- 3 por corrida. Vale contra o adversário, na Carreira e na Tomada de tempo sozinho; não vale na corrida online nem na classificação.
+- Volta com flashback não vira recorde, não entra no histórico da Tomada de tempo, e o setor rebobinado não ensina o adversário adaptativo.
+
+### Validação
+- Navegador no computador, no tamanho de tela do iPhone: corrida com um rival e prova da Carreira com dez carros, voltando, retomando e cancelando, com controle simulado e com a barra.
+- Volta que cruza a linha e é rebobinada conferida em simulação do cronômetro.
+- Não foi testada em iPhone nem com um controle de verdade.
+
 ## [0.49.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
