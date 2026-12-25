@@ -41,6 +41,8 @@ export class AdaptiveResolution {
   /** No computador: janelas com folga antes de subir. Dobra quando subir não deu certo. */
   private patience = PATIENCE;
   private raised = false;
+  /** Fração da tela escolhida pelo jogador; com ela, nada muda sozinho. */
+  private fixed: number | null = null;
 
   /** `lighten` corta os extras antes de mexer na nitidez; devolve se havia o que cortar. */
   constructor(
@@ -52,9 +54,10 @@ export class AdaptiveResolution {
     this.setQuality(quality);
   }
 
-  /** Recomeça com os degraus de outro nível de gráficos. */
-  setQuality(quality: Quality) {
+  /** Recomeça com os degraus de outro nível de gráficos e, se houver, a resolução fixa. */
+  setQuality(quality: Quality, fixed: number | null = null) {
     this.quality = quality;
+    this.fixed = fixed;
     this.level = quality.firstResolution;
     this.ceiling = quality.resolutions.length - 1;
     this.start = null; this.capped = this.raised = false; this.patience = PATIENCE;
@@ -62,6 +65,7 @@ export class AdaptiveResolution {
   }
 
   get pixelRatio() {
+    if (this.fixed !== null) return window.devicePixelRatio * this.fixed;
     return Math.min(FINEST, this.quality.resolutions[this.level]);
   }
 
@@ -74,6 +78,7 @@ export class AdaptiveResolution {
   }
 
   frame(frameMs: number) {
+    if (this.fixed !== null) return;
     // Pausas do sistema não são lentidão do jogo.
     if (frameMs > 250) { this.frames = this.elapsed = 0; return; }
     this.frames++; this.elapsed += frameMs;

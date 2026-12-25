@@ -124,7 +124,8 @@ async function startGame() {
   let economy = false;
   const graphics = new GraphicsOptions(() => {
     economy = false;
-    resolution.setQuality(graphics.quality);
+    resolution.setQuality(graphics.quality, graphics.resolution);
+    if (lobby) lobby.resolution = graphics.resolution;
     applyGraphics();
   }, () => lobby?.setQuality(graphics.lobby));
   const resolution = new AdaptiveResolution(renderer, budget, () => {
@@ -132,6 +133,7 @@ async function startGame() {
     economy = true;
     return true;
   }, graphics.quality);
+  resolution.setQuality(graphics.quality, graphics.resolution);
   renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   sceneElement.appendChild(renderer.domElement);
@@ -157,6 +159,7 @@ async function startGame() {
   // O fundo dos menus. Enquanto ele carrega, ou se falhar, vale a vista antiga, com a pista.
   const lobby = classicCar ? null : new Lobby(renderer, GARAGE_IDS, CAR_COLOURS[carColour.value ?? 'laranja'].team);
   lobby?.setQuality(graphics.lobby);
+  if (lobby) lobby.resolution = graphics.resolution;
   let lobbyShown = false;
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.

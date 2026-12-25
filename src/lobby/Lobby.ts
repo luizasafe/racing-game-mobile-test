@@ -125,7 +125,11 @@ export class Lobby {
     for (const { visual } of this.cars) visual.repaint(team);
   }
 
+  /** Fração da tela escolhida nas opções; `null` deixa o lobby se ajustar. */
+  resolution: number | null = null;
+
   get pixelRatio() {
+    if (this.resolution !== null) return window.devicePixelRatio * this.resolution;
     return Math.min(window.devicePixelRatio, RATIOS[this.step]);
   }
 

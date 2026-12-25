@@ -55,7 +55,6 @@
   transform-origin: 0 100%;
   will-change: transform, opacity;
 }
-.mode-word[hidden] { display: none; }
 /* Botão principal do lobby e da escolha de carro, ao alcance do polegar direito. */
 .lobby-go {
   position: absolute;

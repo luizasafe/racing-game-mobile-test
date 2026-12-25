@@ -126,7 +126,8 @@ export class ModeRow {
     let x = -part * (widths[first] * size(first) + GAP);
     this.words.forEach((word, i) => {
       const away = i - shown;
-      word.hidden = i < first;
+      // Escondida sem sair do lugar: com `hidden` ela mediria zero e as outras cairiam por cima.
+      word.style.visibility = i < first ? 'hidden' : '';
       word.setAttribute('aria-selected', String(i === this.index));
       if (i < first) return;
       word.style.transform = `translateX(${x}px) scale(${size(i)})`;

@@ -12,6 +12,10 @@ const LEVELS: ReadonlyArray<[QualityLevel, string, string]> = [
 ];
 const STORAGE_KEY = 'racing-lab-graphics-level';
 
+/** Fração dos pontos da tela, em cada direção; `null` deixa o jogo ajustar sozinho. */
+const RESOLUTIONS: ReadonlyArray<[number | null, string]> = [[null, 'AUTOMÁTICA'], [0.5, '50%'], [0.75, '75%'], [1, '100%']];
+const RESOLUTION_KEY = 'racing-lab-resolution';
+
 /** O fundo dos menus tem a sua própria escolha. */
 const LOBBIES: ReadonlyArray<[LobbyQuality, string]> = [['fast', 'DESEMPENHO'], ['full', 'QUALIDADE']];
 const LOBBY_KEY = 'racing-lab-lobby';
@@ -22,9 +26,13 @@ export class GraphicsOptions {
   private shadowsOn = true;
   private readonly buttons = document.createElement('div');
   private readonly note = document.createElement('p');
+  private readonly resolutionNote = document.createElement('p');
 
   /** No celular o lobby começa leve; no computador, completo. */
   lobby: LobbyQuality = IS_COMPUTER ? 'full' : 'fast';
+
+  /** Resolução escolhida; `null` é a automática. */
+  resolution: number | null = null;
 
   /** `onChange` é chamado a cada troca feita no menu, não ao abrir o jogo; `onLobby`, só na troca do lobby. */
   constructor(onChange: () => void, onLobby: () => void) {
@@ -59,8 +67,42 @@ export class GraphicsOptions {
     ready = true;
 
     this.element.className = 'graphics-options';
-    this.element.append(settingsRow('Qualidade', this.buttons), this.note, settingsRow('Sombras', shadows), settingsRow('Lobby', this.lobbyButtons(onLobby)));
+    this.element.append(settingsRow('Qualidade', this.buttons), this.note, settingsRow('Resolução', this.resolutionButtons(onChange)), this.resolutionNote, settingsRow('Sombras', shadows), settingsRow('Lobby', this.lobbyButtons(onLobby)));
     this.show();
+  }
+
+  private resolutionButtons(onChange: () => void) {
+    try {
+      const saved = localStorage.getItem(RESOLUTION_KEY);
+      this.resolution = RESOLUTIONS.find(([scale]) => String(scale) === saved)?.[0] ?? null;
+    } catch { /* armazenamento bloqueado: começa na automática */ }
+    const group = document.createElement('div');
+    group.className = 'choice-buttons';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Resolução do jogo');
+    const buttons = RESOLUTIONS.map(([scale, label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.resolution = String(scale);
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        if (scale === this.resolution) return;
+        this.resolution = scale;
+        try { localStorage.setItem(RESOLUTION_KEY, String(scale)); } catch { /* a escolha vale só nesta sessão */ }
+        mark();
+        onChange();
+      });
+      return button;
+    });
+    const mark = () => {
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.resolution === String(this.resolution)));
+      this.resolutionNote.textContent = this.resolution === null ? 'O jogo escolhe a nitidez e reduz se os quadros ficarem lentos.'
+        : this.resolution === 1 ? 'Toda a nitidez da tela. É a mais pesada: se travar, diminua.'
+          : 'Fixa, mesmo se os quadros ficarem lentos. Quanto menor, mais leve e menos nítida.';
+    };
+    mark();
+    group.append(...buttons);
+    return group;
   }
 
   private lobbyButtons(onLobby: () => void) {
@@ -96,7 +138,7 @@ export class GraphicsOptions {
   get shadows() { return this.shadowsOn; }
   /** Para o relatório da volta. */
   get summary() {
-    return `${LEVELS.find(([level]) => level === this.level)![1].toLowerCase()}, sombras ${this.shadowsOn ? 'ligadas' : 'desligadas'}`;
+    return `${LEVELS.find(([level]) => level === this.level)![1].toLowerCase()}, sombras ${this.shadowsOn ? 'ligadas' : 'desligadas'}, resolução ${RESOLUTIONS.find(([scale]) => scale === this.resolution)![1].toLowerCase()}`;
   }
 
   private show() {
