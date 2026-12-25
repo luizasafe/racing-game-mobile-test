@@ -1,10 +1,16 @@
-## [0.47.0] — 2026-12-25
+## [0.48.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
 - Menu de pausa reorganizado, a pedido do Asafe. A engrenagem (ou Start no controle) abre uma tela de pausa com Retomar, Configurações, Correr com amigos e Voltar ao menu.
 - As configurações são separadas em Som, Controles, Pilotagem, Gráficos, Tela e câmera e Carro. Nenhuma opção saiu.
 - Start no controle pausa e volta à pista de qualquer tela do menu.
 - No menu de abertura, o botão "Configurações" (antes "Opções") vai direto para as categorias.
+
+## [0.47.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- A pedido do Asafe, o painel de voltas e a tabela de tempos viraram um painel só: volta, tempo, última, melhor e total em cima, a tabela ao vivo embaixo.
+- O campo POSIÇÃO sai quando a tabela está na tela, porque a linha "Você" já mostra a posição.
 
 ## [0.46.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**

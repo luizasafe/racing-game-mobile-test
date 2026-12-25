@@ -232,8 +232,8 @@ async function startGame() {
     <div><span>TEMPO</span><strong data-lap-time>00:00.000</strong></div>
     <div><span>ÚLTIMA</span><strong data-last-lap>--:--.---</strong></div>
     <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>
-    <div data-position-row hidden><span>POSIÇÃO</span><strong data-position>—</strong></div>
-    <div data-total-row hidden><span>TOTAL</span><strong data-total>00:00.000</strong></div>`;
+    <div data-total-row hidden><span>TOTAL</span><strong data-total>00:00.000</strong></div>
+    <div data-position-row hidden><span>POSIÇÃO</span><strong data-position>—</strong></div>`;
   if (rival) lapDisplay.append(rival.noticeRow);
   const tower = new TimingTower(track.nodes.length * track.spacing);
   lapDisplay.append(tower.element);
@@ -855,7 +855,8 @@ async function startGame() {
       const laps = session.totalLaps;
       lapNumberElement.textContent = laps ? `${Math.min(Math.max(lapState.lap, 1), laps)}/${laps}`
         : lapState.lap === 0 ? '—' : String(lapState.lap);
-      positionRow.hidden = session.place === null;
+      // Com a tabela na tela, a posição já é a linha "Você" dela.
+      positionRow.hidden = session.place === null || !tower.element.hidden;
       positionElement.textContent = `${session.place}º${pack?.active ? `/${pack.size}` : ''}`;
       totalRow.hidden = !laps;
       totalElement.textContent = formatLapTime(session.timeMs);
