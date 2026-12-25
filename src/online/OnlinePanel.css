@@ -52,10 +52,3 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
-
-/* Fora do painel de tempos: com três amigos ele chegaria aos botões de direção. */
-.lap-display .friend-gaps { position: absolute; top: 0; left: calc(100% + 6px); display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(6, 8, 12, .72); white-space: nowrap; }
-.lap-display .friend-gaps:not(:has(.rival-gap:not([hidden]))) { display: none; }
-/* Nas telas estreitas, o painel ficaria embaixo das luzes de largada. */
-:has(> .start-lights:not([hidden])) .friend-gaps { visibility: hidden; }
-.friend-gaps .rival-gap span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--car); }

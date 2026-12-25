@@ -1,3 +1,16 @@
+## [0.46.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Tabela de tempos ao vivo, a pedido do Asafe, ao lado do painel de voltas: dois carros à frente, o jogador e dois atrás, com posição, cor, nome e a diferença em segundos de cada um para ele (menos para quem está à frente, mais para quem está atrás).
+- A diferença é o tempo que faz que o da frente passou pelo ponto onde o de trás está; na largada, antes de haver essa passagem, é estimada.
+- Aparece sempre que há outro carro: corrida comum, carreira e online. Sozinho (classificação e tomada de tempo sem amigo) não aparece.
+- Substitui as linhas de distância do rival e dos amigos, que mostrariam um segundo número. O aviso de setor que o rival melhorou continua.
+
+### Validação
+- Navegador no computador, também no tamanho de tela do iPhone: corrida com um rival e prova da carreira com dez carros, com a tabela na mesma posição do painel.
+- O build passou.
+- Não foi testada em iPhone, com dois aparelhos na corrida online nem na chegada.
+
 ## [0.45.0] — 2026-12-25
 **Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
 

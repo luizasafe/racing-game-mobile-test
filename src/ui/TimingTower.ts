@@ -1,0 +1,93 @@
+import './TimingTower.css';
+import { GapClock } from '../racing/gapClock';
+
+// Tabela de tempos ao vivo, como na TV: quem está à frente e atrás do jogador,
+// com a diferença em segundos de cada um para ele.
+
+export interface TowerCar {
+  id: string | number;
+  name: string;
+  colour: string;
+  /** Metros desde a linha de largada. */
+  meters: number;
+  speedKmh: number;
+}
+
+/** Linhas na tela: dois à frente, o jogador e dois atrás. */
+const ROWS = 5;
+const PLAYER = 'voce';
+
+export class TimingTower {
+  readonly element = document.createElement('ol');
+  private readonly clocks = new Map<string | number, GapClock>();
+  private readonly rows: { item: HTMLLIElement; place: HTMLElement; name: HTMLElement; gap: HTMLElement }[];
+  private now = 0;
+
+  constructor(private readonly trackLength: number) {
+    this.element.className = 'timing-tower';
+    this.element.hidden = true;
+    this.rows = Array.from({ length: ROWS }, () => {
+      const item = document.createElement('li');
+      item.innerHTML = '<b></b><span></span><strong></strong>';
+      this.element.append(item);
+      return { item, place: item.querySelector('b')!, name: item.querySelector('span')!, gap: item.querySelector('strong')! };
+    });
+  }
+
+  /** De volta ao grid: os tempos da corrida anterior não valem. */
+  reset() {
+    this.clocks.clear();
+    this.now = 0;
+    this.element.hidden = true;
+  }
+
+  /** O relógio anda só com o jogo andando. */
+  tick(deltaSeconds: number) {
+    this.now += deltaSeconds;
+  }
+
+  hide() {
+    this.element.hidden = true;
+  }
+
+  /** `running` falso é o grid: a ordem aparece, ainda sem tempos. */
+  update(player: Omit<TowerCar, 'id' | 'name'>, others: readonly TowerCar[], running: boolean) {
+    this.element.hidden = others.length === 0;
+    if (!others.length) return;
+    const me: TowerCar = { ...player, id: PLAYER, name: 'Você' };
+    const cars = [me, ...others].sort((a, b) => b.meters - a.meters);
+    if (running) {
+      for (const car of cars) {
+        let clock = this.clocks.get(car.id);
+        if (!clock) this.clocks.set(car.id, clock = new GapClock());
+        clock.record(this.now, car.meters);
+      }
+    }
+    const own = cars.indexOf(me);
+    const first = Math.max(0, Math.min(own - 2, cars.length - ROWS));
+    this.rows.forEach(({ item, place, name, gap }, i) => {
+      const car = cars[first + i];
+      item.hidden = !car;
+      if (!car) return;
+      const side = car === me ? 'me' : first + i < own ? 'ahead' : 'behind';
+      if (item.className !== side) item.className = side;
+      item.style.setProperty('--car', car.colour);
+      write(place, String(first + i + 1));
+      write(name, car.name);
+      write(gap, car === me || !running ? '' : side === 'ahead' ? `−${this.gap(car, me)}` : `+${this.gap(me, car)}`);
+    });
+  }
+
+  private gap(leader: TowerCar, chaser: TowerCar) {
+    const metres = leader.meters - chaser.meters;
+    if (metres >= this.trackLength) return `${Math.floor(metres / this.trackLength)} V`;
+    // Perto da largada o da frente ainda não passou por ali depois das luzes: estima.
+    const seconds = this.clocks.get(leader.id)?.since(this.now, chaser.meters)
+      ?? metres / Math.max(chaser.speedKmh / 3.6, 20);
+    return seconds.toFixed(1).replace('.', ',');
+  }
+}
+
+function write(element: HTMLElement, text: string) {
+  if (element.textContent !== text) element.textContent = text;
+}

@@ -23,17 +23,6 @@ export function locateOnTrack({ nodes, spacing }: Track, position: { x: number; 
 /** Diferença entre dois pontos da volta, de -metade a +metade do comprimento. */
 export const around = (meters: number, length: number) => ((meters + length * 1.5) % length) - length / 2;
 
-/** Distância até o outro carro, para o painel: `gap` em metros, positivo se ele está à frente. */
-export function describeGap(gap: number, trackLength: number, playerKmh: number, otherKmh: number) {
-  const distance = Math.abs(gap);
-  if (distance < 5) return 'lado a lado';
-  const place = gap > 0 ? 'à frente' : 'atrás';
-  if (distance > trackLength) return `${Math.floor(distance / trackLength)} volta(s) ${place}`;
-  // O tempo que quem está atrás leva para chegar onde o outro está.
-  const chasing = (gap > 0 ? playerKmh : otherKmh) / 3.6;
-  return `${(distance / Math.max(chasing, 20)).toFixed(1).replace('.', ',')} s ${place}`;
-}
-
 /** Metros andados desde a linha de largada; no grid, atrás dela, é negativo. */
 export function createOdometer(track: Track) {
   const length = track.nodes.length * track.spacing;

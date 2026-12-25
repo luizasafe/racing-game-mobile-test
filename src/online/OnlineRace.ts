@@ -50,8 +50,6 @@ export class OnlineRace {
   readonly panel: OnlinePanel;
   /** Linha do menu da engrenagem. */
   readonly menuButton = document.createElement('button');
-  /** Distância de cada amigo, ao lado do painel de tempos. */
-  private readonly gaps = document.createElement('div');
   private readonly room = new Room();
   /** Pelo lugar na sala; quem sai deixa o carro guardado para quando voltar. */
   private readonly friends = new Map<number, FriendCar>();
@@ -80,8 +78,6 @@ export class OnlineRace {
       toggled: () => options.panelToggled(),
     });
     this.menuButton.type = 'button';
-    this.gaps.className = 'friend-gaps';
-    options.parent.querySelector('.lap-display')?.append(this.gaps);
     room.onStatus = (status, previous) => this.statusChanged(status, previous);
     room.onPlayers = () => this.playersChanged();
     room.onClosed = () => this.panel.notify('Quem criou a sala fechou a sala.');
@@ -212,10 +208,6 @@ export class OnlineRace {
     for (const friend of this.friends.values()) friend.render(delta, camera, player);
   }
 
-  showGap(playerKmh: number) {
-    for (const friend of this.friends.values()) friend.showGap(this.total, playerKmh);
-  }
-
   dispose() {
     this.room.dispose();
     this.panel.dispose();
@@ -315,9 +307,8 @@ export class OnlineRace {
     const { track, scene, player, createVisual } = this.options;
     const visual = createVisual(colour);
     scene.add(visual.object);
-    const friend = new FriendCar(track, player.createFriend(track), visual, colour);
+    const friend = new FriendCar(player.createFriend(track), visual, colour);
     friend.setGhost(this.racing && this.mode === 'trial');
-    this.gaps.append(friend.gapRow);
     this.friends.set(slot, friend);
     return friend;
   }
