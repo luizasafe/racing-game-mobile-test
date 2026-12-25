@@ -1,3 +1,11 @@
+## [0.52.1] — 2026-12-25
+**Status: corrigida e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Corrigido: a engrenagem (pausa e configurações) sumiu da pista em todos os modos na 0.52.0. O estilo do botão tinha sido apagado junto com o do menu antigo.
+
+### Validação
+- Navegador no tamanho de tela do iPhone: engrenagem visível e tocável na corrida rápida, na Tomada de tempo, na Carreira, na classificação, com a câmera interna e externa.
+
 ## [0.52.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
