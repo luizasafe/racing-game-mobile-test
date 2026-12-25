@@ -1,3 +1,10 @@
+## [0.53.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador com controle e toque simulados — teste do Asafe no iPhone e com o controle pendente**
+
+- Controle de videogame em todos os menus e telas: analógico esquerdo ou direcional escolhe, A/✕ confirma, B/○ volta e o analógico direito rola listas. Nos menus, o direcional para os lados deixou de mudar o volume direto (use os botões − e +).
+- Celular: arrastar o dedo para os lados na parte de cima da tela gira a câmera; ao soltar, ela volta. No modo automático, a parte de cima deixou de virar o carro.
+- Celular: botão de retrovisor (segurar) ao lado do mapa, que pode ser movido e redimensionado em "Editar layout".
+
 ## [0.52.1] — 2026-12-25
 **Status: corrigida e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

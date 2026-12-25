@@ -114,6 +114,17 @@ export class SettingsMenu {
     return button;
   }
 
+  /** O "B" do controle: uma tela para trás e, na primeira, fecha. */
+  back() {
+    if (!this.backButton.hidden) this.backButton.click();
+    else this.setOpen(false);
+  }
+
+  /** A caixa do menu, para o controle procurar os botões. */
+  get element(): HTMLElement {
+    return this.overlay;
+  }
+
   /** Abre na primeira tela; aberto, fecha de qualquer uma (o Start do controle). */
   toggle() {
     this.setOpen(this.overlay.hidden);

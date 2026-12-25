@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.52.1). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.53.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -81,6 +81,8 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Toque (botões e volante na tela): `src/input/TouchControls.ts`, `SteeringWheel.ts`.
 - Inclinação do celular: `src/input/TiltSteering.ts`.
 - Controle de videogame: `src/input/GamepadControls.ts`.
+- Controle nos menus (marca, direções, A e B): `src/input/MenuNavigator.ts` e `.css`. Qual tela está por cima e o que o B faz em cada uma: `menuScreen` em `main.ts`. Tela nova entra lá.
+- Arrastar na parte de cima para olhar em volta e botão de retrovisor no celular: `TouchControls.ts` (`look-zone`, `mirror-button`).
 
 ## Online
 - Sala e conexão entre aparelhos: `src/online/Room.ts` (até 4 jogadores, código de 6 letras).

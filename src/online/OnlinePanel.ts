@@ -105,6 +105,17 @@ export class OnlinePanel {
     return !this.overlay.hidden;
   }
 
+  get element(): HTMLElement {
+    return this.overlay;
+  }
+
+  /** O "B" do controle: volta sem nunca desfazer a sala. */
+  back() {
+    const { status } = this.room;
+    if (this.typed !== null || status === 'off' || status === 'failed') this.leaveButton.click();
+    else if (!this.closeButton.hidden) this.closeButton.click();
+  }
+
   setOpen(open: boolean) {
     if (open === this.open) return;
     this.overlay.hidden = !open;

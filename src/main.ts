@@ -6,6 +6,7 @@ import { Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
 import { GamepadControls } from './input/GamepadControls';
+import { MenuNavigator, type MenuScreen } from './input/MenuNavigator';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { FrameBudget } from './diagnostics/FrameBudget';
 import { FpsDisplay } from './diagnostics/FpsDisplay';
@@ -708,26 +709,58 @@ async function startGame() {
     else return false;
     return true;
   }
+  // O controle nos menus: a tela que está por cima é a que recebe os botões.
+  const menuNavigator = new MenuNavigator();
+  const inScene = (selector: string) => sceneElement.querySelector<HTMLElement>(selector)!;
+  function menuScreen(): MenuScreen | null {
+    if (flashback.active) return null;
+    if (menuOpen) return { root: menu.element, primary: '.menu-primary, .menu-button', back: () => menu.back() };
+    if (layoutEditor?.open) return { root: inScene('.layout-editor'), primary: '[data-done]', back: () => layoutEditor!.close() };
+    if (online?.panel.open) return { root: online.panel.element, primary: '.start-race, [data-key="1"]', back: () => online.panel.back() };
+    if (qualifyingPanel.open) return { root: inScene('.quali-card'), primary: '[data-race]' };
+    if (resultPanel.isOpen) return { root: inScene('.race-result'), primary: '.setup-go', back: () => inScene('.race-result .setup-back').click() };
+    if (careerPanel?.isOpen) return { root: inScene('.career'), primary: '.setup-go, .career-category', back: () => inScene('.career [data-do="back"]').click() };
+    if (raceSetup.isOpen) return { root: inScene('.race-setup:not(.career, .race-result)'), primary: '.setup-go', back: () => inScene('.race-setup:not(.career, .race-result) .setup-back').click() };
+    if (raceStart.inMenu) return { root: inScene('.start-menu'), primary: '.start-race' };
+    return null;
+  }
   // Marcha manual: opcional, só no carro GT3 e só com o controle no comando.
   const gearbox = vehicle instanceof Gt3Vehicle ? vehicle : null;
   let manualChosen = false;
   const manualSwitch = gearbox ? savedSwitch('racing-lab-manual-gears', (on) => { manualChosen = on; }) : null;
   const gamepad = new GamepadControls({
-    confirm: () => { if (!menuOpen && !layoutEditor?.open) advance(); },
+    confirm: () => {
+      const screen = menuScreen();
+      if (screen) menuNavigator.press(screen);
+      else advance();
+    },
+    navigate: (direction) => {
+      const screen = menuScreen();
+      if (screen) menuNavigator.move(screen, direction);
+    },
+    scroll: (amount) => {
+      const screen = menuScreen();
+      if (screen) menuNavigator.scroll(screen, amount * 14);
+    },
     shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
-    camera: () => { if (!paused) cameraSwitch.toggle(); },
-    flashback: () => { if (!paused && flashbackAllowed()) flashback.open(); },
-    cancel: () => flashback.cancel(),
+    camera: () => { if (!paused && !menuScreen()) cameraSwitch.toggle(); },
+    flashback: () => { if (!paused && !menuScreen() && flashbackAllowed()) flashback.open(); },
+    cancel: () => {
+      if (flashback.active) return flashback.cancel();
+      const screen = menuScreen();
+      if (!screen) return;
+      gamepad.blockReverse();
+      screen.back?.();
+    },
     reset: () => { if (!menuOpen && !layoutEditor?.open && !raceStart.inMenu) restartRace(); },
     menu: () => {
       if (layoutEditor?.open) layoutEditor.close();
       else if (menuOpen || !advance()) menu.toggle();
     },
-    // Só com o menu aberto: na pista, o direcional continua virando o carro.
-    volume: (step) => { if (menuOpen) engineAudio.changeVolume(step); },
     // Com o controle no comando, os botões de pilotagem saem da tela.
     activeChanged: (active) => {
       sceneElement.classList.toggle('is-gamepad', active);
+      if (!active) menuNavigator.sync(null);
       controls.releaseAll();
       controls.stop();
     },
@@ -847,6 +880,7 @@ async function startGame() {
     budget.begin(performance.now() - lastFrame);
     const delta = Math.min(clock.getDelta(), .1);
     const padInput = gamepad.poll();
+    if (gamepad.active) menuNavigator.sync(menuScreen());
     if (flashback.active && gearbox) {
       const tilt = padInput?.steering ?? 0;
       flashback.update(delta, padInput ? Number(padInput.right) - Number(padInput.left) || (Math.abs(tilt) > 0.2 ? Math.sign(tilt) : 0) : 0);
@@ -898,7 +932,10 @@ async function startGame() {
     const canRewind = flashbackAllowed();
     if (running && canRewind) flashback.record(delta, takeMoment);
     flashbackPanel.update(canRewind);
-    const rearView = gamepad.lookBack || stickLooksBack(gamepad.look);
+    // Retrovisor e vista: do controle ou do dedo na tela.
+    const lookBack = gamepad.lookBack || controls.lookBack;
+    const look = controls.look ?? gamepad.look;
+    const rearView = lookBack || stickLooksBack(look);
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
       steering,
@@ -945,8 +982,8 @@ async function startGame() {
     // No menu de abertura e na garagem, o carro visto de três quartos.
     const showroom = !classicCar && (careerPanel?.isOpen || raceStart.inMenu);
     if (showroom) garageView(delta, camera, car);
-    else if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, rearView, gamepad.look);
-    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack, gamepad.look);
+    else if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, rearView, look);
+    else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, lookBack, look);
 
     fallingRain.update(running ? delta : 0, camera, cameraSwitch.inside && !rearView);
     rival?.render(running ? delta : 0, camera);
