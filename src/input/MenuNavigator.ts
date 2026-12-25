@@ -22,8 +22,13 @@ export class MenuNavigator {
   private screen: HTMLElement | null = null;
   /** Para reencontrar o botão quando a tela é redesenhada. */
   private last = { key: '', index: 0 };
+  /** O contorno, fora das telas para não ser cortado por elas. */
+  private readonly ring = document.createElement('div');
 
   constructor() {
+    this.ring.className = 'pad-ring';
+    this.ring.hidden = true;
+    document.body.append(this.ring);
     // Dedo ou mouse: a marca do controle sai da tela.
     document.addEventListener('pointerdown', () => this.clear(), { capture: true });
   }
@@ -37,7 +42,7 @@ export class MenuNavigator {
     }
     const changed = screen.root !== this.screen;
     this.screen = screen.root;
-    if (!changed && this.current && screen.root.contains(this.current) && usable(this.current)) return;
+    if (!changed && this.current && screen.root.contains(this.current) && usable(this.current)) return this.follow();
     const items = focusable(screen.root);
     const again = changed ? undefined : items.find((item) => signature(item) === this.last.key);
     const primary = screen.primary ? items.find((item) => item.matches(screen.primary!)) : undefined;
@@ -97,11 +102,31 @@ export class MenuNavigator {
     element.classList.add(FOCUS);
     element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.last = { key: signature(element), index: items.indexOf(element) };
+    this.follow();
+  }
+
+  /** Põe o contorno em volta do botão marcado, que pode ter rolado ou mudado de lugar. */
+  private follow() {
+    const element = this.current!;
+    const rect = element.getBoundingClientRect();
+    // Rolado para fora da lista: o contorno some junto.
+    let outside = false;
+    for (let parent = element.parentElement; parent && !outside; parent = parent.parentElement) {
+      if (getComputedStyle(parent).overflowY === 'visible') continue;
+      const view = parent.getBoundingClientRect(), middle = rect.top + rect.height / 2;
+      outside = middle < view.top || middle > view.bottom;
+    }
+    this.ring.hidden = outside;
+    Object.assign(this.ring.style, {
+      left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
+      borderRadius: getComputedStyle(element).borderRadius,
+    });
   }
 
   private clear() {
     this.current?.classList.remove(FOCUS);
     this.current = null;
+    this.ring.hidden = true;
   }
 }
 
