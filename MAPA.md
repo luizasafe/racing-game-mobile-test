@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.55.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.56.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -102,6 +102,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Dados salvos no aparelho (localStorage)
 - Volume: `racing-lab-volume` (`EngineAudio.ts`).
 - Gráficos: `racing-lab-graphics-level` (`GraphicsOptions.ts`).
+- Resolução escolhida: `racing-lab-resolution` (`GraphicsOptions.ts`).
 - Lobby (desempenho ou qualidade): `racing-lab-lobby` (`GraphicsOptions.ts`). Carro da corrida rápida: `racing-lab-race-car` (`GarageScreen.ts`).
 - Cor do carro: `racing-lab-car-colour` (`CarColour.ts`).
 - Câmera: `racing-lab-camera` (`CameraSwitch.ts`).

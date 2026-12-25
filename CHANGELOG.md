@@ -1,3 +1,10 @@
+## [0.56.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Configurações > Gráficos > Resolução, a pedido do Asafe: Automática (padrão, como antes), 50%, 75% ou 100% da tela. Vale na pista e no lobby e fica guardada em cada aparelho.
+- Corrigido: no lobby, os nomes dos modos ficavam um por cima do outro depois de trocar de modo, abrir a garagem ou voltar ao menu.
+- Com uma resolução fixa, o jogo não reduz a nitidez sozinho. O relatório da volta mostra a escolha.
+
 ## [0.55.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador, nos tamanhos de tela do iPhone e do computador — teste do Asafe no iPhone pendente**
 
