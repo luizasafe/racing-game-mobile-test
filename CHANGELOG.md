@@ -1,3 +1,9 @@
+## [0.54.1] — 2026-12-25
+**Status: implementada e verificada no build — teste do Asafe no iPhone pendente**
+
+- Lobby e menus: o som do carro e da chuva fica calado; só a música toca. Ao largar, o motor volta (com o carro parado no grid, como antes).
+- Não mudou: física, música, volumes e o resto do som.
+
 ## [0.54.0] — 2026-12-25
 **Status: implementada e verificada no build — teste do Asafe no iPhone pendente**
 

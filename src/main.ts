@@ -383,9 +383,9 @@ async function startGame() {
       settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
   }
   if (brakingGuide) menu.add('driving', settingsRow('Linha de frenagem', brakingGuide.toggleButton));
-  engineAudio.music.setMenu(true);
+  engineAudio.setMenu(true);
   const raceStart = new RaceStart(sceneElement, {
-    prepare: () => { engineAudio.music.setMenu(false); raceSetup.close(); resultPanel.close(); lineUp(); },
+    prepare: () => { engineAudio.setMenu(false); raceSetup.close(); resultPanel.close(); lineUp(); },
     start: () => raceSetup.open(),
     career: rival ? () => openCareer() : undefined,
     trial: rival ? () => startTrial() : undefined,
@@ -474,7 +474,7 @@ async function startGame() {
     resultPanel.close();
     raceSetup.close();
     raceStart.showMenu();
-    engineAudio.music.setMenu(true);
+    engineAudio.setMenu(true);
     lineUp();
     statusElement.textContent = 'Pronto para pilotar';
     if (from) openCareer(from);
@@ -640,7 +640,7 @@ async function startGame() {
     laps: chosenLaps,
     wet: () => rainChoice?.() === 'rain',
     configure: () => raceSetup.open(),
-    prepare: () => { engineAudio.music.setMenu(false); lineUp(); },
+    prepare: () => { engineAudio.setMenu(false); lineUp(); },
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => {
       if (connected) {
