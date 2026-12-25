@@ -1,4 +1,5 @@
 import './RaceStart.css';
+import { icon, type IconName } from './icons';
 
 // O começo da corrida: menu de abertura e luzes de largada. As cinco luzes
 // vermelhas acendem uma a uma e, depois de uma espera que muda a cada vez,
@@ -57,16 +58,22 @@ export class RaceStart {
 
   constructor(private readonly parent: HTMLElement, private readonly actions: RaceStartActions) {
     this.menu.className = 'start-menu';
+    const tile = (className: string, name: IconName, title: string, hint: string) =>
+      `<button type="button" class="${className}">${icon(name)}<strong>${title}</strong><small>${hint}</small></button>`;
     this.menu.innerHTML = `<div class="start-card">
-      <h2>Racing Lab</h2>
-      <p>Interlagos</p>
-      <button type="button" class="start-race">COMEÇAR CORRIDA</button>
-      ${actions.career ? '<button type="button" class="start-career">CARREIRA</button>' : ''}
-      ${actions.trial ? '<button type="button" class="start-trial">TOMADA DE TEMPO</button>' : ''}
-      ${actions.online ? '<button type="button" class="start-online">CORRER COM AMIGOS</button>' : ''}
-      <button type="button" class="start-settings">CONFIGURAÇÕES</button>
+      <h2>Racing <span>Lab</span></h2>
+      <p class="start-place">INTERLAGOS</p>
+      <button type="button" class="start-race">${icon('flag')}<strong>Corrida rápida</strong><small>${actions.career
+    ? 'Contra o adversário · voltas, chuva e dificuldade' : 'Escolha as voltas'}</small><em>COMEÇAR ▸▸</em></button>
+      <div class="start-tiles">
+        ${actions.career ? tile('start-career', 'cup', 'Carreira', 'Novatos e GT3') : ''}
+        ${actions.trial ? tile('start-trial', 'clock', 'Tomada de tempo', 'Sua volta mais rápida') : ''}
+        ${actions.online ? tile('start-online', 'people', 'Com amigos', 'Até 4 carros, por código') : ''}
+        ${tile('start-settings', 'gear', 'Configurações', 'Som, controles, tela')}
+      </div>
       <p class="start-pad-hint">No controle: A/✕ ou Start para começar.</p>
-    </div>`;
+    </div>
+    <div class="start-car" hidden><strong>GT3 <b></b></strong>Seu carro</div>`;
     this.menu.querySelector('.start-race')!.addEventListener('click', () => this.actions.start());
     this.menu.querySelector('.start-career')?.addEventListener('click', () => this.actions.career?.());
     this.menu.querySelector('.start-trial')?.addEventListener('click', () => this.actions.trial?.());
@@ -78,6 +85,13 @@ export class RaceStart {
     this.lights.innerHTML = '<i></i>'.repeat(LIGHTS);
     parent.classList.add('is-start-menu');
     parent.append(this.menu, this.lights);
+  }
+
+  /** O número do carro do jogador, no canto do menu. */
+  showCar(number: string) {
+    const badge = this.menu.querySelector<HTMLElement>('.start-car')!;
+    badge.hidden = false;
+    badge.querySelector('b')!.textContent = `#${number}`;
   }
 
   /** Acrescenta um cartão ao menu de abertura. */

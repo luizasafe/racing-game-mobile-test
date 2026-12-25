@@ -12,29 +12,28 @@
 .is-online-panel .start-menu { display: none; }
 .online-panel .start-card { width: 300px; max-height: 100%; overflow-y: auto; touch-action: pan-y; }
 .online-panel .start-card > * { flex-shrink: 0; }
-.online-panel h2 { font-size: 26px; }
+.online-panel .start-card { gap: 7px; }
+.online-panel h2 { font-size: 28px; }
 .online-panel .online-text { font-size: 13px; }
-.online-panel .online-code { color: #e4bd70; font-size: 38px; font-weight: 800; line-height: 1.1; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.online-panel .online-code { color: var(--accent); font: italic 800 44px/1 var(--display); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .online-panel.is-typing { gap: 32px; background: rgba(5, 9, 16, .92); }
 .online-panel.is-typing .start-card { width: min(300px, 42vw); }
-.online-side { display: flex; flex-direction: column; gap: 8px; margin-left: 24px; padding: 14px 16px; border-radius: 14px; background: rgba(5, 9, 16, .82); color: #f4f6fa; font-size: 13px; }
+.online-side { display: flex; flex-direction: column; gap: 8px; margin-left: 24px; padding: 14px 16px; border-top: 3px solid var(--accent); background: var(--panel); color: var(--ink); font-size: 13px; }
 .online-side > p { margin: 0; }
-.online-side .online-spare { color: #e4bd70; font-weight: 700; }
+.online-side .online-spare { color: var(--accent); font-weight: 700; }
 .online-players { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-weight: 700; }
 .online-players li::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: var(--car); vertical-align: -1px; }
 .online-keypad { display: grid; grid-template-columns: repeat(3, minmax(56px, 84px)); gap: 8px; }
 .online-keypad button {
   min-height: 56px;
-  border: 1px solid #52647a;
-  border-radius: 12px;
-  background: rgba(23, 37, 56, .92);
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 22px;
-  font-weight: 800;
+  border: 0;
+  background: var(--panel);
+  clip-path: var(--cut);
+  color: var(--ink);
+  font: 700 28px/1 var(--display);
   touch-action: manipulation;
 }
-.online-keypad button:active { background: #c99b45; color: #111722; }
+.online-keypad button:active { background: var(--accent); }
 
 .online-toast {
   position: absolute;
@@ -43,8 +42,8 @@
   left: 50%;
   max-width: min(420px, 70vw);
   padding: 8px 14px;
-  border-radius: 10px;
-  background: rgba(6, 8, 12, .88);
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
   color: #f4f6fa;
   font-size: 12px;
   font-weight: 700;

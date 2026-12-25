@@ -6,7 +6,7 @@
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(8, 13, 22, .88);
-  color: #e4bd70;
+  color: var(--accent);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .08em;
@@ -43,4 +43,8 @@
   font-weight: 800;
   touch-action: manipulation;
 }
-.quali-card [data-race] { border-color: #c99b45; background: #c99b45; color: #111722; }
+.quali-card [data-race] { border-color: transparent; background: var(--accent-fill); color: #fff; }
+.quali-card { border: 0; border-top: 3px solid var(--accent); border-radius: 0; }
+.quali-card h3 { font: italic 800 22px/1 var(--display); letter-spacing: 0; }
+.quali-card button { border: 0; border-radius: 0; clip-path: var(--cut); font: italic 700 17px/1 var(--display); }
+.quali-card ol { font-family: var(--display); font-weight: 700; font-size: 18px; }
