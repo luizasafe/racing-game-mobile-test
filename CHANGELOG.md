@@ -1,3 +1,8 @@
+## [0.53.1] — 2026-12-25
+**Status: corrigida e verificada no navegador do computador — teste do Asafe com o controle pendente**
+
+- Corrigido: o contorno laranja do controle aparecia cortado nas listas e opções dos menus. Agora ele é desenhado por cima de tudo.
+
 ## [0.53.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador com controle e toque simulados — teste do Asafe no iPhone e com o controle pendente**
 
