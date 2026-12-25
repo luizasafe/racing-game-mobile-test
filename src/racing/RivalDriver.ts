@@ -68,9 +68,12 @@ const OFF_LINE = { perMeter: 0.025, most: 0.1 };
  * Em pelotão quase todos correm fora do traçado: a mais de `onLine` metros dele, usam a
  * velocidade da própria faixa. Deixam mais folga da borda (metros).
  * `dodge` e `inCorner`: troca de faixa mais rápida que fazem, sempre e no meio da curva (m/s).
- * Os erros são menores, para não bater em série.
+ * Os erros são menores, para não bater em série. `braking`: freada com que contam atrás de
+ * outro carro (m/s²); menor que a de `FOLLOW_BRAKING` porque, no vácuo, chegam mais rápido.
  */
-const PACK = { onLine: 0.5, edge: 0.7, dodge: 5, inCorner: 1.2, mistake: 0.5 };
+const PACK = { onLine: 0.5, edge: 0.7, dodge: 5, inCorner: 1.2, mistake: 0.5, braking: 5.5 };
+/** Freada com que ele conta para não alcançar o carro da frente, em m/s². */
+const FOLLOW_BRAKING = 7;
 
 /** De 0 a 100. Quanto maior, menos ele erra; a agressividade muda como ele erra e disputa. */
 export interface Skills {
@@ -302,6 +305,10 @@ export class RivalDriver {
     return care * (slip * speed * speed * curvature + turn * (curvature * speed - this.turning));
   }
 
+  private get followBraking() {
+    return this.inPack ? PACK.braking : FOLLOW_BRAKING;
+  }
+
   private get edge() {
     return EDGE + (this.inPack ? PACK.edge : 0);
   }
@@ -393,7 +400,7 @@ export class RivalDriver {
         const bend = nodes[Math.round(here.meters / spacing) % nodes.length].curvature * this.lateral;
         const distance = this.racer ? gap * (1 - clamp(bend, 0, 0.5)) : gap;
         const free = distance - CAR_LENGTH - (5 - aggression * 3.5);
-        limit = free > 0 ? Math.sqrt(opponent.speed ** 2 + 2 * 7 * free) : Math.max(gap > CAR_LENGTH + 0.8 ? 2.5 : 0, opponent.speed - (gap < CAR_LENGTH ? 1 : 2 - free));
+        limit = free > 0 ? Math.sqrt(opponent.speed ** 2 + 2 * this.followBraking * free) : Math.max(gap > CAR_LENGTH + 0.8 ? 2.5 : 0, opponent.speed - (gap < CAR_LENGTH ? 1 : 2 - free));
       }
       // Espremido pelo outro carro e sem estar na frente: alivia antes de encostar.
       if (beside && gap > -COMMON.yieldMargin && apart < SQUEEZED) limit = Math.min(limit, Math.max(3, opponent.speed - 4));
@@ -437,7 +444,7 @@ export class RivalDriver {
         const across = Math.min(Math.abs(other.lateral - this.lateral), Math.abs(other.lateral - offset - this.shift));
         if (across > COMMON.apart) continue;
         const free = gap - CAR_LENGTH - 3;
-        limit = Math.min(limit, free > 0 ? Math.sqrt(other.speed ** 2 + 2 * 7 * free) : Math.max(2.5, other.speed - 2));
+        limit = Math.min(limit, free > 0 ? Math.sqrt(other.speed ** 2 + 2 * this.followBraking * free) : Math.max(2.5, other.speed - 2));
       }
     }
     return limit;

@@ -272,8 +272,9 @@ export class Gt3Vehicle extends VehicleBody {
     const { stop } = SLIDING;
     const lockedStop = this.brakedFrom > stop.from && speed < stop.below && speed > 1 ? stop.amount : 0;
 
-    // Aerodinâmica: arrasto e pressão que cresce com o quadrado da velocidade.
-    const lift = -aero.downforce * forwardSpeed * forwardSpeed, drag = -aero.drag * speed;
+    // Aerodinâmica: arrasto e pressão que cresce com o quadrado da velocidade. No vácuo, só o arrasto diminui.
+    const wind = Math.max(0, speed - this.tow);
+    const lift = -aero.downforce * forwardSpeed * forwardSpeed, drag = speed > 0 ? (-aero.drag * wind * wind) / speed : 0;
     const aeroPoint = {
       x: centre.x - forward.x * (aero.balanceZ - car.centreOfMass.z),
       y: centre.y - forward.y * (aero.balanceZ - car.centreOfMass.z),

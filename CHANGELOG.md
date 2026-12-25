@@ -1,3 +1,20 @@
+## [0.45.0] — 2026-12-25
+**Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
+
+- Vácuo, a pedido do Asafe: atrás de outro carro o arrasto do ar diminui. Começa a uns 60 m, cresce quanto mais perto e some ao sair de trás. Nada aparece na tela.
+- Vale para o jogador, os adversários e os amigos na corrida online, na corrida comum e na carreira. Fantasmas da tomada de tempo não dão nem pegam vácuo.
+- A pressão que segura o carro no chão não muda com o vácuo: as curvas continuam iguais.
+- No pelotão de dez carros, os pilotos freiam um pouco antes atrás de outro carro, porque o vácuo os traz mais rápido.
+- A ajuda de freio e a cor da linha de frenagem não tratam mais a velocidade extra na reta livre como excesso.
+
+### Validação
+- Simulação do GT3 no fim da reta dos boxes: 255,7 km/h sozinho e 265,7 colado o tempo todo (+10). A 20 m, +5,6; a 40 m, +1,4; ao lado ou atrás de um fantasma, nada.
+- Novatos, colado: de 3 a 5 km/h a mais.
+- Corrida com dez carros, oito simulações de 230 s no seco: seis sem nenhum toque e duas com toques entre carros, a mesma proporção de antes do vácuo.
+- Dez carros, 230 s na chuva: nenhum toque.
+- Um adversário muito difícil saindo de trás no seco, em duas simulações: ultrapassou com vácuo sem encostar.
+- Não foi testado em iPhone nem com dois aparelhos na corrida online.
+
 ## [0.44.0] — 2026-12-25
 **Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
 
