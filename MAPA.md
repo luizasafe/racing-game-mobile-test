@@ -59,6 +59,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Motor e síntese: `src/audio/engineSynth.ts`, `Gt3Sound.ts`. Marchas: `src/audio/gearbox.ts`.
 - Motores dos Novatos: `engineFor` e `NOVICE_ENGINES` em `engineSynth.ts` (perfil por carro: cilindros, escapamento, ruído, turbo). Troca ao escolher o carro: `EngineAudio.setCarEngine`, chamado em `useCar` (`main.ts`).
 - Chuva: `src/audio/RainSound.ts`.
+- Música dos menus (loop, some ao largar): `src/audio/LobbyMusic.ts`; arquivo `public/audio/lobby-carefree-vibes.mp3`; ligada em `EngineAudio.music`, controlada em `main.ts` (`setMenu`). Crédito e licença: `licenses/MUSIC.txt`.
 
 ## Gráficos
 - Nível de gráficos e detecção de celular/computador: `src/graphics/quality.ts`.

@@ -1,3 +1,12 @@
+## [0.54.0] — 2026-12-25
+**Status: implementada e verificada no build — teste do Asafe no iPhone pendente**
+
+- Música nos menus, a pedido do Asafe: "Carefree Vibes" (MVMT Music, Uppbeat) toca em loop na tela inicial e nas configurações.
+- Ao largar, a música some aos poucos; ao voltar ao menu, ela retorna.
+- Em Configurações > Som: chave Música (LIGADA/DESLIGADA) e Volume da música, com o crédito da música.
+- O arquivo (4,4 MB) só é baixado na primeira vez que a música toca, sem atrasar a abertura do jogo. Desligar o SOM também silencia a música.
+- Não mudou: física, carro, pista e corrida.
+
 ## [0.53.1] — 2026-12-25
 **Status: corrigida e verificada no navegador do computador — teste do Asafe com o controle pendente**
 
