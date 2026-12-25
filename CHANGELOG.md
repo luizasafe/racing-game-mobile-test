@@ -1,3 +1,14 @@
+## [0.55.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador, nos tamanhos de tela do iPhone e do computador — teste do Asafe no iPhone pendente**
+
+- Lobby novo, a partir do conceito aprovado pelo Asafe ("a luz é a pista"): o carro em uma garagem de concreto, iluminado por uma luminária com o traçado de Interlagos. Ao trocar de modo, o trecho laranja corre pelo traçado.
+- Modos em fila (Correr, Carreira, Volta rápida e Amigos): arrastar o dedo, tocar na palavra, roda do mouse, setas do teclado ou controle. "Volta rápida" é a Tomada de tempo.
+- Escolha de carro para a corrida rápida, tocando no nome do carro: o GT3 e os cinco Novatos, com a cor. O adversário corre com o mesmo carro. Carreira escolhe o carro dela; Volta rápida e Amigos seguem de GT3.
+- Com um Novato, o tempo do adversário na classificação é uma estimativa a partir das voltas simuladas de cada carro.
+- Configurações > Gráficos > Lobby: Desempenho (padrão no celular) ou Qualidade (padrão no computador, com espelho no chão e brilho nas luzes).
+- Com o menu aberto, a pista não é desenhada. Se a garagem não carregar, o menu usa a vista antiga.
+- Não mudou: física, pista e regras das corridas.
+
 ## [0.54.1] — 2026-12-25
 **Status: implementada e verificada no build — teste do Asafe no iPhone pendente**
 

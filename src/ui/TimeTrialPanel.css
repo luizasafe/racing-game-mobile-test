@@ -52,7 +52,8 @@
 .trial-history h3 { font: italic 800 15px/1 var(--display); }
 .trial-history strong { font: 700 15px/1.2 var(--display); }
 .trial-history .trial-last strong { font-size: 24px; }
-/* No canto de baixo: o de cima é do número do carro. */
-.start-menu .trial-history { top: auto; bottom: max(18px, env(safe-area-inset-bottom)); }
+/* No menu, só com a Volta rápida marcada, embaixo do nome do carro. */
+.start-menu .trial-history { top: 66px; right: max(34px, calc(env(safe-area-inset-right) + 10px)); }
+.start-menu:not([data-mode="trial"]) .trial-history { display: none; }
 /* No celular, só a última e a melhor: a lista inteira cobriria o carro. */
 @media (max-height: 500px) { .start-menu .trial-history div:not(.trial-last, .trial-best) { display: none; } }

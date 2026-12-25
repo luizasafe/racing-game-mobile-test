@@ -1,16 +1,19 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.53.1). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.55.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
 - Visual dos menus (cores, fonte e canto cortado): `src/ui/theme.css`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
-- Menu inicial: `src/ui/RaceStart.ts` e `.css`; o carro de três quartos ao fundo é `garageView`, chamada em `main.ts`. Quadro da corrida na pausa: `menu.summary` em `main.ts`.
+- Menu inicial: `src/ui/RaceStart.ts` e `.css`; a fila de modos (arrasto, toque, setas) é `src/ui/ModeRow.ts`. Modo novo entra na lista `modes` de `RaceStart.ts`. Quadro da corrida na pausa: `menu.summary` em `main.ts`.
+- Lobby, a garagem ao fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, qualidade), `room.ts` (paredes, chão e luz já calculada), `trackLight.ts` (luminária com o traçado). O que ele mostra em cada tela: `lobbyView` em `main.ts`. Imagens em `src/lobby/assets`; a luz (`light.webp`) é calculada no Blender, então mudar a sala ou a luminária pede calcular de novo.
+- Escolha do carro da corrida rápida: `src/lobby/GarageScreen.ts` e `.css`.
+- `garageView` (`src/career/garageCamera.ts`) só aparece se o lobby não carregar e no Editar layout.
 - Abertura, troca de carro e tela inicial: `src/main.ts` (lê `?carro=antigo` para o carro clássico).
 - Configuração da corrida (voltas, chuva, dificuldade): `src/ui/RaceSetup.ts` e `RaceSetup.css`.
 - Menu de pausa (engrenagem ou Start): `src/ui/SettingsMenu.ts`. Primeira tela: retomar, configurações, amigos e voltar ao menu. As categorias das configurações estão em `CATEGORIES`; o que entra em cada uma é montado em `src/main.ts` (`menu.add` e `menu.addAction`).
 - Editar layout (arrastar e redimensionar o que está na tela): `src/ui/LayoutEditor.ts` e `.css`, aberto em Configurações > Tela e câmera. Um botão ou painel novo na pista entra em `PIECES` para poder ser movido.
-- Opções de gráficos: `src/ui/GraphicsOptions.ts`. Cor do carro: `src/ui/CarColour.ts`.
+- Opções de gráficos e do lobby: `src/ui/GraphicsOptions.ts`. Cor do carro: `src/ui/CarColour.ts`.
 - Dificuldade: `src/racing/Difficulty.ts` (`DifficultyPicker`).
 - Tela de instalação (no celular): `src/ui/InstallGate.ts`.
 - Modo tomada de tempo, painel: `src/ui/TimeTrialPanel.ts`. Classificação, painel: `src/ui/QualifyingPanel.ts`.
@@ -99,6 +102,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Dados salvos no aparelho (localStorage)
 - Volume: `racing-lab-volume` (`EngineAudio.ts`).
 - Gráficos: `racing-lab-graphics-level` (`GraphicsOptions.ts`).
+- Lobby (desempenho ou qualidade): `racing-lab-lobby` (`GraphicsOptions.ts`). Carro da corrida rápida: `racing-lab-race-car` (`GarageScreen.ts`).
 - Cor do carro: `racing-lab-car-colour` (`CarColour.ts`).
 - Câmera: `racing-lab-camera` (`CameraSwitch.ts`).
 - FPS: `racing-lab-fps-mode` (`FpsDisplay.ts`).

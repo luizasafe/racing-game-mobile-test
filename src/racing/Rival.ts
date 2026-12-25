@@ -30,6 +30,8 @@ const JOIN_AHEAD = 45;
 /** Mais longe que isto ele não passa de um ponto na neblina, e não é desenhado. */
 const DRAW_DISTANCE = 450;
 const NOTICE_SECONDS = 7;
+/** Quanto a volta dele demora com cada carro, em relação ao GT3 (voltas simuladas no difícil, no seco). */
+const LAP_FACTOR: Record<CarId, number> = { gt3: 1, trovao: 1.31, solenne: 1.34, bravor: 1.28, agata: 1.28, faisca: 1.36 };
 const WAITING: DrivingInput = { left: false, right: false, accelerate: false, brake: true, reverse: false };
 
 /** Rodas para fora: o centro do carro passou da borda por mais que isto, em metros. */
@@ -164,9 +166,10 @@ export class Rival {
   get qualifyingLapMs() {
     const { level } = this;
     this.profile.wet = this.line.grip < 1;
-    if (level === 'adaptive') return this.profile.lapMs;
+    const factor = LAP_FACTOR[this.player.car.spec.id];
+    if (level === 'adaptive') return this.profile.lapMs * factor;
     // Na chuva a volta fica perto de 20% mais lenta.
-    return LEVELS[level].lapMs * (this.line.grip === 1 ? 1 : 1.2);
+    return LEVELS[level].lapMs * factor * (this.line.grip === 1 ? 1 : 1.2);
   }
 
   /** Metros desde a linha, para a posição na corrida; `null` se ele não largou junto. */
@@ -272,7 +275,7 @@ export class Rival {
       this.driver.pace = pace;
       this.driver.expertise = expert ? 1 : 0;
       this.driver.racer = expert;
-      this.card.textContent = `Faz voltas perto de ${formatLapTime(lapMs).slice(0, -4)} no seco. O carro dele é igual ao seu; muda só o piloto.`;
+      this.card.textContent = `Faz voltas perto de ${formatLapTime(lapMs * LAP_FACTOR[this.player.car.spec.id]).slice(0, -4)} no seco. O carro dele é igual ao seu; muda só o piloto.`;
       return;
     }
     const strength = this.profile.strengthAt(Math.max(0, this.ownClock.current));
@@ -281,7 +284,7 @@ export class Rival {
     this.driver.expertise = Math.max(0, strength - 1);
     this.driver.racer = true;
     const bests = this.profile.bests.map((ms, i) => `S${i + 1} ${ms === null ? '—' : (ms / 1000).toFixed(1).replace('.', ',')}`).join(' · ');
-    this.card.textContent = `Seus melhores setores ${this.profile.wet ? 'na chuva' : 'no seco'}: ${bests}. Ele aprende só com o seu melhor em cada setor e busca a volta de ${formatLapTime(this.profile.lapMs).slice(0, -2)}.`;
+    this.card.textContent = `Seus melhores setores ${this.profile.wet ? 'na chuva' : 'no seco'}: ${bests}. Ele aprende só com o seu melhor em cada setor e busca a volta de ${formatLapTime(this.profile.lapMs * LAP_FACTOR[this.player.car.spec.id]).slice(0, -2)}.`;
   }
 
   /** O carro dele, enquanto está na pista. */
