@@ -1,3 +1,10 @@
+## [0.58.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
+
+- Jogar no computador com teclado e mouse, a pedido do Asafe: W/S ou ↑/↓ aceleram e freiam, A/D ou ←/→ viram (aos poucos, como nas setas do celular), R é ré, C câmera, B olhar para trás, F flashback, Q/E marchas, Esc ou P pausa, Enter confirma.
+- Arrastar o mouse olha em volta. "Dirigir com o mouse" (desligado de início, em Configurações > Controles): o carro segue o ponteiro, botão esquerdo acelera e direito freia.
+- No computador os botões de toque saem da tela e o acelerador é sempre por tecla. Um toque na tela traz os botões de volta.
+
 ## [0.57.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
