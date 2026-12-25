@@ -1,17 +1,10 @@
 import type { DrivingInput } from '../physics/VehicleBody';
 import { IS_COMPUTER } from '../graphics/quality';
 import { savedSwitch, settingsRow } from '../ui/SettingsMenu';
+import type { Bindings, KeyAction } from './bindings';
 
 // Teclado e mouse, para jogar no computador. O volante das teclas gira aos poucos, como
 // nas setas do celular. O mouse olha em volta e, se o jogador ligar, também vira o carro.
-
-type Command = 'left' | 'right' | 'accelerate' | 'brake' | 'lookBack';
-
-const DRIVING: Record<string, Command> = {
-  KeyW: 'accelerate', ArrowUp: 'accelerate', KeyS: 'brake', ArrowDown: 'brake',
-  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  KeyB: 'lookBack',
-};
 
 /** Quanto da largura da tela o mouse arrasta para a vista ficar de costas, e a folga de um clique. */
 const LOOK_DRAG = 0.3, LOOK_SLACK = 8;
@@ -45,12 +38,12 @@ export class KeyboardMouseControls {
   private lookAngle: number | null = null;
   private readonly cleanups: Array<() => void> = [];
 
-  constructor(private readonly surface: HTMLElement, private readonly actions: KeyboardActions) {
+  constructor(private readonly surface: HTMLElement, private readonly bindings: Bindings, private readonly actions: KeyboardActions) {
     this.element.className = 'keyboard-settings';
-    const list = document.createElement('p');
-    list.textContent = 'W/S ou ↑/↓ aceleram e freiam, A/D ou ←/→ viram. Com o carro parado, o freio dá ré. C troca a câmera, B segurado olha para trás, F abre o flashback, Q/E trocam a marcha no manual, Esc ou P pausa. Enter confirma. Arraste o mouse para olhar em volta. Com a direção pelo mouse, o carro segue o ponteiro, o botão esquerdo acelera e o direito freia e dá ré.';
+    const help = document.createElement('p');
+    help.textContent = 'Arraste o mouse para olhar em volta. Com a direção pelo mouse, o carro segue o ponteiro, o botão esquerdo acelera e o direito freia e dá ré.';
     this.element.append(settingsRow('Dirigir com o mouse',
-      savedSwitch('racing-lab-mouse-steering', (on) => { this.mouseSteering = on; this.releaseAll(); })), list);
+      savedSwitch('racing-lab-mouse-steering', (on) => { this.mouseSteering = on; this.releaseAll(); })), help);
 
     const listen = <K extends keyof WindowEventMap>(type: K, run: (event: WindowEventMap[K]) => void) => {
       addEventListener(type, run);
@@ -139,9 +132,8 @@ export class KeyboardMouseControls {
     this.cleanups.forEach((cleanup) => cleanup());
   }
 
-  private pressing(command: Command) {
-    for (const code of this.held) if (DRIVING[code] === command) return true;
-    return false;
+  private pressing(action: KeyAction) {
+    return this.bindings.keys(action).some((code) => this.held.has(code));
   }
 
   /** A pista, e não um botão ou painel por cima dela. */
@@ -161,7 +153,8 @@ export class KeyboardMouseControls {
     const { code, target } = event;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type !== 'range')) return;
-    if (code === 'Escape' || code === 'KeyP') {
+    const action = this.bindings.keyAction(code);
+    if (code === 'Escape' || action === 'pause') {
       if (!event.repeat) this.actions.menu();
       return;
     }
@@ -171,17 +164,16 @@ export class KeyboardMouseControls {
       if (!event.repeat && this.actions.confirm()) event.preventDefault();
       return;
     }
-    const command = DRIVING[code];
-    const tap = code === 'KeyC' ? () => this.actions.camera()
-      : code === 'KeyF' ? () => this.actions.flashback()
-        : code === 'KeyQ' ? () => this.actions.shift(-1)
-          : code === 'KeyE' ? () => this.actions.shift(1) : null;
-    if (!command && !tap) return;
+    if (!action) return;
+    const tap = action === 'camera' ? () => this.actions.camera()
+      : action === 'flashback' ? () => this.actions.flashback()
+        : action === 'shiftDown' ? () => this.actions.shift(-1)
+          : action === 'shiftUp' ? () => this.actions.shift(1) : null;
     // Nos menus, as setas continuam com a barra de volume e a rolagem.
     if (!this.actions.driving()) return;
     event.preventDefault();
     this.setActive(true);
-    if (command) this.held.add(code);
-    else if (!event.repeat) tap!();
+    if (!tap) this.held.add(code);
+    else if (!event.repeat) tap();
   }
 }

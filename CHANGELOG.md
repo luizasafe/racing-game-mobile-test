@@ -1,3 +1,10 @@
+## [0.60.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
+
+- Trocar as teclas e os botões do controle, a pedido do Asafe: Configurações > Controles (ou Tela e câmera) > Botões e teclas. Escolha a ação e aperte a tecla ou o botão novo. No celular aparece só o controle.
+- Se a tecla ou o botão já era de outra ação, as duas trocam. "Restaurar padrão" desfaz. A escolha fica guardada em cada aparelho.
+- Fixos: Esc (pausa), Enter (confirma), Start, o analógico, e A/✕ e B/○ nos menus.
+
 ## [0.59.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
