@@ -1,3 +1,23 @@
+## [0.44.0] — 2026-12-25
+**Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
+
+- Carreira GT3 com dez carros, a pedido do Asafe: o jogador larga em último contra nove pilotos, cada um com nome, cor, número e ritmo próprios.
+- Os nove usam o mesmo carro e a mesma física do adversário que já existia. Há um fácil, dois médios, três entre médio e difícil, dois entre difícil e muito difícil e um adaptativo.
+- No pelotão, cada piloto cuida de todos os carros em volta, respeita a velocidade da própria faixa e erra menos do que sozinho.
+- Provas: 3 voltas no seco, 5 voltas no seco e 3 voltas na chuva. Chegar entre os cinco primeiros abre a próxima. Resultados já guardados continuam valendo.
+- A posição aparece como “9º/10”, o mapa mostra todos os carros e o resultado traz a classificação completa.
+- Depois da bandeirada, ninguém bate no carro do jogador parado.
+- Os carros de GT3 dividem as mesmas formas na memória, e o grid é montado aos poucos na tela da carreira.
+- Novatos, corrida comum, online e tomada de tempo não mudaram. Gráficos e sombras também não.
+
+### Validação
+- Simulação com muros, com um piloto automático no lugar do jogador: 230 s no seco e 230 s na chuva sem batidas. Em 12 largadas, 6 toques leves e nenhum forte.
+- Jogador indo reto na largada, sem virar: um toque leve.
+- Navegador no computador: duas corridas de 3 voltas na chuva até o resultado, com a classificação dos dez. Uma prova de Novatos largou com um rival só, como antes.
+- A física e o piloto dos dez carros rodam cerca de 8 vezes mais rápido que o tempo real no computador de teste. No grid são 387 mil triângulos e 221 chamadas de desenho.
+- A física do GT3 continua idêntica à da versão anterior. O build passou.
+- Não foi testado em iPhone; o desempenho nele ainda precisa ser conferido.
+
 ## [0.43.0] — 2026-12-24
 **Status: implementada e verificada em simulação — teste do Asafe no iPhone pendente**
 

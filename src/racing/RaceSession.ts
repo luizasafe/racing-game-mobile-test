@@ -124,7 +124,8 @@ export class RaceSession {
   private refreshResult(others: readonly Racer[]) {
     const result = this.result!, before = JSON.stringify(result);
     const arrived = [...this.finishers.values()].sort((a, b) => a.timeMs - b.timeMs);
-    const missing = others.filter(({ id, meters }) => meters !== null && !this.finishers.has(id)).map(({ name }) => ({ name, timeMs: null }));
+    const missing = others.filter(({ id, meters }) => meters !== null && !this.finishers.has(id))
+      .sort((a, b) => b.meters! - a.meters!).map(({ name }) => ({ name, timeMs: null }));
     result.others = [...arrived, ...missing];
     if (result.others.length) result.position = 1 + arrived.filter(({ timeMs }) => timeMs < result.timeMs).length;
     this.position = result.position;

@@ -6,6 +6,9 @@ import type { RaceResult } from '../racing/RaceSession';
 
 const seconds = (ms: number) => (Math.abs(ms) / 1000).toFixed(3).replace('.', ',');
 
+/** A partir de tantos adversários, o resultado mostra a classificação numerada. */
+const GRID = 4;
+
 export class RaceResultPanel {
   private readonly overlay = document.createElement('div');
   private readonly title: HTMLElement;
@@ -46,7 +49,13 @@ export class RaceResultPanel {
       [`Tempo total (${laps} ${laps === 1 ? 'volta' : 'voltas'})`, formatLapTime(timeMs)],
     ];
     if (lapTimesMs.length > 1) rows.push(['Melhor volta', formatLapTime(Math.min(...lapTimesMs))]);
-    for (const { name, timeMs: other } of others) rows.push([name, other === null ? 'ainda na pista' : `${other < timeMs ? '−' : '+'}${seconds(other - timeMs)} s`]);
+    const gap = (other: number | null) => (other === null ? 'ainda na pista' : `${other < timeMs ? '−' : '+'}${seconds(other - timeMs)} s`);
+    const places = others.map(({ name, timeMs: other }): [string, string] => [name, gap(other)]);
+    // Com o grid cheio, a classificação inteira, com o jogador no lugar dele.
+    if (places.length >= GRID && position !== null) {
+      places.splice(position - 1, 0, ['Você', formatLapTime(timeMs)]);
+      rows.push(...places.map(([name, value], i): [string, string] => [`${i + 1}º ${name}`, value]));
+    } else rows.push(...places);
     rows.push(...lapTimesMs.map((ms, i): [string, string] => [`Volta ${i + 1}`, formatLapTime(ms)]));
     this.open(position === null ? 'Bandeirada!' : position === 1 ? 'Você venceu!' : `Você chegou em ${position}º`, rows, 'CORRER DE NOVO', careerNote);
   }
@@ -72,6 +81,7 @@ export class RaceResultPanel {
       const row = document.createElement('div');
       const dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = label;
+      row.classList.toggle('is-you', label.endsWith('º Você'));
       dd.textContent = value;
       row.append(dt, dd);
       return row;

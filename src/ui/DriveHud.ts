@@ -54,7 +54,7 @@ export class DriveHud {
     this.map.innerHTML = `<svg viewBox="${left - 7 * unit} ${top - 7 * unit} ${width + 14 * unit} ${height + 14 * unit}" aria-hidden="true">
         <polygon points="${outline}" stroke-width="${3.5 * unit}"/>
         <circle class="start" cx="${track.nodes[0].x}" cy="${track.nodes[0].z}" r="${2.6 * unit}"/>
-        ${`<circle class="other" r="${5 * unit}" hidden/>`.repeat(3)}
+        ${`<circle class="other" r="${5 * unit}" hidden/>`.repeat(9)}
         <circle class="me" r="${5.5 * unit}" stroke-width="${1.6 * unit}"/>
       </svg>`;
     this.me = this.map.querySelector('.me')!;

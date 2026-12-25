@@ -1,6 +1,6 @@
 import type { RaceResult } from '../racing/RaceSession';
 import type { CarId } from '../physics/carSpecs';
-import { CATEGORIES, UNLOCK_POSITION, type CareerCar, type CareerEvent, type Category, type CategoryId } from './careerData';
+import { CATEGORIES, type CareerCar, type CareerEvent, type Category, type CategoryId } from './careerData';
 
 // O progresso da carreira, guardado só no aparelho.
 
@@ -60,13 +60,13 @@ export class CareerProgress {
     return this.results[event.id];
   }
 
-  isDone(event: CareerEvent) {
-    return (this.results[event.id]?.position ?? Infinity) <= UNLOCK_POSITION;
+  isDone({ unlock }: Category, event: CareerEvent) {
+    return (this.results[event.id]?.position ?? Infinity) <= unlock;
   }
 
   isOpen(category: Category, event: CareerEvent) {
     const index = category.events.indexOf(event);
-    return index === 0 || this.isDone(category.events[index - 1]);
+    return index === 0 || this.isDone(category, category.events[index - 1]);
   }
 
   /** Guarda uma chegada. Devolve a prova que ela abriu, se abriu alguma. */

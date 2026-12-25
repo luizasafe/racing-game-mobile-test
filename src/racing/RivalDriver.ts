@@ -2,6 +2,7 @@ import { rotateVector, type DrivingInput, type VehicleState } from '../physics/V
 import type { CarModel } from '../physics/carSpecs';
 import type { Track } from '../tracks/Track';
 import { expertSpeeds } from './expertPace';
+import { laneSpeed } from './laneSpeeds';
 import type { RacingLine } from './racingLine';
 import { locateOnTrack } from './trackPosition';
 
@@ -63,6 +64,13 @@ const EXPERT_STEERING = { slip: 0.002, turn: 0.15, smooth: 0.05 };
 const EXPERT_MISTAKE = 0.3;
 /** Fora do traçado as curvas são mais fechadas: quanto ele alivia por metro de desvio, e no máximo. */
 const OFF_LINE = { perMeter: 0.025, most: 0.1 };
+/**
+ * Em pelotão quase todos correm fora do traçado: a mais de `onLine` metros dele, usam a
+ * velocidade da própria faixa. Deixam mais folga da borda (metros).
+ * `dodge` e `inCorner`: troca de faixa mais rápida que fazem, sempre e no meio da curva (m/s).
+ * Os erros são menores, para não bater em série.
+ */
+const PACK = { onLine: 0.5, edge: 0.7, dodge: 5, inCorner: 1.2, mistake: 0.5 };
 
 /** De 0 a 100. Quanto maior, menos ele erra; a agressividade muda como ele erra e disputa. */
 export interface Skills {
@@ -100,6 +108,9 @@ export class RivalDriver {
   expertise = 0;
   /** Disputa posição como o muito difícil: sai de trás e ultrapassa. */
   racer = false;
+
+  /** Corre em pelotão, com vários carros em volta. */
+  inPack = false;
 
   /** Índice do ponto mais lento de cada curva. */
   private corners: number[] = [];
@@ -174,6 +185,13 @@ export class RivalDriver {
     this.turning = 0;
   }
 
+  /** Passou a vigiar outro carro: o que sabia do anterior não vale. */
+  meet() {
+    this.passingSide = 0;
+    this.drift = 0;
+    this.lastSeen = null;
+  }
+
   /** Parado há alguns segundos, preso em um muro ou de lado: precisa voltar para a pista. */
   get stuck() {
     return this.stopped > 3.5;
@@ -195,7 +213,7 @@ export class RivalDriver {
     return locateOnTrack(this.track, position, near);
   }
 
-  update(delta: number, state: VehicleState, opponent: Opponent | null): DrivingInput {
+  update(delta: number, state: VehicleState, opponent: Opponent | null, others: readonly Opponent[] = []): DrivingInput {
     const { points, car } = this.line, { nodes, spacing } = this.track, count = points.length;
     const { x, z } = state.position, wet = this.line.grip < 1;
     const speed = Math.max(0, state.speedKmh / 3.6);
@@ -210,7 +228,10 @@ export class RivalDriver {
     const off = here.lateral > node.left || -here.lateral > node.right;
     const reach = 7 + speed * 0.45 + (off ? 8 : 0);
     const ahead = (here.index + Math.round(reach / spacing)) % count;
-    const traffic = this.avoid(delta, here, ahead, reach, speed, opponent);
+    const lane = this.placed ? null : this.shift;
+    const traffic = Math.min(this.avoid(delta, here, ahead, reach, speed, opponent), this.mindOthers(here, ahead, speed, others));
+    // Espremido entre vários, não dá um golpe de volante.
+    if (this.inPack && lane !== null) this.shift = clamp(this.shift, lane - PACK.dodge * delta, lane + PACK.dodge * delta);
 
     // Freio: a menor velocidade permitida logo à frente, no ritmo dele.
     const lead = Math.ceil((speed * BRAKE_LEAD_SECONDS) / spacing);
@@ -218,6 +239,9 @@ export class RivalDriver {
     for (let i = 0; i <= lead; i++) limit = Math.min(limit, this.speedAt((here.index + i) % count));
     if (limit < car.limits.topSpeed * 0.97) limit *= this.pace * this.mistake.pace;
     if (limit < car.limits.topSpeed * 0.97) limit *= 1 - this.expertise * Math.min(OFF_LINE.most, Math.abs(this.shift) * OFF_LINE.perMeter);
+    if (this.inPack && Math.abs(this.shift) > PACK.onLine) {
+      for (let i = 0; i <= lead; i++) limit = Math.min(limit, laneSpeed(this.track, this.line, (here.index + i) % count, this.shift) * this.pace);
+    }
     // Fora da pista, tira o pé até voltar.
     if (off) limit = Math.min(limit, 27);
     this.heldUp = traffic < limit;
@@ -232,7 +256,7 @@ export class RivalDriver {
     // O erro de direção pode levar para fora; o resto fica dentro do asfalto.
     const offset = this.lineOffset[ahead];
     this.wide += clamp((this.passingSide ? 0 : this.mistake.wide) - this.wide, -3 * delta, 3 * delta);
-    const edge = EDGE + (wet ? WET_EDGE : 0);
+    const edge = this.edge + (wet ? WET_EDGE : 0);
     const wanted = clamp(offset + this.shift + wobble, -targetNode.right + edge, targetNode.left - edge) - offset + this.wide;
     const dx = target.x + targetNode.tz * wanted - x, dz = target.z - targetNode.tx * wanted - z;
     const forward = rotateVector(state.rotation, { x: 0, y: 0, z: -1 });
@@ -260,7 +284,7 @@ export class RivalDriver {
 
   /** Tamanho dos erros dele, em relação aos de um piloto comum. */
   private get mistakeSize() {
-    return 1 + (EXPERT_MISTAKE - 1) * this.expertise;
+    return (1 + (EXPERT_MISTAKE - 1) * this.expertise) * (this.inPack ? PACK.mistake : 1);
   }
 
   /** Volante a mais, em radianos, para o carro virar o que foi pedido mesmo escorregando. */
@@ -271,9 +295,15 @@ export class RivalDriver {
       const turned = Math.atan2(Math.sin(heading - before), Math.cos(heading - before)) / delta;
       this.turning += (turned - this.turning) * Math.min(1, delta / EXPERT_STEERING.smooth);
     }
-    if (!this.expertise) return 0;
+    // Fora do traçado a curva é mais fechada e a frente escorrega mais: no pelotão todos corrigem.
+    const care = this.inPack ? 1 : this.expertise;
+    if (!care) return 0;
     const { slip, turn } = EXPERT_STEERING;
-    return this.expertise * (slip * speed * speed * curvature + turn * (curvature * speed - this.turning));
+    return care * (slip * speed * speed * curvature + turn * (curvature * speed - this.turning));
+  }
+
+  private get edge() {
+    return EDGE + (this.inPack ? PACK.edge : 0);
   }
 
   private cornerWithin(meters: number, distance: number) {
@@ -328,7 +358,7 @@ export class RivalDriver {
     // O que importa é o traçado no ponto em que os dois vão se encontrar.
     const meeting = opponent && gap > reachMeters ? Math.round(opponent.meters / spacing) % nodes.length : ahead;
     const node = nodes[meeting], offset = this.lineOffset[meeting];
-    const low = -node.right + EDGE, high = node.left - EDGE;
+    const low = -node.right + this.edge, high = node.left - this.edge;
     // Logo depois de passar, ainda não fecha a frente do jogador.
     // Se o jogador vem mais rápido, espera ele estar mais longe.
     const closing = opponent ? clamp(opponent.speed - speed, 0, 10) : 0;
@@ -375,7 +405,7 @@ export class RivalDriver {
     // Muda de lado aos poucos, como quem gira o volante com calma.
     const { curvature } = this.line;
     const bent = Math.max(curvature[ahead], curvature[Math.round(here.meters / spacing) % nodes.length]) > BENT;
-    const step = (!beside && bent ? craft.inCorner : this.passingSide ? craft.changeLane : craft.returnToLine) * delta;
+    const step = (!beside && bent ? (this.inPack ? Math.min(craft.inCorner, PACK.inCorner) : craft.inCorner) : this.passingSide ? craft.changeLane : craft.returnToLine) * delta;
     this.shift += clamp(wanted - this.shift, -step, step);
     // Lado a lado, o espaço do outro carro vale já: o traçado nunca o leva para cima dele.
     if (opponent && beside) {
@@ -383,6 +413,32 @@ export class RivalDriver {
       const coming = Math.max(0, this.drift * this.passingSide) * REACT_SECONDS;
       const free = clamp(opponent.lateral + this.passingSide * (CAR_ROOM + coming), low, high) - this.lineOffset[ahead];
       this.shift = this.passingSide > 0 ? Math.max(this.shift, free) : Math.min(this.shift, free);
+    }
+    return limit;
+  }
+
+  /**
+   * No meio do pelotão, `avoid` cuida de um carro só. Dos demais, aqui: não fecha
+   * a porta em quem está ao lado e não anda mais rápido que quem está na frente.
+   */
+  private mindOthers(here: { meters: number }, ahead: number, speed: number, others: readonly Opponent[]) {
+    if (!others.length) return Infinity;
+    const { nodes, spacing } = this.track, length = nodes.length * spacing;
+    const node = nodes[ahead], offset = this.lineOffset[ahead];
+    let limit = Infinity;
+    for (const other of others) {
+      const gap = ((other.meters - here.meters + length * 1.5) % length) - length / 2;
+      if (Math.abs(gap) < CAR_LENGTH + 1.4) {
+        const side = Math.sign(this.lateral - other.lateral) || 1;
+        const lane = clamp(other.lateral + side * CAR_ROOM, -node.right + this.edge, node.left - this.edge) - offset;
+        this.shift = side > 0 ? Math.max(this.shift, lane) : Math.min(this.shift, lane);
+        if (gap > -COMMON.yieldMargin && Math.abs(this.lateral - other.lateral) < SQUEEZED) limit = Math.min(limit, Math.max(3, other.speed - 3));
+      } else if (gap > 0 && gap < 20 + speed * 1.2) {
+        const across = Math.min(Math.abs(other.lateral - this.lateral), Math.abs(other.lateral - offset - this.shift));
+        if (across > COMMON.apart) continue;
+        const free = gap - CAR_LENGTH - 3;
+        limit = Math.min(limit, free > 0 ? Math.sqrt(other.speed ** 2 + 2 * 7 * free) : Math.max(2.5, other.speed - 2));
+      }
     }
     return limit;
   }
