@@ -1,0 +1,17 @@
+.garage-screen { position: absolute; z-index: 8; inset: 0; touch-action: none; background: linear-gradient(0deg, rgba(4, 4, 7, .72), rgba(4, 4, 7, 0) 38%); }
+.garage-screen[hidden], .is-garage .start-menu { display: none; }
+.garage-screen button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.garage-back, .garage-step { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: #fff; }
+.garage-back { top: 12px; left: max(22px, env(safe-area-inset-left)); }
+.garage-back svg { width: 15px; height: 23px; }
+.garage-step { top: 50%; height: 72px; margin-top: -50px; opacity: .75; }
+.garage-step svg { width: 13px; height: 20px; }
+.garage-step:disabled { opacity: .15; }
+.garage-step.is-left { left: max(22px, env(safe-area-inset-left)); }
+.garage-step.is-right { right: max(22px, env(safe-area-inset-right)); }
+.garage-car { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: max(34px, calc(env(safe-area-inset-left) + 10px)); display: flex; flex-wrap: wrap; align-items: center; column-gap: 26px; max-width: 72%; }
+.garage-car small { flex-basis: 100%; margin-bottom: 7px; color: #e6e8ee; font: 600 16px/1 var(--display); letter-spacing: .03em; }
+.garage-car strong { font: italic 800 clamp(40px, 15vh, 62px)/.82 var(--display); text-transform: uppercase; white-space: nowrap; }
+.garage-colours .colour-picker { gap: 7px; }
+.garage-colours .colour-picker.colour-picker button { width: 28px; height: 28px; }
+@media (min-height: 700px) and (min-width: 1100px) { .garage-screen > * { zoom: 1.5; } }

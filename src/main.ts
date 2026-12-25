@@ -23,7 +23,7 @@ import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { HatchCar } from './vehicles/HatchCar';
 import type { CarVisual } from './vehicles/CarVisual';
-import type { CareerEvent, Category } from './career/careerData';
+import { CATEGORIES, type CareerEvent, type Category } from './career/careerData';
 import { CareerProgress } from './career/CareerProgress';
 import { CareerPanel, unlockHint } from './career/CareerPanel';
 import { garageView } from './career/garageCamera';
@@ -46,6 +46,8 @@ import { DRY, WET } from './racing/roadGrip';
 import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
 import { GraphicsOptions } from './ui/GraphicsOptions';
+import { Lobby, type LobbyView } from './lobby/Lobby';
+import { GARAGE_CARS, GARAGE_IDS, GarageScreen } from './lobby/GarageScreen';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { DriveHud } from './ui/DriveHud';
 import { LayoutEditor } from './ui/LayoutEditor';
@@ -82,7 +84,7 @@ document.addEventListener('touchstart', (event) => {
   }
   if (event.touches.length !== 1) return;
   // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .flashback-button, .flashback-panel, .settings-overlay, .start-menu, .online-panel, .race-setup, .layout-editor')) return;
+  if ((event.target as Element).closest('.gear-button, .flashback-button, .flashback-panel, .settings-overlay, .start-menu, .garage-screen, .online-panel, .race-setup, .layout-editor')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -124,7 +126,7 @@ async function startGame() {
     economy = false;
     resolution.setQuality(graphics.quality);
     applyGraphics();
-  });
+  }, () => lobby?.setQuality(graphics.lobby));
   const resolution = new AdaptiveResolution(renderer, budget, () => {
     if (economy || !cameraSwitch.inside) return false;
     economy = true;
@@ -152,6 +154,10 @@ async function startGame() {
 
   statusElement.textContent = 'Preparando física Rapier…';
   const classicCar = new URLSearchParams(window.location.search).get('carro') === 'antigo';
+  // O fundo dos menus. Enquanto ele carrega, ou se falhar, vale a vista antiga, com a pista.
+  const lobby = classicCar ? null : new Lobby(renderer, GARAGE_IDS, CAR_COLOURS[carColour.value ?? 'laranja'].team);
+  lobby?.setQuality(graphics.lobby);
+  let lobbyShown = false;
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
@@ -386,13 +392,38 @@ async function startGame() {
   engineAudio.setMenu(true);
   const raceStart = new RaceStart(sceneElement, {
     prepare: () => { engineAudio.setMenu(false); raceSetup.close(); resultPanel.close(); lineUp(); },
-    start: () => raceSetup.open(),
+    start: () => openSetup(),
+    garage: rival ? () => garage.open() : undefined,
     career: rival ? () => openCareer() : undefined,
     trial: rival ? () => startTrial() : undefined,
     online: rival ? () => online?.openPanel() : undefined,
     go: () => { controls.start(); rival?.go(); pack?.go(); session.go(); },
     openSettings: () => menu.toggle(),
   });
+  /** Escolha do carro da corrida rápida. Os outros modos seguem com o carro deles. */
+  const garage = new GarageScreen(sceneElement, carColour.createPicker(), () => {
+    raceStart.row.select(0);
+    raceStart.row.measure();
+  });
+  /** Abre a configuração da corrida já com o carro escolhido na garagem; com amigos, é sempre o GT3. */
+  function openSetup() {
+    if (rival) {
+      const before = carId();
+      useCar(online?.connected ? 'gt3' : garage.chosen);
+      if (carId() !== before) lineUp();
+    }
+    raceSetup.open();
+  }
+  /** Carro do modo marcado no menu, ou o da tela aberta por cima dele. */
+  function lobbyView(): LobbyView {
+    const mode = raceStart.row.mode.id;
+    const car = garage.isOpen ? garage.looking
+      : careerPanel?.isOpen ? carId()
+        : mode === 'race' && !online?.connected ? garage.chosen
+          : mode === 'career' ? careerProgress.carOf(CATEGORIES.find((category) => category.id === careerProgress.category)!).id : 'gt3';
+    const covered = careerPanel?.isOpen || raceSetup.isOpen || !!online?.panel.open;
+    return { place: garage.isOpen ? 'garage' : covered ? 'aside' : 'home', car, mode: raceStart.row.position };
+  }
   const raceSetup = new RaceSetup(sceneElement, {
     start: () => startFromSetup(),
     back: () => {},
@@ -602,6 +633,7 @@ async function startGame() {
     raceSetup.close();
     resultPanel.close();
     raceSetup.restart = startTrial;
+    useCar('gt3');
     trialLapMs = null;
     trialShared = agreed !== null;
     trial!.start(agreed?.at);
@@ -639,7 +671,7 @@ async function startGame() {
     },
     laps: chosenLaps,
     wet: () => rainChoice?.() === 'rain',
-    configure: () => raceSetup.open(),
+    configure: () => openSetup(),
     prepare: () => { engineAudio.setMenu(false); lineUp(); },
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => {
@@ -669,7 +701,7 @@ async function startGame() {
   function repaintCars() {
     for (const visual of carVisuals.values()) visual.repaint(CAR_COLOURS[ownColour()].team);
     rival?.repaint(rivalTeam());
-    if (!classicCar) raceStart.showCar(CAR_COLOURS[ownColour()].team.number);
+    lobby?.repaint(CAR_COLOURS[ownColour()].team);
     carColour.show(ownColour(), online?.takenColours ?? []);
   }
   carColour.onChange = () => {
@@ -709,7 +741,8 @@ async function startGame() {
     else if (resultPanel.isOpen) restartRace();
     else if (careerPanel?.isOpen) careerPanel.confirm();
     else if (raceSetup.isOpen) startFromSetup();
-    else if (raceStart.inMenu) raceSetup.open();
+    else if (garage.isOpen) garage.use();
+    else if (raceStart.inMenu) raceStart.row.mode.act();
     else return false;
     return true;
   }
@@ -725,6 +758,7 @@ async function startGame() {
     if (resultPanel.isOpen) return { root: inScene('.race-result'), primary: '.setup-go', back: () => inScene('.race-result .setup-back').click() };
     if (careerPanel?.isOpen) return { root: inScene('.career'), primary: '.setup-go, .career-category', back: () => inScene('.career [data-do="back"]').click() };
     if (raceSetup.isOpen) return { root: inScene('.race-setup:not(.career, .race-result)'), primary: '.setup-go', back: () => inScene('.race-setup:not(.career, .race-result) .setup-back').click() };
+    if (garage.isOpen) return { root: garage.element, primary: '.lobby-go', back: () => garage.close() };
     if (raceStart.inMenu) return { root: inScene('.start-menu'), primary: '.start-race' };
     return null;
   }
@@ -740,7 +774,11 @@ async function startGame() {
     },
     navigate: (direction) => {
       const screen = menuScreen();
-      if (screen) menuNavigator.move(screen, direction);
+      if (!screen) return;
+      // Com o botão principal marcado, os lados andam pelos modos ou pelos carros.
+      const step = direction === 'left' ? -1 : direction === 'right' ? 1 : 0;
+      if (step && screen.root.querySelector('.lobby-go.pad-focus')) return garage.isOpen ? garage.step(step) : raceStart.row.step(step);
+      menuNavigator.move(screen, direction);
     },
     scroll: (amount) => {
       const screen = menuScreen();
@@ -878,6 +916,20 @@ async function startGame() {
   });
   window.setInterval(() => void checkForUpdate(), 5 * 60 * 1000);
 
+  // As setas do teclado também andam pelos modos e pelos carros.
+  addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+    if (!step || menuOpen || !raceStart.inMenu || layoutEditor?.open || careerPanel?.isOpen || raceSetup.isOpen || online?.panel.open) return;
+    if (garage.isOpen) garage.step(step);
+    else raceStart.row.step(step);
+  });
+  if (lobby) {
+    sceneElement.classList.add('is-lobby-loading');
+    // O estado do desenhista muda durante a preparação; os quadros da pista vêm antes e depois, nunca no meio.
+    lobby.load().catch((error: unknown) => console.warn('Lobby indisponível', error))
+      .finally(() => sceneElement.classList.remove('is-lobby-loading'));
+  }
+
   statusElement.textContent = 'Pronto para pilotar';
   document.querySelector('#app')?.classList.add('is-ready');
   renderer.setAnimationLoop(() => {
@@ -999,7 +1051,9 @@ async function startGame() {
     const now = performance.now();
     const frameMs = now - lastFrame;
     frames++; total += frameMs; lastFrame = now;
-    resolution.frame(frameMs);
+    const inLobby = !!lobby?.ready && raceStart.inMenu && !layoutEditor?.open;
+    // A nitidez da pista só se ajusta com ela na tela.
+    if (!inLobby) resolution.frame(frameMs);
     if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [], wet });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -1016,6 +1070,17 @@ async function startGame() {
       frames = 0; total = 0; last = now;
     }
     renderer.info.reset();
+    if (raceStart.inMenu && !classicCar) {
+      const view = lobbyView();
+      raceStart.showCar(view.car === 'gt3' ? `GT3 #${CAR_COLOURS[ownColour()].team.number}` : GARAGE_CARS.find(({ id }) => id === view.car)!.name);
+      if (inLobby) lobby!.render(delta, view);
+    }
+    if (lobbyShown && !inLobby) {
+      lobby!.leave();
+      renderer.setPixelRatio(resolution.pixelRatio);
+    }
+    lobbyShown = inLobby;
+    if (inLobby) return budget.end();
     // As posições são calculadas uma vez e servem para todos os desenhos do quadro.
     scene.updateMatrixWorld();
     scene.matrixWorldAutoUpdate = false;
@@ -1032,6 +1097,7 @@ async function startGame() {
     tiltSteering.dispose();
     engineAudio.dispose();
     vehicle.dispose();
+    lobby?.dispose();
     rival?.dispose();
     pack?.dispose();
     online?.dispose();

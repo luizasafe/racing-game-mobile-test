@@ -1,4 +1,5 @@
-import { QUALITIES, type QualityLevel } from '../graphics/quality';
+import type { LobbyQuality } from '../lobby/Lobby';
+import { IS_COMPUTER, QUALITIES, type QualityLevel } from '../graphics/quality';
 import { savedSwitch, settingsRow } from './SettingsMenu';
 
 // Categoria "Gráficos" das configurações: o nível geral e a sombra do sol, à parte.
@@ -11,6 +12,10 @@ const LEVELS: ReadonlyArray<[QualityLevel, string, string]> = [
 ];
 const STORAGE_KEY = 'racing-lab-graphics-level';
 
+/** O fundo dos menus tem a sua própria escolha. */
+const LOBBIES: ReadonlyArray<[LobbyQuality, string]> = [['fast', 'DESEMPENHO'], ['full', 'QUALIDADE']];
+const LOBBY_KEY = 'racing-lab-lobby';
+
 export class GraphicsOptions {
   readonly element = document.createElement('section');
   private level: QualityLevel = 'high';
@@ -18,8 +23,11 @@ export class GraphicsOptions {
   private readonly buttons = document.createElement('div');
   private readonly note = document.createElement('p');
 
-  /** `onChange` é chamado a cada troca feita no menu, não ao abrir o jogo. */
-  constructor(onChange: () => void) {
+  /** No celular o lobby começa leve; no computador, completo. */
+  lobby: LobbyQuality = IS_COMPUTER ? 'full' : 'fast';
+
+  /** `onChange` é chamado a cada troca feita no menu, não ao abrir o jogo; `onLobby`, só na troca do lobby. */
+  constructor(onChange: () => void, onLobby: () => void) {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       this.level = LEVELS.find(([level]) => level === saved)?.[0] ?? 'high';
@@ -51,8 +59,37 @@ export class GraphicsOptions {
     ready = true;
 
     this.element.className = 'graphics-options';
-    this.element.append(settingsRow('Qualidade', this.buttons), this.note, settingsRow('Sombras', shadows));
+    this.element.append(settingsRow('Qualidade', this.buttons), this.note, settingsRow('Sombras', shadows), settingsRow('Lobby', this.lobbyButtons(onLobby)));
     this.show();
+  }
+
+  private lobbyButtons(onLobby: () => void) {
+    try {
+      const saved = localStorage.getItem(LOBBY_KEY);
+      this.lobby = LOBBIES.find(([kind]) => kind === saved)?.[0] ?? this.lobby;
+    } catch { /* armazenamento bloqueado: fica o padrão do aparelho */ }
+    const group = document.createElement('div');
+    group.className = 'choice-buttons';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Qualidade do lobby');
+    const buttons = LOBBIES.map(([kind, label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.lobby = kind;
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        if (kind === this.lobby) return;
+        this.lobby = kind;
+        try { localStorage.setItem(LOBBY_KEY, kind); } catch { /* a escolha vale só nesta sessão */ }
+        mark();
+        onLobby();
+      });
+      return button;
+    });
+    const mark = () => { for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.lobby === this.lobby)); };
+    mark();
+    group.append(...buttons);
+    return group;
   }
 
   get quality() { return QUALITIES[this.level]; }

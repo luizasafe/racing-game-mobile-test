@@ -1,5 +1,6 @@
 import './RaceStart.css';
-import { icon, type IconName } from './icons';
+import { icon } from './icons';
+import { ModeRow, type Mode } from './ModeRow';
 
 // O começo da corrida: menu de abertura e luzes de largada. As cinco luzes
 // vermelhas acendem uma a uma e, depois de uma espera que muda a cada vez,
@@ -40,7 +41,8 @@ export interface RaceStartActions {
   career?(): void;
   /** Tomada de tempo, quando o carro permite. */
   trial?(): void;
-
+  /** Escolher o carro da corrida rápida. */
+  garage?(): void;
   /** Põe os carros no grid. */
   prepare(): void;
   /** As luzes apagaram. */
@@ -50,6 +52,8 @@ export interface RaceStartActions {
 
 export class RaceStart {
   private readonly menu = document.createElement('div');
+  /** Os modos do menu, em fila. */
+  readonly row: ModeRow;
   private readonly lights = document.createElement('div');
   private phase: 'menu' | 'lights' | 'racing' = 'menu';
   private clock = 0;
@@ -58,40 +62,43 @@ export class RaceStart {
 
   constructor(private readonly parent: HTMLElement, private readonly actions: RaceStartActions) {
     this.menu.className = 'start-menu';
-    const tile = (className: string, name: IconName, title: string, hint: string) =>
-      `<button type="button" class="${className}">${icon(name)}<strong>${title}</strong><small>${hint}</small></button>`;
-    this.menu.innerHTML = `<div class="start-card">
-      <h2>Racing <span>Lab</span></h2>
-      <p class="start-place">INTERLAGOS</p>
-      <button type="button" class="start-race">${icon('flag')}<strong>Corrida rápida</strong><small>${actions.career
-    ? 'Contra o adversário · voltas, chuva e dificuldade' : 'Escolha as voltas'}</small><em>COMEÇAR ▸▸</em></button>
-      <div class="start-tiles">
-        ${actions.career ? tile('start-career', 'cup', 'Carreira', 'Novatos e GT3') : ''}
-        ${actions.trial ? tile('start-trial', 'clock', 'Tomada de tempo', 'Sua volta mais rápida') : ''}
-        ${actions.online ? tile('start-online', 'people', 'Com amigos', 'Até 4 carros, por código') : ''}
-        ${tile('start-settings', 'gear', 'Configurações', 'Som, controles, tela')}
+    this.menu.innerHTML = `<h2>Racing <span>Lab</span><small>v${__APP_VERSION__}</small></h2>
+      <div class="start-corner">
+        <button type="button" class="start-car" hidden aria-label="Escolher carro"><b></b><svg viewBox="0 0 9 14" aria-hidden="true"><path d="M1.500 1.500L7 7l-5.500 5.500" fill="none" stroke="currentColor" stroke-width="2.200"/></svg></button>
+        <button type="button" class="start-settings" aria-label="Configurações">${icon('gear')}</button>
       </div>
-      <p class="start-pad-hint">No controle: A/✕ ou Start para começar.</p>
-    </div>
-    <div class="start-car" hidden><strong>GT3 <b></b></strong>Seu carro</div>`;
-    this.menu.querySelector('.start-race')!.addEventListener('click', () => this.actions.start());
-    this.menu.querySelector('.start-career')?.addEventListener('click', () => this.actions.career?.());
-    this.menu.querySelector('.start-trial')?.addEventListener('click', () => this.actions.trial?.());
-    this.menu.querySelector('.start-online')?.addEventListener('click', () => this.actions.online?.());
+      <button type="button" class="lobby-go start-race"></button>`;
+    const modes: Mode[] = [{ id: 'race', label: 'Correr', button: 'LARGAR', act: () => actions.start() }];
+    if (actions.career) modes.push({ id: 'career', label: 'Carreira', button: 'CONTINUAR', act: () => actions.career!() });
+    if (actions.trial) modes.push({ id: 'trial', label: 'Volta rápida', button: 'LARGAR', act: () => actions.trial!() });
+    if (actions.online) modes.push({ id: 'online', label: 'Amigos', button: 'ENTRAR', act: () => actions.online!() });
+    this.row = new ModeRow(this.menu, modes, () => this.showMode());
+    this.menu.append(this.row.element);
+    this.menu.querySelector('.start-race')!.addEventListener('click', () => this.row.mode.act());
+    this.menu.querySelector('.start-car')!.addEventListener('click', () => this.actions.garage?.());
     this.menu.querySelector('.start-settings')!.addEventListener('click', () => this.actions.openSettings());
+    this.showMode();
     this.lights.className = 'start-lights';
     this.lights.hidden = true;
     this.lights.setAttribute('aria-hidden', 'true');
     this.lights.innerHTML = '<i></i>'.repeat(LIGHTS);
     parent.classList.add('is-start-menu');
     parent.append(this.menu, this.lights);
+    this.row.measure();
   }
 
-  /** O número do carro do jogador, no canto do menu. */
-  showCar(number: string) {
-    const badge = this.menu.querySelector<HTMLElement>('.start-car')!;
-    badge.hidden = false;
-    badge.querySelector('b')!.textContent = `#${number}`;
+  /** O carro que vai correr no modo marcado, no canto do menu. */
+  showCar(name: string) {
+    const button = this.menu.querySelector<HTMLElement>('.start-car')!;
+    button.hidden = false;
+    const label = button.querySelector('b')!;
+    if (label.textContent !== name) label.textContent = name;
+  }
+
+  private showMode() {
+    const { id, button } = this.row.mode;
+    this.menu.dataset.mode = id;
+    this.menu.querySelector('.start-race')!.textContent = button;
   }
 
   /** Acrescenta um cartão ao menu de abertura. */
@@ -114,6 +121,7 @@ export class RaceStart {
     this.menu.hidden = false;
     this.lights.hidden = true;
     this.parent.classList.add('is-start-menu');
+    this.row.measure();
   }
 
   /** Carros no grid e luzes desde o começo; serve também para reiniciar. */

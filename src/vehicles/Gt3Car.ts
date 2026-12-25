@@ -96,9 +96,8 @@ export class Gt3Car implements CarVisual {
   /** Como cada material e sombra eram antes de o carro virar fantasma. */
   private solidLook: { materials: { material: THREE.Material; transparent: boolean }[]; casters: THREE.Object3D[] } | null = null;
 
-  constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true } = {}) {
+  constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true, detail = cockpit ? 1 : 0.5 }: { team?: Team; cockpit?: boolean; detail?: number } = {}) {
     const anisotropy = Math.min(ANISOTROPY, renderer.capabilities.getMaxAnisotropy());
-    const detail = cockpit ? 1 : 0.5;
     const shape = carShapes(), textures = sharedTextures(anisotropy);
     const glossy = { envMap, metalness: 0.2, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true };
     this.team = team;
