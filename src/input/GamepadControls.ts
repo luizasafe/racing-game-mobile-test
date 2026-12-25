@@ -128,7 +128,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. Analógico esquerdo vira, o direito move a câmera, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start abre este menu; nele, o direcional para os lados muda o volume.'
+        ? 'Conectado. Analógico esquerdo vira, o direito move a câmera, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start pausa e volta à pista; com o jogo pausado, o direcional para os lados muda o volume.'
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.toggleButton.textContent !== button) this.toggleButton.textContent = button;
     if (this.status.textContent !== status) this.status.textContent = status;

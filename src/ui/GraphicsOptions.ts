@@ -1,7 +1,7 @@
 import { QUALITIES, type QualityLevel } from '../graphics/quality';
 import { savedSwitch, settingsRow } from './SettingsMenu';
 
-// Seção "Gráficos" do menu de opções: o nível geral e a sombra do sol, à parte.
+// Categoria "Gráficos" das configurações: o nível geral e a sombra do sol, à parte.
 // As escolhas ficam guardadas no aparelho, então celular e computador têm cada um a sua.
 
 const LEVELS: ReadonlyArray<[QualityLevel, string, string]> = [
@@ -50,10 +50,8 @@ export class GraphicsOptions {
     }, { initial: true, labels: ['LIGADAS', 'DESLIGADAS'] });
     ready = true;
 
-    const title = document.createElement('h3');
-    title.textContent = 'GRÁFICOS';
     this.element.className = 'graphics-options';
-    this.element.append(title, settingsRow('Qualidade', this.buttons), this.note, settingsRow('Sombras', shadows));
+    this.element.append(settingsRow('Qualidade', this.buttons), this.note, settingsRow('Sombras', shadows));
     this.show();
   }
 

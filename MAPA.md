@@ -1,12 +1,12 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.47.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.48.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
 - Abertura, troca de carro e tela inicial: `src/main.ts` (lê `?carro=antigo` para o carro clássico).
 - Configuração da corrida (voltas, chuva, dificuldade): `src/ui/RaceSetup.ts` e `RaceSetup.css`.
-- Menu da engrenagem (volume, gráficos, freio, FPS, marcha): `src/ui/SettingsMenu.ts`.
+- Menu de pausa (engrenagem ou Start): `src/ui/SettingsMenu.ts`. Primeira tela: retomar, configurações, amigos e voltar ao menu. As categorias das configurações estão em `CATEGORIES`; o que entra em cada uma é montado em `src/main.ts` (`menu.add` e `menu.addAction`).
 - Opções de gráficos: `src/ui/GraphicsOptions.ts`. Cor do carro: `src/ui/CarColour.ts`.
 - Dificuldade: `src/racing/Difficulty.ts` (`DifficultyPicker`).
 - Tela de instalação (no celular): `src/ui/InstallGate.ts`.
