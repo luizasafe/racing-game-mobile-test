@@ -322,7 +322,7 @@ async function startGame() {
     }
   });
 
-  // Menu da engrenagem. Enquanto ele está aberto, o carro e o cronômetro param.
+  // Menu de pausa (engrenagem ou Start). Enquanto ele está aberto, o carro e o cronômetro param.
   // Com um amigo ligado a corrida não para: o carro só freia.
   let menuOpen = false, paused = false;
   function refreshPause() {
@@ -335,17 +335,18 @@ async function startGame() {
     if (open) telemetrySummary.textContent = recorder.getSummary();
     controls.releaseAll();
     if (!open) refreshUpdateNotice();
-  });
+  }, () => raceStart.inMenu);
   engineAudio.toggleButton.style.cssText = '';
-  menu.add(0, settingsRow('Câmera', cameraSwitch.menuButton), settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl));
-  if (!classicCar) menu.add(0, settingsRow('Cor do carro', carColour.createPicker()));
-  if (brakingGuide) menu.add(0, settingsRow('Linha de frenagem', brakingGuide.toggleButton));
-  if (fullscreenButton) menu.add(0, settingsRow('Tela cheia', fullscreenButton));
+  menu.add('sound', settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl));
+  menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
+  if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));
+  if (!classicCar) menu.add('car', settingsRow('Cor do carro', carColour.createPicker()));
   if (assists) {
-    menu.add(1,
+    menu.add('driving',
       settingsRow('Ajuda de freio', savedSwitch('racing-lab-assist-brake', (on) => { assists.autoBrake = on; })),
       settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
   }
+  if (brakingGuide) menu.add('driving', settingsRow('Linha de frenagem', brakingGuide.toggleButton));
   const raceStart = new RaceStart(sceneElement, {
     prepare: () => { raceSetup.close(); resultPanel.close(); lineUp(); },
     start: () => raceSetup.open(),
@@ -688,13 +689,12 @@ async function startGame() {
       controls.stop();
     },
   });
-  menu.add(0, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB)', manualSwitch)] : []), settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
+  menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB)', manualSwitch)] : []));
   if (rival) {
     if (online) {
-      online.menuButton.addEventListener('click', () => { menu.toggle(); online.openPanel(); });
-      menu.add(1, settingsRow('Correr com amigos', online.menuButton));
+      menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); online.openPanel(); });
     }
-    menu.add(1, settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
+    menu.add('driving', settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
       rivalChosen = on;
       if (!online?.connected && !trial?.active && !careerRace && !careerPanel?.isOpen) rival.setEnabled(on);
     }, {
@@ -703,12 +703,9 @@ async function startGame() {
     raceSetup.add(settingsRow('Dificuldade', rival.difficultyControl));
     raceSetup.add(rival.card);
   }
-  const quitButton = document.createElement('button');
-  quitButton.type = 'button';
-  quitButton.textContent = 'VOLTAR AO MENU';
-  quitButton.addEventListener('click', () => { menu.toggle(); quitRace(); });
-  menu.add(0, settingsRow('Corrida', quitButton));
-  menu.add(1, graphics.element, settingsRow('FPS na pista', fpsDisplay.options), telemetryControls);
+  menu.addAction('VOLTAR AO MENU', () => { menu.toggle(); quitRace(); });
+  menu.add('graphics', graphics.element, settingsRow('FPS na pista', fpsDisplay.options));
+  menu.add('driving', telemetryControls);
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   let currentSpeedKmh = 0;

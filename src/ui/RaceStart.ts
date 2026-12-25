@@ -64,7 +64,7 @@ export class RaceStart {
       ${actions.career ? '<button type="button" class="start-career">CARREIRA</button>' : ''}
       ${actions.trial ? '<button type="button" class="start-trial">TOMADA DE TEMPO</button>' : ''}
       ${actions.online ? '<button type="button" class="start-online">CORRER COM AMIGOS</button>' : ''}
-      <button type="button" class="start-settings">OPÇÕES</button>
+      <button type="button" class="start-settings">CONFIGURAÇÕES</button>
       <p class="start-pad-hint">No controle: A/✕ ou Start para começar.</p>
     </div>`;
     this.menu.querySelector('.start-race')!.addEventListener('click', () => this.actions.start());

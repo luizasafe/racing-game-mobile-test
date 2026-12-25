@@ -48,8 +48,6 @@ export interface OnlineRaceOptions {
 
 export class OnlineRace {
   readonly panel: OnlinePanel;
-  /** Linha do menu da engrenagem. */
-  readonly menuButton = document.createElement('button');
   private readonly room = new Room();
   /** Pelo lugar na sala; quem sai deixa o carro guardado para quando voltar. */
   private readonly friends = new Map<number, FriendCar>();
@@ -77,7 +75,6 @@ export class OnlineRace {
       trial: () => this.requestStart('trial'),
       toggled: () => options.panelToggled(),
     });
-    this.menuButton.type = 'button';
     room.onStatus = (status, previous) => this.statusChanged(status, previous);
     room.onPlayers = () => this.playersChanged();
     room.onClosed = () => this.panel.notify('Quem criou a sala fechou a sala.');
@@ -86,7 +83,6 @@ export class OnlineRace {
       if (this.here.has(data[0])) this.friends.get(data[0])?.receive(data, this.run, (time) => room.toLocal(time));
       if (!this.racing && data[1] > 0) this.panel.setLate(true);
     };
-    this.refreshMenuButton();
   }
 
   get connected() {
@@ -272,7 +268,6 @@ export class OnlineRace {
       this.panel.setOpen(false);
     }
     this.panel.refresh();
-    this.refreshMenuButton();
   }
 
   /** Alguém entrou, saiu ou trocou de cor. */
@@ -311,10 +306,6 @@ export class OnlineRace {
     friend.setGhost(this.racing && this.mode === 'trial');
     this.friends.set(slot, friend);
     return friend;
-  }
-
-  private refreshMenuButton() {
-    this.menuButton.textContent = this.connected ? 'LIGADO' : this.active ? 'VER SALA' : 'ABRIR';
   }
 
   /** Fora da sala, recarregar a página não deve voltar para ela. */
