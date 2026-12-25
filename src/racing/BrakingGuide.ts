@@ -131,7 +131,7 @@ export class BrakingGuide {
 
   update(position: { x: number; z: number }, speedKmh: number) {
     if (!this.enabled) return;
-    const count = this.line.points.length;
+    const count = this.line.points.length, straight = this.line.car.limits.topSpeed * 0.999;
     this.nearest = this.findNearest(position);
     const start = (this.nearest - this.behind + count) % count;
     const length = this.behind + this.ahead;
@@ -144,7 +144,7 @@ export class BrakingGuide {
       // Folga em m/s entre a velocidade atual e o máximo naquele ponto.
       let limit = this.line.maxSpeed[i % count];
       for (let j = 1; j <= lead; j++) limit = Math.min(limit, this.line.maxSpeed[(i + j) % count]);
-      const spare = limit - speed;
+      const spare = limit >= straight ? Infinity : limit - speed;
       if (spare >= 6) this.color.copy(GREEN);
       else if (spare >= 1.5) this.color.lerpColors(YELLOW, GREEN, (spare - 1.5) / 4.5);
       else this.color.lerpColors(RED, YELLOW, Math.max(0, (spare + 1.5) / 3));

@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { DRY, type RoadGrip } from '../racing/roadGrip';
 import { WALL_THICKNESS, type Track } from '../tracks/Track';
+import { towingAir, type Wake } from './slipstream';
 
 export interface DrivingInput {
   left: boolean;
@@ -141,6 +142,8 @@ export abstract class VehicleBody {
   protected readonly roadColliderHandle: number;
   protected readonly chassis: RAPIER.RigidBody;
   protected steering = 0;
+  /** Vácuo: velocidade do ar, em m/s, que anda junto com este carro. */
+  protected tow = 0;
   private readonly spawn: Track['spawn'];
   private readonly floor: number;
   private accumulator = 0;
@@ -206,6 +209,22 @@ export abstract class VehicleBody {
     this.companions.push(other);
   }
 
+  /** O vácuo de cada carro neste passo; fantasma não dá nem pega. */
+  private static shareAir(cars: VehicleBody[]) {
+    const wakes = new Map<VehicleBody, Wake>();
+    if (cars.length > 1) {
+      for (const car of cars) {
+        if (car.ghost) continue;
+        const forward = rotateVector(car.currentRotation, { x: 0, y: 0, z: -1 });
+        wakes.set(car, { position: car.currentPosition, forward, velocity: car.chassis.linvel() });
+      }
+    }
+    for (const car of cars) {
+      const own = wakes.get(car);
+      car.tow = own ? towingAir(own.position, own.forward, wakes, car) : 0;
+    }
+  }
+
   /** Comandos que valem a partir do próximo passo. */
   drive(input: DrivingInput) {
     this.command = input;
@@ -250,6 +269,7 @@ export abstract class VehicleBody {
     const maxSteps = Math.round(0.1 / this.timestep);
     let steps = 0;
     while (this.accumulator >= this.timestep && steps < maxSteps) {
+      VehicleBody.shareAir(cars);
       for (const car of cars) car.beginStep();
       this.world.step();
       for (const car of cars) car.endStep();

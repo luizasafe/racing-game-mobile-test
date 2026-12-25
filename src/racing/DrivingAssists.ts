@@ -42,7 +42,9 @@ export class DrivingAssists {
       const lead = Math.ceil((speed * BRAKE_LEAD_SECONDS) / this.spacing);
       let limit = Infinity;
       for (let i = 0; i <= lead; i++) limit = Math.min(limit, this.line.maxSpeed[(this.nearest + i) % count]);
-      const excess = speed - limit * SPEED_MARGIN;
+      // Na reta livre não há o que frear, mesmo que o vácuo leve o carro além da velocidade final dele.
+      const free = limit >= this.line.car.limits.topSpeed * 0.999;
+      const excess = free ? -1 : speed - limit * SPEED_MARGIN;
       command.brake = Math.min(1, Math.max(0, excess / FULL_BRAKE_EXCESS));
       // Alivia o acelerador antes de frear, para não brigar com o freio.
       command.throttle = Math.min(1, Math.max(0, -excess));

@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.44.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.45.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -30,6 +30,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Ficha de cada carro (peso, motor, marchas, pneus): `src/physics/carSpecs.ts`. É o que se mexe para mudar ou criar um carro.
 - Física de todos os carros, GT3 e Novatos: `src/physics/Gt3Vehicle.ts`. Base comum: `src/physics/VehicleBody.ts`.
 - Carro clássico (só com `?carro=antigo`): `src/physics/ClassicVehicle.ts`.
+- Vácuo atrás de outro carro (força, alcance e largura): `src/physics/slipstream.ts`. Quem junta os carros é `shareAir`, em `VehicleBody.ts`; fantasma fica de fora.
 - Carro do amigo na corrida online: `src/physics/FriendVehicle.ts`.
 - Limites usados pela linha ideal e pela ajuda de freio: `src/racing/carLimits.ts`, `racingLine.ts`.
 - Ajudas de freio e direção: `src/racing/DrivingAssists.ts`. Linha de frenagem na pista: `src/racing/BrakingGuide.ts`.
