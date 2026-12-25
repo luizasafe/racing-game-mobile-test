@@ -1,29 +1,31 @@
 /* Carreira: mesma base da tela "Configurar corrida". */
-.career { background: linear-gradient(90deg, rgba(8, 10, 14, .96), rgba(8, 10, 14, .86) 46%, rgba(8, 10, 14, .1) 74%, rgba(8, 10, 14, 0)); }
+.career { background: linear-gradient(90deg, rgba(5, 6, 10, .92) 26%, rgba(5, 6, 10, .66) 48%, rgba(5, 6, 10, 0) 72%); }
 .career .setup-card { width: min(400px, 54%); }
-.career-body { display: flex; flex-direction: column; gap: 7px; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+.career-body { display: flex; flex-direction: column; gap: 5px; min-height: 0; margin: 0 -10px; padding: 0 10px; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; }
 .career-body > * { flex-shrink: 0; }
-.career strong { display: block; color: var(--ink); font: italic 800 18px/1.1 var(--display); text-transform: uppercase; }
-.career small { display: block; margin-top: 2px; color: #a9b2bf; font-size: 11px; font-weight: 600; }
-.career em { margin-left: auto; color: var(--accent); font-size: 11px; font-style: normal; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.setup-card :is(.career-category, .career-event) {
-  display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-left: 3px solid var(--edge); background: var(--panel); clip-path: var(--cut); font: inherit; text-align: left;
-}
-.setup-card .career-category { min-height: 62px; border-color: var(--accent); }
+.career strong { display: block; width: fit-content; color: inherit; font: italic 800 21px/1.1 var(--display); text-transform: uppercase; }
+.career small { display: block; margin-top: 2px; color: #b4bccb; font: 600 14px/1.2 var(--display); text-transform: none; }
+.career em { margin-left: auto; color: #fff; font: italic 700 17px/1 var(--display); text-transform: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.setup-card :is(.career-category, .career-event) { display: flex; align-items: center; gap: 14px; }
+.career :is(.career-category, .career-event) > span { white-space: normal; }
+.setup-card .career-category { min-height: 64px; color: #fff; }
 .career-category svg { width: 42px; height: 42px; flex: none; }
-.career-category strong { font-size: 24px; }
+.career .career-category strong { font-size: 32px; }
 .career-futures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-.career-future { padding: 8px 10px; border: 1px dashed var(--line); opacity: .65; }
+.career-future { padding: 6px 0; opacity: .5; }
 .career-future strong { font-size: 15px; }
-.career-tabs { display: flex; gap: 6px; }
-.career-tabs button { flex: 1; }
-.setup-card .career-event { min-height: 46px; padding-block: 5px; }
+.career-tabs { display: flex; gap: 26px; }
+.setup-card .career-event { min-height: 48px; }
+.setup-card .career-event[aria-pressed="true"] { color: #fff; }
+.career-event strong { position: relative; }
+.career-event[aria-pressed="true"] small { margin-top: 9px; }
+.career-event[aria-pressed="true"] small + small { margin-top: 1px; }
+.career-event strong { --line-at: -6px; }
 .setup-card .career-event:disabled { opacity: .45; }
-.career-event b { width: 16px; color: var(--accent); font: italic 800 22px/1 var(--display); }
-.career-hint { margin: 2px 0 0; color: #a9b2bf; font-size: 11px; line-height: 1.4; }
-.career-colours { display: flex; align-items: center; justify-content: space-between; color: #a9b2bf; font-size: 12px; font-weight: 700; }
-.career-note { padding: 14px; border: 1px dashed var(--accent); }
-.career-note p { margin: 6px 0 0; color: #a9b2bf; font-size: 12px; line-height: 1.5; }
-.result-note { margin: 0; color: var(--accent); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.career-event b { width: 16px; font: italic 800 24px/1 var(--display); }
+.career-hint { margin: 2px 0 0; color: #b4bccb; font: 600 14px/1.35 var(--display); }
+.career-colours { display: flex; align-items: center; justify-content: space-between; color: rgba(255, 255, 255, .8); font: 600 17px/1 var(--display); }
+.career-note { padding: 8px 0; }
+.career-note p { margin: 6px 0 0; color: #b4bccb; font: 600 16px/1.4 var(--display); }
+.result-note { margin: 0; color: var(--light); font: 600 17px/1.3 var(--display); }
 .result-note:empty { display: none; }
-.setup-card .career-event[aria-pressed="true"] { border-color: var(--accent); background: rgba(72, 33, 20, .95); color: var(--ink); }

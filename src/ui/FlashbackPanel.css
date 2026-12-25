@@ -1,30 +1,11 @@
-/* Ao lado do botão da câmera, embaixo do REINICIAR. */
-.flashback-button {
-  position: absolute;
-  z-index: 7;
-  top: 58px;
-  right: 62px;
-  display: flex;
-  height: 42px;
-  padding: 0 12px;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  background: rgba(8, 13, 22, .88);
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-.flashback-button svg { width: 22px; height: 22px; color: var(--accent); }
+/* No alto, à esquerda do retrovisor; sem ele na tela, ocupa o lugar. */
+.flashback-button { top: 6px; right: calc(var(--tools-right) + 144px); display: flex; width: auto; min-width: 46px; justify-content: center; gap: 3px; font: italic 800 20px/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--lift); touch-action: manipulation; }
+:is(.is-gamepad, .is-keyboard) .flashback-button { right: calc(var(--tools-right) + 96px); }
 .flashback-button:disabled { opacity: .45; }
 .flashback-button[hidden], .flashback-panel[hidden], .flashback-counter[hidden] { display: none; }
 
 /* Escolhendo o ponto: só a cena, os tempos e a barra. */
-.is-flashback :is(.gear-button, .camera-button, .reset-button) { display: none; }
+.is-flashback :is(.gear-button, .camera-button) { display: none; }
 .is-flashback:has(> .flashback-panel:not([hidden])) :is(.touch-controls, .drive-cluster:not(.is-inside)) { visibility: hidden; }
 .flashback-panel {
   position: absolute;
@@ -33,37 +14,34 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 14px max(16px, env(safe-area-inset-bottom));
+  padding: 40px var(--side-right) max(16px, env(safe-area-inset-bottom)) var(--side-left);
+  background: linear-gradient(0deg, rgba(5, 6, 10, .8), transparent 170px);
 }
 .flashback-box {
   display: grid;
   width: min(660px, 100%);
-  padding: 8px 12px;
-  grid-template-columns: 104px 1fr 136px;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 0 24px;
-  border: 1px solid rgba(230, 237, 245, .25);
-  border-radius: 16px;
-  background: rgba(8, 13, 22, .88);
+  gap: 0 30px;
   color: #f4f6fa;
 }
 .flashback-heading { display: flex; align-items: baseline; justify-content: space-between; }
-.flashback-heading strong { color: var(--accent); font-size: 11px; letter-spacing: .08em; }
-.flashback-heading output { font-size: 18px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.flashback-heading strong { font: italic 800 17px/1 var(--display); }
+.flashback-heading output { font: italic 800 24px/1 var(--display); font-variant-numeric: tabular-nums; }
 /* A faixa de toque é bem mais alta que a barra desenhada. */
 .flashback-bar { position: relative; height: 40px; touch-action: none; cursor: pointer; }
 .flashback-bar::before, .flashback-bar::after {
   position: absolute;
-  top: 16px;
+  top: 18px;
   left: 0;
   width: 100%;
-  height: 8px;
+  height: 4px;
   border-radius: 4px;
   background: rgba(230, 237, 245, .22);
   content: "";
 }
 /* O trecho entre o ponto escolhido e o agora é o que será refeito. */
-.flashback-bar::after { left: calc(var(--share, 1) * 100%); width: calc((1 - var(--share, 1)) * 100%); background: var(--accent); }
+.flashback-bar::after { left: calc(var(--share, 1) * 100%); width: calc((1 - var(--share, 1)) * 100%); background: var(--light); box-shadow: var(--glow); }
 .flashback-bar i {
   position: absolute;
   z-index: 1;
@@ -76,20 +54,7 @@
   background: #f4f6fa;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
 }
-.flashback-box button {
-  min-height: 48px;
-  border: 1px solid #52647a;
-  border-radius: 10px;
-  background: #172538;
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: .05em;
-  touch-action: manipulation;
-}
-.flashback-box .main { border-color: transparent; background: var(--accent-fill); color: #fff; }
-.flashback-box p { display: none; margin: 2px 0 0; grid-column: 1 / -1; color: #b6c2d1; font-size: 11px; text-align: center; }
+.flashback-box p { display: none; margin: 2px 0 0; grid-column: 1 / -1; color: #c3cad6; font: 600 15px/1.2 var(--display); text-align: center; }
 .is-gamepad .flashback-box p { display: block; }
 /* A contagem não cobre os toques: dá para já segurar o pedal. */
 .flashback-counter {
@@ -98,9 +63,7 @@
   top: 34%;
   left: 50%;
   color: #fff;
-  font-size: 96px;
-  font-weight: 900;
-  line-height: 1;
+  font: italic 800 112px/1 var(--display);
   text-shadow: 0 4px 22px rgba(0, 0, 0, .7);
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -108,8 +71,3 @@
 @media (orientation: portrait) and (max-width: 900px) {
   .flashback-button, .flashback-panel { display: none; }
 }
-.flashback-box { border: 0; border-top: 3px solid var(--accent); border-radius: 0; }
-.flashback-box button { border: 0; border-radius: 0; clip-path: var(--cut); font: italic 700 18px/1 var(--display); }
-.flashback-box .main { background: var(--accent-fill); color: #fff; }
-.flashback-heading strong { font: italic 800 15px/1 var(--display); }
-.flashback-counter { font: italic 800 112px/1 var(--display); }

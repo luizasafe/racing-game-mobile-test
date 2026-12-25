@@ -1,25 +1,12 @@
-/* Linhas da tabela de tempos, na parte de baixo do painel de voltas. */
-.lap-display .timing-tower {
-  grid-column: 1 / -1;
-  margin: 0 -5px -3px;
-  padding: 3px 0 0;
-  border-top: 1px solid rgba(230, 237, 245, .18);
-  list-style: none;
-}
-.lap-display .timing-tower[hidden], .timing-tower li[hidden] { display: none; }
-.timing-tower li {
-  display: grid;
-  grid-template-columns: 14px 3px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 5px;
-  height: 15px;
-  padding: 0 4px;
-  border-radius: 5px;
-}
-.timing-tower li::before { grid-column: 2; grid-row: 1; height: 11px; border-radius: 2px; background: var(--car); content: ""; }
-.lap-display .timing-tower b { grid-column: 1; grid-row: 1; color: #aab7c7; font-size: 10px; text-align: right; }
-.lap-display .timing-tower span { grid-column: 3; grid-row: 1; overflow: hidden; color: #fff; font-size: 10px; letter-spacing: .04em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
-.lap-display .timing-tower strong { grid-column: 4; grid-row: 1; font-size: 11px; }
-.timing-tower .ahead strong { color: #ff8a7a; }
-.timing-tower .behind strong { color: #55d69e; }
-.lap-display .timing-tower .me { background: rgba(228, 189, 112, .28); }
+/* Quem está à frente e atrás, embaixo da posição. */
+.timing-tower { width: max-content; margin: .7em 0 0; padding: 0; font: italic 700 1.7em/1.25 var(--display); list-style: none; }
+.timing-tower.is-duel { font-size: 2em; }
+.lap-display .timing-tower[hidden], .timing-tower li[hidden], .timing-tower.is-duel :is(.me, b) { display: none; }
+.timing-tower li { display: grid; grid-template-columns: 1.1em .2em minmax(5.4em, auto) auto; align-items: center; gap: .4em; }
+.timing-tower.is-duel li { grid-template-columns: .2em auto auto; }
+.timing-tower li::before { grid-row: 1; grid-column: 2; height: .85em; border-radius: 2px; background: var(--car); content: ""; }
+.timing-tower.is-duel li::before { grid-column: 1; }
+.timing-tower b { grid-row: 1; grid-column: 1; opacity: .8; text-align: right; }
+.timing-tower strong { text-align: right; }
+.timing-tower li:not(.me) span { opacity: .9; }
+.timing-tower .me { color: var(--light); }

@@ -1,49 +1,33 @@
 import './DriveHud.css';
 import type { Track } from '../tracks/Track';
 
-// Painel de instrumentos (velocidade, giro e marcha) e mapa da pista.
-// Dentro do carro o volante já tem painel, então aqui fica só a caixa pequena.
+// Velocidade, marcha, linha de giro e mapa da pista. O mapa é a luminária do lobby:
+// o trecho já andado da volta fica aceso.
+// Dentro do carro o volante já tem painel, então aqui fica só a velocidade e a marcha, no alto.
 
 export interface MapDot { point: { x: number; z: number }; colour: string }
 
-/** Acima desta fração do giro máximo, o arco fica vermelho: hora de trocar. */
+/** Acima desta fração do giro máximo, a linha acende: hora de trocar. */
 const SHIFT_AT = 0.93;
-/** O arco vai de 150° a 390°, aberto embaixo. */
-const ARC_START = 150, ARC_SWEEP = 240, RADIUS = 50;
-
-const onCircle = (degrees: number, radius: number) => {
-  const angle = (degrees * Math.PI) / 180;
-  return `${(60 + Math.cos(angle) * radius).toFixed(1)} ${(60 + Math.sin(angle) * radius).toFixed(1)}`;
-};
-
 export class DriveHud {
   private readonly cluster = document.createElement('div');
   private readonly map = document.createElement('div');
   private readonly speed: HTMLElement;
   private readonly gear: HTMLElement;
-  private readonly rpm: HTMLElement;
-  private readonly revs: SVGPathElement;
+  private readonly revs: HTMLElement;
+  private readonly done: SVGPolylineElement[];
+  private readonly trackLength: number;
   private readonly me: SVGCircleElement;
   private readonly others: SVGCircleElement[];
 
   constructor(parent: HTMLElement, track: Track, private redline: number, hasEngine: boolean) {
-    const arc = `M ${onCircle(ARC_START, RADIUS)} A ${RADIUS} ${RADIUS} 0 1 1 ${onCircle(ARC_START + ARC_SWEEP, RADIUS)}`;
+    this.trackLength = track.nodes.length * track.spacing;
     this.cluster.className = 'drive-cluster';
-    this.cluster.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true">
-        <path class="dial" d="${arc}"/>
-        <path class="red-zone" d="${arc}" pathLength="100" stroke-dasharray="0 ${SHIFT_AT * 100} 100"/>
-        <path class="revs" d="${arc}" pathLength="100" stroke-dasharray="0 100"/>
-        <g class="marks"></g>
-      </svg>
-      <strong class="speed">0</strong><span class="unit">KM/H</span>
-      <strong class="gear">N</strong><span class="rpm"></span>`;
+    this.cluster.innerHTML = '<div class="revs"><i></i></div><strong class="gear">N</strong><strong class="speed">0</strong><span class="unit">km/h</span>';
     this.cluster.classList.toggle('no-engine', !hasEngine);
     this.speed = this.cluster.querySelector('.speed')!;
     this.gear = this.cluster.querySelector('.gear')!;
-    this.rpm = this.cluster.querySelector('.rpm')!;
-    this.revs = this.cluster.querySelector('.revs')!;
-
-    this.setRedline(redline);
+    this.revs = this.cluster.querySelector('.revs i')!;
 
     const xs = track.nodes.map((node) => node.x), zs = track.nodes.map((node) => node.z);
     const left = Math.min(...xs), top = Math.min(...zs);
@@ -52,25 +36,21 @@ export class DriveHud {
     const outline = track.nodes.filter((_, i) => i % 4 === 0).map((node) => `${node.x.toFixed(0)},${node.z.toFixed(0)}`).join(' ');
     this.map.className = 'track-map';
     this.map.innerHTML = `<svg viewBox="${left - 7 * unit} ${top - 7 * unit} ${width + 14 * unit} ${height + 14 * unit}" aria-hidden="true">
-        <polygon points="${outline}" stroke-width="${3.5 * unit}"/>
-        <circle class="start" cx="${track.nodes[0].x}" cy="${track.nodes[0].z}" r="${2.6 * unit}"/>
-        ${`<circle class="other" r="${5 * unit}" hidden/>`.repeat(9)}
-        <circle class="me" r="${5.5 * unit}" stroke-width="${1.6 * unit}"/>
+        <polygon class="edge" points="${outline}" stroke-width="${7.5 * unit}"/>
+        <polygon points="${outline}" stroke-width="${2.6 * unit}"/>
+        ${[7, 3].map((width) => `<polyline points="${outline} ${outline.split(' ')[0]}" pathLength="100" stroke-dasharray="0 200" stroke-width="${width * unit}"/>`).join('')}
+        ${`<circle class="other" r="${4 * unit}" stroke-width="${1.2 * unit}" hidden/>`.repeat(9)}
+        <circle class="me" r="${4.8 * unit}" stroke-width="${1.7 * unit}"/>
       </svg>`;
     this.me = this.map.querySelector('.me')!;
+    this.done = [...this.map.querySelectorAll('polyline')];
     this.others = [...this.map.querySelectorAll<SVGCircleElement>('.other')];
     parent.append(this.cluster, this.map);
   }
 
-  /** Giro máximo do carro: um número a cada mil giros, por dentro do arco. */
+  /** Giro máximo do carro: o fim da linha. */
   setRedline(redline: number) {
     this.redline = redline;
-    let marks = '';
-    for (let value = 0; value * 1000 <= redline; value++) {
-      const [x, y] = onCircle(ARC_START + (ARC_SWEEP * value * 1000) / redline, 39).split(' ');
-      marks += `<text x="${x}" y="${y}">${value}</text>`;
-    }
-    this.cluster.querySelector('.marks')!.innerHTML = marks;
   }
 
   /** Dentro do carro o painel grande sai. */
@@ -78,15 +58,17 @@ export class DriveHud {
     this.cluster.classList.toggle('is-inside', inside);
   }
 
-  update(speedKmh: number, engine: { gear: number; rpm: number } | undefined, me: MapDot, others: readonly MapDot[]) {
+  update(speedKmh: number, engine: { gear: number; rpm: number } | undefined, meters: number, me: MapDot, others: readonly MapDot[]) {
     write(this.speed, String(Math.round(Math.abs(speedKmh))));
     if (engine) {
       const revs = Math.min(1, engine.rpm / this.redline);
       write(this.gear, engine.gear < 0 ? 'R' : String(engine.gear));
-      write(this.rpm, `${Math.round(engine.rpm / 100) * 100} RPM`);
-      this.revs.setAttribute('stroke-dasharray', `${(revs * 100).toFixed(1)} 100`);
+      this.revs.style.transform = `scaleX(${revs.toFixed(3)})`;
       this.cluster.classList.toggle('shift', revs > SHIFT_AT);
     }
+    // No grid, atrás da linha, a volta ainda não começou.
+    const lit = `${meters > 0 ? ((meters % this.trackLength) / this.trackLength * 100).toFixed(1) : 0} 200`;
+    if (this.done[0].getAttribute('stroke-dasharray') !== lit) for (const line of this.done) line.setAttribute('stroke-dasharray', lit);
     place(this.me, me);
     this.others.forEach((dot, i) => {
       dot.toggleAttribute('hidden', !others[i]);

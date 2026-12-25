@@ -52,6 +52,8 @@ import { GraphicsOptions } from './ui/GraphicsOptions';
 import { Lobby, type LobbyView } from './lobby/Lobby';
 import { GARAGE_CARS, GARAGE_IDS, GarageScreen } from './lobby/GarageScreen';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
+import { BrakeReverse } from './input/BrakeReverse';
+import { LapPanel } from './ui/LapPanel';
 import { DriveHud } from './ui/DriveHud';
 import { LayoutEditor } from './ui/LayoutEditor';
 import { TimingTower, type TowerCar } from './ui/TimingTower';
@@ -178,16 +180,11 @@ async function startGame() {
     ? new RivalPack(scene, track, brakingGuide.line, vehicle, rival.profile, (team) => createRivalCar(renderer, atmosphere.reflections, team))
     : null;
   const controls = new TouchControls();
+  const brakeReverse = new BrakeReverse();
   const tiltSteering = new TiltSteering(controls);
   sceneElement.append(controls.element);
-  const engineAudio = new EngineAudio(sceneElement);
+  const engineAudio = new EngineAudio();
 
-  const resetButton = document.createElement('button');
-  resetButton.className = 'reset-button';
-  resetButton.type = 'button';
-  resetButton.textContent = 'REINICIAR';
-  resetButton.setAttribute('aria-label', 'Reiniciar veículo');
-  sceneElement.appendChild(resetButton);
   /** Muda pista, céu, som e adversário entre seco e chuva; só entre uma corrida e outra. */
   function setWeather(rain: boolean) {
     if (rain === wet || !(vehicle instanceof Gt3Vehicle)) return;
@@ -233,7 +230,6 @@ async function startGame() {
     tyreSmoke.clear();
     statusElement.textContent = trial?.active ? 'Tomada de tempo' : 'No grid de largada';
   }
-  resetButton.addEventListener('click', () => restartRace());
 
   let wet = false;
   /** Prova da carreira em andamento. */
@@ -243,27 +239,9 @@ async function startGame() {
   const carId = (): CarId => (vehicle instanceof Gt3Vehicle ? vehicle.car.spec.id : 'gt3');
   const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${carId() === 'gt3' ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
-  const lapDisplay = document.createElement('div');
-  lapDisplay.className = 'lap-display';
-  lapDisplay.innerHTML = `<div><span>VOLTA</span><strong data-lap>—</strong></div>
-    <div><span>TEMPO</span><strong data-lap-time>00:00.000</strong></div>
-    <div><span>ÚLTIMA</span><strong data-last-lap>--:--.---</strong></div>
-    <div><span>MELHOR</span><strong data-best-lap>--:--.---</strong></div>
-    <div data-total-row hidden><span>TOTAL</span><strong data-total>00:00.000</strong></div>
-    <div data-position-row hidden><span>POSIÇÃO</span><strong data-position>—</strong></div>`;
-  if (rival) lapDisplay.append(rival.noticeRow);
   const tower = new TimingTower(track.nodes.length * track.spacing);
-  lapDisplay.append(tower.element);
-  sceneElement.appendChild(lapDisplay);
-  const lapNumberElement = lapDisplay.querySelector<HTMLElement>('[data-lap]')!;
-  const lapTimeElement = lapDisplay.querySelector<HTMLElement>('[data-lap-time]')!;
-  const lastLapElement = lapDisplay.querySelector<HTMLElement>('[data-last-lap]')!;
-  const bestLapElement = lapDisplay.querySelector<HTMLElement>('[data-best-lap]')!;
+  const lapPanel = new LapPanel(sceneElement, ...(rival ? [rival.noticeRow] : []), tower.element);
   let lastLapUiUpdate = 0;
-  const positionElement = lapDisplay.querySelector<HTMLElement>('[data-position]')!;
-  const totalElement = lapDisplay.querySelector<HTMLElement>('[data-total]')!;
-  const positionRow = lapDisplay.querySelector<HTMLElement>('[data-position-row]')!;
-  const totalRow = lapDisplay.querySelector<HTMLElement>('[data-total-row]')!;
   const session = new RaceSession(track.nodes.length * track.spacing);
   const odometer = createOdometer(track);
   /** Voltas e tempo que vieram de quem criou a sala. */
@@ -377,12 +355,12 @@ async function startGame() {
   }
   const menu = new SettingsMenu(sceneElement, (open) => {
     menuOpen = open;
+    sceneElement.classList.toggle('is-menu-open', open);
     refreshPause();
     if (open) telemetrySummary.textContent = recorder.getSummary();
     controls.releaseAll();
     if (!open) refreshUpdateNotice();
   }, () => raceStart.inMenu);
-  engineAudio.toggleButton.style.cssText = '';
   menu.add('sound', settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl),
     settingsRow('Música', savedSwitch('racing-lab-music', (on) => engineAudio.music.setOn(on), { initial: true })),
     settingsRow('Volume da música', engineAudio.music.volumeControl), engineAudio.music.credit);
@@ -437,7 +415,7 @@ async function startGame() {
       : careerPanel?.isOpen ? carId()
         : mode === 'race' && !online?.connected ? garage.chosen
           : mode === 'career' ? careerProgress.carOf(CATEGORIES.find((category) => category.id === careerProgress.category)!).id : 'gt3';
-    const covered = careerPanel?.isOpen || raceSetup.isOpen || !!online?.panel.open;
+    const covered = careerPanel?.isOpen || raceSetup.isOpen || !!online?.panel.open || menuOpen;
     return { place: garage.isOpen ? 'garage' : covered ? 'aside' : 'home', car, mode: raceStart.row.position };
   }
   const raceSetup = new RaceSetup(sceneElement, {
@@ -809,7 +787,6 @@ async function startGame() {
       if (flashback.active) return flashback.cancel();
       const screen = menuScreen();
       if (!screen) return;
-      gamepad.blockReverse();
       screen.back?.();
     },
     reset: () => { if (!menuOpen && !layoutEditor?.open && !raceStart.inMenu) restartRace(); },
@@ -848,9 +825,10 @@ async function startGame() {
     },
   });
   menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB ou Q/E)', manualSwitch)] : []), ...(IS_COMPUTER ? [keyboard.element] : []));
+  menu.addAction('REINICIAR', () => { menu.toggle(); restartRace(); });
   if (rival) {
     if (online) {
-      menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); online.openPanel(); }, 'people');
+      menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); online.openPanel(); });
     }
     menu.add('driving', settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
       rivalChosen = on;
@@ -863,7 +841,7 @@ async function startGame() {
     raceSetup.add(settingsRow('Dificuldade', rival.difficultyControl));
     raceSetup.add(rival.card);
   }
-  menu.addAction('VOLTAR AO MENU', () => travel(() => { menu.toggle(); quitRace(); }, true), 'home');
+  menu.addAction('VOLTAR AO MENU', () => travel(() => { menu.toggle(); quitRace(); }, true));
   menu.summary = () => {
     const { lap, lastLapMs, bestLapMs } = lapTimer.snapshot(), laps = session.totalLaps;
     if (raceStart.inMenu) return [];
@@ -990,6 +968,7 @@ async function startGame() {
     if (!keys && !padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
     const stopped = raceStart.held || session.finished || (!paused && (menuOpen || !!layoutEditor?.open || raceSetup.isOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
+    if (running && state) brakeReverse.apply(input, state.speedKmh, delta, stopped);
     if (gearbox) gearbox.manualGearbox = manualChosen && (gamepad.active || keyboard.active) && !trial?.driving;
     if (state) input.assist = assists?.update(state);
     if (running && state) {
@@ -1056,23 +1035,14 @@ async function startGame() {
     brakingGuide?.update(state.position, state.speedKmh);
     currentSpeedKmh = Math.abs(state.speedKmh);
     driveHud.setInside(cameraSwitch.inside);
-    driveHud.update(state.speedKmh, state.drivetrain, { point: state.position, colour: CAR_COLOURS[ownColour()].team.base }, others.map(({ state: other, colour }) => ({ point: other.position, colour })));
+    driveHud.update(state.speedKmh, state.drivetrain, meters, { point: state.position, colour: CAR_COLOURS[ownColour()].team.base }, others.map(({ state: other, colour }) => ({ point: other.position, colour })));
     const lapNow = performance.now();
     if (lapNow - lastLapUiUpdate >= 100) {
       rival?.showNotice();
+      const field = towerCars(meters);
       if (session.finished || qualifying.active || careerPanel?.isOpen || raceSetup.isOpen || raceStart.inMenu) tower.hide();
-      else tower.update({ colour: CAR_COLOURS[ownColour()].team.base, meters, speedKmh: state.speedKmh }, towerCars(meters), !raceStart.held);
-      const laps = session.totalLaps;
-      lapNumberElement.textContent = laps ? `${Math.min(Math.max(lapState.lap, 1), laps)}/${laps}`
-        : lapState.lap === 0 ? '—' : String(lapState.lap);
-      // Com a tabela na tela, a posição já é a linha "Você" dela.
-      positionRow.hidden = session.place === null || !tower.element.hidden;
-      positionElement.textContent = `${session.place}º${pack?.active ? `/${pack.size}` : ''}`;
-      totalRow.hidden = !laps;
-      totalElement.textContent = formatLapTime(session.timeMs);
-      lapTimeElement.textContent = formatLapTime(lapState.elapsedMs);
-      lastLapElement.textContent = formatLapTime(lapState.lastLapMs);
-      bestLapElement.textContent = formatLapTime(lapState.bestLapMs);
+      else tower.update({ colour: CAR_COLOURS[ownColour()].team.base, meters, speedKmh: state.speedKmh }, field, !raceStart.held);
+      lapPanel.update({ ...lapState, laps: session.totalLaps, position: session.place, field: field.length + 1, totalMs: session.timeMs });
       lastLapUiUpdate = lapNow;
     }
     refreshUpdateNotice();

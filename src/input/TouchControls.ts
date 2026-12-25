@@ -1,7 +1,8 @@
 import type { DrivingInput } from '../physics/VehicleBody';
+import { switchWords } from '../ui/switchWords';
 import { SteeringWheel } from './SteeringWheel';
 
-type Command = 'left' | 'right' | 'accelerate' | 'brake' | 'reverse';
+type Command = 'left' | 'right' | 'accelerate' | 'brake';
 
 const MODE_KEY = 'racing-lab-controls-v1';
 const STEERING_KEY = 'racing-lab-steering-v1';
@@ -13,11 +14,11 @@ const LOOK_SLACK = 8;
 
 const svg = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 const chevron = (path: string) =>
-  svg(`<path d="${path}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`);
+  svg(`<path d="${path}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
 /** Sapata de pedal com ranhuras; a haste fica em cima. */
-const pedal = (x: number, width: number) => svg(`<path d="M24 3v8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-  <rect x="${x}" y="11" width="${width}" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
-  <path d="M${x + 6} 20h${width - 12}M${x + 6} 28h${width - 12}M${x + 6} 36h${width - 12}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`);
+const pedal = (x: number, width: number) => svg(`<path d="M24 3v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+  <rect x="${x}" y="11" width="${width}" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="2.6"/>
+  <path d="M${x + 6} 20h${width - 12}M${x + 6} 28h${width - 12}M${x + 6} 36h${width - 12}" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`);
 
 const MIRROR_ICON = svg(`<path d="M7 16h34c2 0 3 2 3 4l-2 8c-.5 2.5-2 4-4.5 4h-27c-2.5 0-4-1.5-4.5-4l-2-8c0-2 1-4 3-4Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
   <path d="M24 16V9M15 24h13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`);
@@ -28,7 +29,6 @@ const ICONS: Record<Command, string> = {
   right: chevron('M19 11l13 13-13 13'),
   brake: pedal(8, 32),
   accelerate: pedal(14, 20),
-  reverse: '<b>R</b>',
 };
 
 export class TouchControls {
@@ -79,16 +79,14 @@ export class TouchControls {
 
     this.addButton(steering, 'left', 'Virar à esquerda');
     this.addButton(steering, 'right', 'Virar à direita');
-    this.addButton(pedals, 'brake', 'Frear');
+    this.addButton(pedals, 'brake', 'Frear; parado, marcha à ré');
     this.addButton(pedals, 'accelerate', 'Acelerar');
-    this.addButton(pedals, 'reverse', 'Marcha à ré');
 
     // No automático há um freio em cada canto: um polegar vira, o outro freia.
     const corners = document.createElement('div');
     corners.className = 'corner-pedals';
-    this.addButton(corners, 'brake', 'Frear', 'drive-button left-brake');
-    this.addButton(corners, 'reverse', 'Marcha à ré');
-    this.addButton(corners, 'brake', 'Frear');
+    this.addButton(corners, 'brake', 'Frear; parado, marcha à ré', 'drive-button left-brake');
+    this.addButton(corners, 'brake', 'Frear; parado, marcha à ré');
     // No volante, o lado esquerdo é dele: o freio fica só à direita.
     // A parte de cima da tela gira a câmera; fica acima das metades de direção.
     const lookZone = this.createLookZone();
@@ -203,9 +201,9 @@ export class TouchControls {
 
   private applyMode() {
     this.element.classList.toggle('is-automatic', this.automatic);
-    this.toggleButton.textContent = this.automatic ? 'AUTOMÁTICO' : 'MANUAL';
+    switchWords(this.toggleButton, ['AUTOMÁTICO', 'MANUAL'], this.automatic);
     this.element.classList.toggle('is-wheel', this.useWheel);
-    this.wheelButton.textContent = this.useWheel ? 'VOLANTE' : 'TOQUE';
+    switchWords(this.wheelButton, ['TOQUE', 'VOLANTE'], !this.useWheel);
   }
 
   /** Largada: no automático, o carro sai sem esperar um toque. */
@@ -284,7 +282,7 @@ export class TouchControls {
 
   getInput(): DrivingInput {
     const input = { ...this.state };
-    if (this.automatic) input.accelerate = this.started && !input.brake && !input.reverse;
+    if (this.automatic) input.accelerate = this.started && !input.brake;
     if (this.useWheel && !this.tilt) input.steering = this.wheel.read();
     return input;
   }
@@ -295,7 +293,6 @@ export class TouchControls {
     this.state.right = false;
     this.state.accelerate = false;
     this.state.brake = false;
-    this.state.reverse = false;
     this.element.querySelectorAll('button').forEach((button) => {
       button.classList.remove('is-active');
       button.setAttribute('aria-pressed', 'false');

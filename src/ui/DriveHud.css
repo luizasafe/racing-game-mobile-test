@@ -1,100 +1,46 @@
-/* Velocímetro, conta-giros e marcha, embaixo no meio. */
+/* Velocidade, marcha e giro, embaixo no meio. As medidas são em `em`. */
 .drive-cluster {
   position: absolute;
   z-index: 5;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(9px, env(safe-area-inset-bottom));
   left: 50%;
-  width: 132px;
-  height: 118px;
+  width: 17em;
+  margin-left: -8.5em;
   color: #fff;
+  font: 600 10px/1 var(--display);
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-.drive-cluster::before {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 132px;
-  height: 132px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(8, 13, 22, .74) 62%, rgba(8, 13, 22, .45) 100%);
-  clip-path: inset(0 0 14px 0);
-  content: "";
-}
-.drive-cluster svg { position: absolute; top: 0; left: 0; width: 132px; height: 132px; }
-.drive-cluster path { fill: none; stroke-width: 7; }
-.drive-cluster .dial { stroke: rgba(230, 237, 245, .18); }
-.drive-cluster .red-zone { stroke: rgba(255, 90, 74, .55); }
-.drive-cluster .revs { stroke: #55d69e; }
-.drive-cluster.shift .revs { stroke: #ff5a4a; }
-.drive-cluster .marks { fill: #aab7c7; font-size: 8px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
-.drive-cluster strong, .drive-cluster span { position: absolute; left: 0; width: 100%; line-height: 1; text-align: center; }
-.drive-cluster .speed { top: 41px; font-size: 32px; letter-spacing: -.02em; }
-.drive-cluster .unit { top: 73px; color: #aab7c7; font-size: 8px; font-weight: 800; letter-spacing: .1em; }
-.drive-cluster .gear { top: 85px; color: #e4bd70; font-size: 22px; }
-.drive-cluster.shift .gear { color: #ff5a4a; }
-.drive-cluster .rpm { top: 108px; color: #aab7c7; font-size: 8px; font-weight: 800; }
-.drive-cluster.no-engine :is(.gear, .rpm, .marks, .revs, .red-zone) { display: none; }
-
-/* Com o acelerador automático o meio é do botão de ré (e do carro): o painel vai para a direita. */
-.touch-controls.is-automatic ~ .drive-cluster:not(.is-inside) {
-  right: 108px;
-  left: auto;
-  transform: none;
-}
-:is(.is-gamepad, .is-keyboard) .touch-controls ~ .drive-cluster:not(.is-inside) {
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-/* Dentro do carro: só uma caixa pequena no alto. */
-.drive-cluster.is-inside {
-  top: 10px;
-  bottom: auto;
-  left: 10px;
-  display: flex;
-  width: auto;
-  height: auto;
-  align-items: baseline;
-  gap: 5px;
-  padding: 7px 11px;
-  border: 1px solid rgba(230, 237, 245, .25);
-  border-radius: 12px;
-  background: rgba(8, 13, 22, .78);
-  transform: none;
-}
-.drive-cluster.is-inside::before, .drive-cluster.is-inside svg, .drive-cluster.is-inside .rpm { display: none; }
-.drive-cluster.is-inside strong, .drive-cluster.is-inside span { position: static; width: auto; }
-.drive-cluster.is-inside .speed { font-size: 20px; }
-.drive-cluster.is-inside .gear { margin-left: 5px; font-size: 20px; }
-
-/* Mapa da pista, à direita, embaixo do botão da câmera. */
-.track-map {
-  position: absolute;
-  z-index: 4;
-  top: 108px;
-  right: 10px;
-  width: 104px;
-  height: 104px;
-  padding: 4px;
-  border-radius: 14px;
-  background: rgba(8, 13, 22, .55);
+  text-align: center;
+  text-shadow: var(--lift);
   pointer-events: none;
 }
+.revs { height: 4px; margin-bottom: 7px; border-radius: 3px; background: rgba(255, 255, 255, .3); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.revs i { display: block; height: 100%; border-radius: 3px; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
+.shift .revs i { background: var(--light); box-shadow: var(--glow); }
+.drive-cluster .speed { display: block; font: italic 800 4.8em/.86 var(--display); }
+.drive-cluster .gear { position: absolute; bottom: .1em; left: .4em; color: #ff9a6b; font: italic 800 3em/1 var(--display); }
+.drive-cluster .unit { position: absolute; right: .3em; bottom: .35em; font-size: 1.5em; }
+.drive-cluster.no-engine :is(.gear, .revs) { display: none; }
+
+/* Dentro do carro: uma linha pequena no alto. */
+.drive-cluster.is-inside { top: 16px; bottom: auto; left: var(--side-left); display: flex; width: auto; margin: 0; align-items: baseline; gap: .6em; }
+.drive-cluster.is-inside .revs { display: none; }
+.drive-cluster.is-inside :is(.speed, .gear, .unit) { position: static; }
+.drive-cluster.is-inside .speed { font-size: 2.8em; }
+.drive-cluster.is-inside .gear { order: 3; margin-left: .2em; font-size: 2.8em; }
+
+/* Mapa da pista, à direita, embaixo dos botões. */
+.track-map { position: absolute; z-index: 4; top: 58px; right: var(--side-right); width: 72px; height: 106px; pointer-events: none; }
 .track-map svg { display: block; width: 100%; height: 100%; }
-.track-map polygon { fill: none; stroke: rgba(255, 255, 255, .82); stroke-linejoin: round; }
-.track-map .start { fill: #ff5a4a; }
+.track-map :is(polygon, polyline) { fill: none; stroke: #fff; stroke-linejoin: round; }
+.track-map .edge { stroke: rgba(5, 8, 14, .45); }
+.track-map polyline { stroke: rgba(255, 106, 43, .55); }
+.track-map polyline + polyline { stroke: var(--light); }
 .track-map .other[hidden] { display: none; }
-.track-map .me { stroke: #ffffff; }
+.track-map .other { stroke: #05080e; }
+.track-map .me { stroke: #fff; }
 
-@media (orientation: portrait) and (max-width: 900px) {
-  .drive-cluster, .track-map { display: none; }
+@media (min-height: 700px) and (min-width: 1100px) {
+  .drive-cluster { font-size: 14px; }
+  .track-map { width: 104px; height: 153px; }
 }
-
-/* No celular o velocímetro fica menor, sem tapar o carro. O número de giros sai: o arco já mostra. */
-@media (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
-  .drive-cluster:not(.is-inside) { bottom: max(12px, env(safe-area-inset-bottom)); --base-scale: .7; scale: var(--base-scale); transform-origin: 50% 100%; }
-  .drive-cluster:not(.is-inside) .rpm { display: none; }
-}
+@media (orientation: portrait) and (max-width: 900px) { .drive-cluster, .track-map { display: none; } }

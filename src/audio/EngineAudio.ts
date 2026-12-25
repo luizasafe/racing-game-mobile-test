@@ -1,3 +1,4 @@
+import { switchWords } from '../ui/switchWords';
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import { Gt3Sound } from './Gt3Sound';
 import { type EngineProfile, GT3_ENGINE, engineFor } from './engineSynth';
@@ -64,19 +65,11 @@ export class EngineAudio {
     else this.unlock();
   };
 
-  constructor(parent: HTMLElement) {
+  constructor() {
     this.toggleButton = document.createElement('button');
     this.toggleButton.type = 'button';
     this.toggleButton.className = 'sound-toggle';
-    this.toggleButton.style.cssText = [
-      'position:absolute', 'top:10px', 'left:calc(50% + 48px)', 'z-index:5',
-      'min-width:44px', 'min-height:32px', 'padding:4px 8px',
-      'border:1px solid rgba(255,255,255,.28)', 'border-radius:8px',
-      'background:rgba(8,13,22,.72)', 'color:#e4bd70', 'font:800 10px system-ui,sans-serif',
-      'letter-spacing:.06em',
-    ].join(';');
     this.toggleButton.addEventListener('click', () => this.toggle());
-    parent.appendChild(this.toggleButton);
     this.refreshButton();
     this.buildVolumeControl();
 
@@ -292,11 +285,11 @@ export class EngineAudio {
 
   private refreshButton() {
     if (!this.unlocked) {
-      this.toggleButton.textContent = 'SOM: TOQUE';
+      switchWords(this.toggleButton, ['LIGADO', 'DESLIGADO'], false);
       this.toggleButton.setAttribute('aria-label', 'Ativar som do jogo');
       return;
     }
-    this.toggleButton.textContent = this.enabled ? 'SOM ON' : 'SOM OFF';
+    switchWords(this.toggleButton, ['LIGADO', 'DESLIGADO'], this.enabled);
     this.toggleButton.setAttribute('aria-label', this.enabled ? 'Desligar som' : 'Ligar som');
   }
 }

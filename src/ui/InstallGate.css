@@ -17,20 +17,7 @@
 .install-gate p { margin: 0; color: #b6c2d1; font-size: 14px; line-height: 1.45; }
 .install-gate ol { margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.5; }
 .install-gate li + li { margin-top: 8px; }
-.install-gate button {
-  min-height: 48px;
-  border: 1px solid #52647a;
-  border-radius: 10px;
-  background: #172538;
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-}
-.install-gate .install-now { border-color: transparent; background: var(--accent-fill); color: #fff; }
 .install-gate [hidden] { display: none; }
 .install-gate .install-room { padding: 12px 14px; border: 1px solid var(--accent); border-radius: 10px; color: #f4f6fa; }
 .install-gate .install-room strong { display: block; margin-top: 4px; color: var(--accent); font-size: 28px; letter-spacing: .08em; }
 .install-gate h2 { font: italic 800 36px/1 var(--display); text-transform: uppercase; letter-spacing: 0; }
-.install-gate button { border: 0; border-radius: 0; clip-path: var(--cut); font: italic 700 19px/1 var(--display); }
-.install-gate .install-now { background: var(--accent-fill); color: #fff; }

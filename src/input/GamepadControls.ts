@@ -1,4 +1,5 @@
 import type { DrivingInput } from '../physics/VehicleBody';
+import { switchWords } from '../ui/switchWords';
 import type { Direction } from './MenuNavigator';
 
 const STORAGE_KEY = 'racing-lab-gamepad';
@@ -12,7 +13,7 @@ const MENU_STICK = 0.55;
 const REPEAT_AFTER_MS = 420;
 const REPEAT_EVERY_MS = 130;
 /** Numeração do mapeamento "standard" (Xbox, PlayStation e MFi). */
-const BUTTON = { confirm: 0, reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, up: 12, down: 13, left: 14, right: 15, shiftDown: 4, shiftUp: 5, flashback: 13, cancel: 1 };
+const BUTTON = { confirm: 0, cancel: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, up: 12, down: 13, left: 14, right: 15, shiftDown: 4, shiftUp: 5, flashback: 13 };
 
 export interface GamepadActions {
   /** A no Xbox, ✕ no PlayStation. */
@@ -24,7 +25,7 @@ export interface GamepadActions {
   camera(): void;
   /** Direcional para baixo. */
   flashback(): void;
-  /** B no Xbox, ○ no PlayStation: na pista é a ré. */
+  /** B no Xbox, ○ no PlayStation. */
   cancel(): void;
   reset(): void;
   menu(): void;
@@ -47,8 +48,6 @@ export class GamepadControls {
   private pressed: boolean[] = [];
   private held: Direction | null = null;
   private repeatAt = 0;
-  /** O B que saiu de um menu não pode virar ré enquanto não for solto. */
-  private reverseBlocked = false;
   /** Retrovisor: vale só enquanto o botão está apertado. */
   lookBack = false;
   /** Analógico direito, que move a câmera. */
@@ -71,8 +70,10 @@ export class GamepadControls {
     } catch {
       // Armazenamento indisponível: fica ligado.
     }
+    switchWords(this.toggleButton, ['LIGADO', 'DESLIGADO'], this.enabled);
     this.toggleButton.addEventListener('click', () => {
       this.enabled = !this.enabled;
+      switchWords(this.toggleButton, ['LIGADO', 'DESLIGADO'], this.enabled);
       try {
         localStorage.setItem(STORAGE_KEY, this.enabled ? 'on' : 'off');
       } catch {
@@ -119,7 +120,6 @@ export class GamepadControls {
     if (gearUp) this.actions.shift(1);
     this.navigate(down, pad.axes[0] ?? 0, pad.axes[1] ?? 0);
     if (Math.abs(this.look.y) > 0.3) this.actions.scroll(this.look.y);
-    if (!down[BUTTON.reverse]) this.reverseBlocked = false;
 
     const trigger = (index: number) => {
       const value = pad.buttons[index]?.value ?? 0;
@@ -133,17 +133,12 @@ export class GamepadControls {
       right: down[BUTTON.right] ?? false,
       accelerate: throttle > 0,
       brake: brakeAmount > 0,
-      reverse: !this.reverseBlocked && (down[BUTTON.reverse] ?? false),
+      reverse: false,
       // Analógico parado: valem as setas do direcional, com a entrada progressiva.
       steering: tilt > 0 ? Math.sign(x) * Math.min(1, tilt) ** STICK_CURVE : undefined,
       throttle,
       brakeAmount,
     };
-  }
-
-  /** Chame quando o B for usado em um menu. */
-  blockReverse() {
-    this.reverseBlocked = true;
   }
 
   private navigate(down: boolean[], x: number, y: number) {
@@ -161,13 +156,11 @@ export class GamepadControls {
   }
 
   private describe(pad: Gamepad | null) {
-    const button = this.enabled ? 'LIGADO' : 'DESLIGADO';
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. Analógico esquerdo vira, o direito move a câmera, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, direcional para baixo abre o flashback, Select reinicia, Start pausa e volta à pista. Nos menus, analógico ou direcional escolhe, A/✕ confirma, B/○ volta e o analógico direito rola a lista.'
+        ? 'Conectado. Analógico esquerdo vira, o direito move a câmera, gatilhos aceleram e freiam (com o carro parado, o do freio dá ré), X/□ troca a câmera, Y/△ segurado olha para trás, direcional para baixo abre o flashback, Select reinicia, Start pausa e volta à pista. Nos menus, analógico ou direcional escolhe, A/✕ confirma, B/○ volta e o analógico direito rola a lista.'
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
-    if (this.toggleButton.textContent !== button) this.toggleButton.textContent = button;
     if (this.status.textContent !== status) this.status.textContent = status;
   }
 
