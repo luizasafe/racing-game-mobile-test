@@ -45,6 +45,7 @@ import { RaceResultPanel } from './ui/RaceResultPanel';
 import { DRY, WET } from './racing/roadGrip';
 import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
+import { ScreenTransition } from './ui/ScreenTransition';
 import { GraphicsOptions } from './ui/GraphicsOptions';
 import { Lobby, type LobbyView } from './lobby/Lobby';
 import { GARAGE_CARS, GARAGE_IDS, GarageScreen } from './lobby/GarageScreen';
@@ -393,21 +394,31 @@ async function startGame() {
   }
   if (brakingGuide) menu.add('driving', settingsRow('Linha de frenagem', brakingGuide.toggleButton));
   engineAudio.setMenu(true);
+  const transition = new ScreenTransition();
+  /** Passa de uma tela dos menus para outra. Com amigos ligados a troca é direta: a largada é na mesma hora para todos. */
+  function travel(swap: () => void, back = false) {
+    if (online?.connected) swap();
+    else void transition.run(() => { swap(); lobby?.arrive(back); }, back);
+  }
   const raceStart = new RaceStart(sceneElement, {
     prepare: () => { engineAudio.setMenu(false); raceSetup.close(); resultPanel.close(); lineUp(); },
-    start: () => openSetup(),
-    garage: rival ? () => garage.open() : undefined,
-    career: rival ? () => openCareer() : undefined,
-    trial: rival ? () => startTrial() : undefined,
+    start: () => travel(openSetup),
+    garage: rival ? () => travel(() => garage.open()) : undefined,
+    career: rival ? () => travel(() => openCareer()) : undefined,
+    trial: rival ? () => travel(startTrial) : undefined,
     online: rival ? () => online?.openPanel() : undefined,
     go: () => { controls.start(); rival?.go(); pack?.go(); session.go(); },
     openSettings: () => menu.toggle(),
   });
   /** Escolha do carro da corrida rápida. Os outros modos seguem com o carro deles. */
-  const garage = new GarageScreen(sceneElement, carColour.createPicker(), () => {
-    raceStart.row.select(0);
-    raceStart.row.measure();
-  });
+  const garage = new GarageScreen(sceneElement, carColour.createPicker(), () => leaveGarage());
+  function leaveGarage() {
+    travel(() => {
+      garage.close();
+      raceStart.row.select(0);
+      raceStart.row.measure();
+    }, true);
+  }
   /** Abre a configuração da corrida já com o carro escolhido na garagem; com amigos, é sempre o GT3. */
   function openSetup() {
     if (rival) {
@@ -428,8 +439,8 @@ async function startGame() {
     return { place: garage.isOpen ? 'garage' : covered ? 'aside' : 'home', car, mode: raceStart.row.position };
   }
   const raceSetup = new RaceSetup(sceneElement, {
-    start: () => startFromSetup(),
-    back: () => {},
+    start: () => travel(startFromSetup),
+    back: () => travel(() => raceSetup.close(), true),
   });
   const lapChoice = raceSetup.addChoice({
     key: 'laps', label: 'Voltas', initial: '3',
@@ -441,7 +452,7 @@ async function startGame() {
   });
   setWeather(rainChoice?.() === 'rain');
   const chosenLaps = () => Number(lapChoice());
-  const resultPanel = new RaceResultPanel(sceneElement, { again: () => restartRace(), menu: () => quitRace() });
+  const resultPanel = new RaceResultPanel(sceneElement, { again: () => restartRace(), menu: () => travel(quitRace, true) });
   /** LARGAR na tela de configuração. */
   function startFromSetup() {
     raceSetup.close();
@@ -538,12 +549,14 @@ async function startGame() {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
       preview: (id) => { useCar(id); lineUp(); },
       race: (category, event) => {
-        careerRace = { category, event };
-        careerNote = null;
-        careerPanel!.close();
-        raceStart.begin();
+        travel(() => {
+          careerRace = { category, event };
+          careerNote = null;
+          careerPanel!.close();
+          raceStart.begin();
+        });
       },
-      back: () => { useCar('gt3'); lineUp(); },
+      back: () => travel(() => { careerPanel!.close(); useCar('gt3'); lineUp(); }, true),
     });
   }
   function openCareer(category: Category | null = null) {
@@ -743,7 +756,7 @@ async function startGame() {
     else if (qualifyingPanel.open) raceFromQualifying();
     else if (resultPanel.isOpen) restartRace();
     else if (careerPanel?.isOpen) careerPanel.confirm();
-    else if (raceSetup.isOpen) startFromSetup();
+    else if (raceSetup.isOpen) travel(startFromSetup);
     else if (garage.isOpen) garage.use();
     else if (raceStart.inMenu) raceStart.row.mode.act();
     else return false;
@@ -761,7 +774,7 @@ async function startGame() {
     if (resultPanel.isOpen) return { root: inScene('.race-result'), primary: '.setup-go', back: () => inScene('.race-result .setup-back').click() };
     if (careerPanel?.isOpen) return { root: inScene('.career'), primary: '.setup-go, .career-category', back: () => inScene('.career [data-do="back"]').click() };
     if (raceSetup.isOpen) return { root: inScene('.race-setup:not(.career, .race-result)'), primary: '.setup-go', back: () => inScene('.race-setup:not(.career, .race-result) .setup-back').click() };
-    if (garage.isOpen) return { root: garage.element, primary: '.lobby-go', back: () => garage.close() };
+    if (garage.isOpen) return { root: garage.element, primary: '.lobby-go', back: () => leaveGarage() };
     if (raceStart.inMenu) return { root: inScene('.start-menu'), primary: '.start-race' };
     return null;
   }
@@ -826,7 +839,7 @@ async function startGame() {
     raceSetup.add(settingsRow('Dificuldade', rival.difficultyControl));
     raceSetup.add(rival.card);
   }
-  menu.addAction('VOLTAR AO MENU', () => { menu.toggle(); quitRace(); }, 'home');
+  menu.addAction('VOLTAR AO MENU', () => travel(() => { menu.toggle(); quitRace(); }, true), 'home');
   menu.summary = () => {
     const { lap, lastLapMs, bestLapMs } = lapTimer.snapshot(), laps = session.totalLaps;
     if (raceStart.inMenu) return [];

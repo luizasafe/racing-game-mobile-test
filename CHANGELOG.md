@@ -1,3 +1,9 @@
+## [0.57.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Transição rápida de tela inteira, a pedido do Asafe: uma faixa escura com borda laranja passa pela tela ao entrar na escolha de carro, na carreira, na configuração e na corrida, e no sentido contrário ao voltar. Dura cerca de meio segundo.
+- Com amigos ligados não há transição, para não atrasar a largada combinada. Quem usa "Reduzir movimento" no aparelho vê a troca direta.
+
 ## [0.56.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

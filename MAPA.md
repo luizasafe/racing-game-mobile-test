@@ -1,12 +1,13 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.56.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.57.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
 - Visual dos menus (cores, fonte e canto cortado): `src/ui/theme.css`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
 - Menu inicial: `src/ui/RaceStart.ts` e `.css`; a fila de modos (arrasto, toque, setas) é `src/ui/ModeRow.ts`. Modo novo entra na lista `modes` de `RaceStart.ts`. Quadro da corrida na pausa: `menu.summary` em `main.ts`.
 - Lobby, a garagem ao fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, qualidade), `room.ts` (paredes, chão e luz já calculada), `trackLight.ts` (luminária com o traçado). O que ele mostra em cada tela: `lobbyView` em `main.ts`. Imagens em `src/lobby/assets`; a luz (`light.webp`) é calculada no Blender, então mudar a sala ou a luminária pede calcular de novo.
+- Transição de tela inteira: `src/ui/ScreenTransition.ts` e `.css`; para usar em uma tela nova, chame `travel` em `main.ts`.
 - Escolha do carro da corrida rápida: `src/lobby/GarageScreen.ts` e `.css`.
 - `garageView` (`src/career/garageCamera.ts`) só aparece se o lobby não carregar e no Editar layout.
 - Abertura, troca de carro e tela inicial: `src/main.ts` (lê `?carro=antigo` para o carro clássico).

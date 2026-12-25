@@ -113,7 +113,6 @@ export class CareerPanel {
     } else if (this.category) {
       this.enter(null);
     } else {
-      this.close();
       this.actions.back();
     }
   }

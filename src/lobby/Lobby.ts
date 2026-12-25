@@ -81,6 +81,9 @@ export class Lobby {
   private shown: CarId = 'gt3';
   private clock = 0;
   private started = false;
+  /** Câmera ainda chegando depois de uma passagem de tela: 1 no começo; negativo quando volta. */
+  private arrival = 0;
+  private arriving: 1 | -1 | 0 = 0;
 
   private step = 0;
   private slowMs = 0;
@@ -132,6 +135,9 @@ export class Lobby {
     if (this.resolution !== null) return window.devicePixelRatio * this.resolution;
     return Math.min(window.devicePixelRatio, RATIOS[this.step]);
   }
+
+  /** Escondido por uma passagem: a tela nova aparece já no lugar, com a câmera terminando de chegar. */
+  arrive(back: boolean) { this.arriving = back ? -1 : 1; }
 
   /** Sem o menu na tela, devolve a memória das imagens do tamanho da tela. */
   leave() {
@@ -271,6 +277,14 @@ export class Lobby {
       this.aside = place === 'aside' ? 1 : 0;
       this.dim = 1;
     }
+    if (this.arriving) {
+      this.arrival = this.arriving;
+      this.arriving = 0;
+      this.garage = place === 'garage' ? 1 : 0;
+      this.aside = place === 'aside' ? 1 : 0;
+      this.shown = car; this.spot = index; this.dim = 0;
+    }
+    this.arrival = toward(this.arrival, 0, 4.5);
     this.garage = toward(this.garage, place === 'garage' ? 1 : 0, 5.5);
     this.aside = toward(this.aside, place === 'aside' ? 1 : 0, 5.5);
     const before = this.mode;
@@ -311,7 +325,7 @@ export class Lobby {
     const { camera } = this, drift = Math.sin(this.clock * 0.22) * 0.2;
     const blend = (axis: 0 | 1 | 2, key: 'eye' | 'target') => POSES.home[key][axis]
       + (POSES.garage[key][axis] - POSES.home[key][axis]) * this.garage + (POSES.aside[key][axis] - POSES.home[key][axis]) * this.aside;
-    camera.position.set(blend(0, 'eye') + drift, blend(1, 'eye'), blend(2, 'eye'));
+    camera.position.set(blend(0, 'eye') + drift, blend(1, 'eye'), blend(2, 'eye') + this.arrival * 1.1);
     camera.lookAt(blend(0, 'target'), blend(1, 'target'), blend(2, 'target'));
     const size = this.renderer.getSize(new THREE.Vector2()), aspect = size.x / Math.max(size.y, 1);
     const height = Math.tan(FOV / 2 * Math.PI / 180) * Math.max(1, WIDEST / aspect);
