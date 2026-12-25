@@ -12,7 +12,7 @@ const CATEGORIES = [
   ['controls', 'Controles', 'Toque, giroscópio e controle'],
   ['driving', 'Pilotagem', 'Ajudas, adversário e relatório'],
   ['graphics', 'Gráficos', 'Qualidade, sombras e FPS'],
-  ['view', 'Tela e câmera', 'Câmera e tela cheia'],
+  ['view', 'Tela e câmera', 'Câmera, tela cheia e layout'],
   ['car', 'Carro', 'Cor do carro'],
 ] as const;
 export type SettingsCategory = typeof CATEGORIES[number][0];

@@ -40,6 +40,6 @@
 .race-result .setup-card { width: min(300px, 100%); }
 
 /* Na configuração e no resultado, sem os controles de pilotagem. */
-.is-race-setup :is(.touch-controls, .reset-button, .drive-cluster, .track-map, .lap-display, .gear-button, .camera-button),
-.is-race-result :is(.touch-controls, .reset-button, .drive-cluster, .track-map, .lap-display, .camera-button) { display: none; }
+.is-race-setup:not(.is-editing-layout) :is(.touch-controls, .reset-button, .drive-cluster, .track-map, .lap-display, .gear-button, .camera-button),
+.is-race-result:not(.is-editing-layout) :is(.touch-controls, .reset-button, .drive-cluster, .track-map, .lap-display, .camera-button) { display: none; }
 .is-race-setup .start-menu { display: none; }

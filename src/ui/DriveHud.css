@@ -95,6 +95,6 @@
 
 /* No celular o velocímetro fica menor, sem tapar o carro. O número de giros sai: o arco já mostra. */
 @media (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
-  .drive-cluster:not(.is-inside) { bottom: max(12px, env(safe-area-inset-bottom)); scale: .7; transform-origin: 50% 100%; }
+  .drive-cluster:not(.is-inside) { bottom: max(12px, env(safe-area-inset-bottom)); --base-scale: .7; scale: var(--base-scale); transform-origin: 50% 100%; }
   .drive-cluster:not(.is-inside) .rpm { display: none; }
 }

@@ -1,3 +1,13 @@
+## [0.51.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Editar layout, a pedido do Asafe, em Configurações > Tela e câmera: arraste botões de direção, pedais, volante, flashback, velocímetro, mapa e painel de voltas para onde quiser e mude o tamanho de cada um (60% a 160%). "Restaurar padrão" desfaz tudo.
+- Fica salvo no aparelho, separado para celular e computador. No acelerador automático as setas são só o desenho: tocar em qualquer lugar da metade da tela continua virando.
+
+### Validação
+- Navegador no computador e no tamanho de tela do iPhone: mover, redimensionar, correr com o layout novo e restaurar.
+- Não foi testada em iPhone nem com um controle de verdade.
+
 ## [0.50.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
