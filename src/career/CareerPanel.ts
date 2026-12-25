@@ -9,10 +9,10 @@ import type { CareerProgress } from './CareerProgress';
 
 /** Emblemas originais, em SVG. */
 const EMBLEMS: Record<CategoryId, string> = {
-  novatos: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 10v14c0 11-8 18-18 21C14 42 6 35 6 24V10z" fill="#12171f" stroke="#c99b45" stroke-width="2.5"/>
-    <path d="M27 11 16 26h7l-3 12 12-16h-7z" fill="#e4bd70"/></svg>`,
+  novatos: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 10v14c0 11-8 18-18 21C14 42 6 35 6 24V10z" fill="#12171f" stroke="#ff6a2b" stroke-width="2.5"/>
+    <path d="M27 11 16 26h7l-3 12 12-16h-7z" fill="#ff8a4d"/></svg>`,
   gt3: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 10v14c0 11-8 18-18 21C14 42 6 35 6 24V10z" fill="#12171f" stroke="#f4f6fa" stroke-width="2.5"/>
-    <path d="M12 17h24M14 24h20M17 31h14" stroke="#e4bd70" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+    <path d="M12 17h24M14 24h20M17 31h14" stroke="#ff8a4d" stroke-width="3.5" stroke-linecap="round"/></svg>`,
 };
 
 /** O que é preciso para abrir a próxima prova. */

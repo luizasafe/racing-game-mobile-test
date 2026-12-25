@@ -22,7 +22,7 @@ interface View {
   leave: string;
 }
 
-const inviteText = (code: string) => `Bora correr comigo no Racing Lab? Abra o jogo, toque em "Correr com amigos", depois em "Tenho um código" e digite ${readableCode(code)}. No computador, este link já entra na sala:`;
+const inviteText = (code: string) => `Bora correr comigo no Racing Lab? abra o jogo, toque em "Com amigos", depois em "Tenho um código" e digite ${readableCode(code)}. No computador, este link já entra na sala:`;
 const ERASE = '⌫';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', ERASE];
 

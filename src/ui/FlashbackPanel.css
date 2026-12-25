@@ -9,7 +9,7 @@
   padding: 0 12px;
   align-items: center;
   gap: 6px;
-  border: 1px solid #c99b45;
+  border: 1px solid var(--accent);
   border-radius: 999px;
   background: rgba(8, 13, 22, .88);
   color: #f4f6fa;
@@ -19,7 +19,7 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-.flashback-button svg { width: 22px; height: 22px; color: #e4bd70; }
+.flashback-button svg { width: 22px; height: 22px; color: var(--accent); }
 .flashback-button:disabled { opacity: .45; }
 .flashback-button[hidden], .flashback-panel[hidden], .flashback-counter[hidden] { display: none; }
 
@@ -48,7 +48,7 @@
   color: #f4f6fa;
 }
 .flashback-heading { display: flex; align-items: baseline; justify-content: space-between; }
-.flashback-heading strong { color: #e4bd70; font-size: 11px; letter-spacing: .08em; }
+.flashback-heading strong { color: var(--accent); font-size: 11px; letter-spacing: .08em; }
 .flashback-heading output { font-size: 18px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 /* A faixa de toque é bem mais alta que a barra desenhada. */
 .flashback-bar { position: relative; height: 40px; touch-action: none; cursor: pointer; }
@@ -63,7 +63,7 @@
   content: "";
 }
 /* O trecho entre o ponto escolhido e o agora é o que será refeito. */
-.flashback-bar::after { left: calc(var(--share, 1) * 100%); width: calc((1 - var(--share, 1)) * 100%); background: #c99b45; }
+.flashback-bar::after { left: calc(var(--share, 1) * 100%); width: calc((1 - var(--share, 1)) * 100%); background: var(--accent); }
 .flashback-bar i {
   position: absolute;
   z-index: 1;
@@ -88,7 +88,7 @@
   letter-spacing: .05em;
   touch-action: manipulation;
 }
-.flashback-box .main { border-color: #c99b45; background: #c99b45; color: #111722; }
+.flashback-box .main { border-color: transparent; background: var(--accent-fill); color: #fff; }
 .flashback-box p { display: none; margin: 2px 0 0; grid-column: 1 / -1; color: #b6c2d1; font-size: 11px; text-align: center; }
 .is-gamepad .flashback-box p { display: block; }
 /* A contagem não cobre os toques: dá para já segurar o pedal. */
@@ -108,3 +108,8 @@
 @media (orientation: portrait) and (max-width: 900px) {
   .flashback-button, .flashback-panel { display: none; }
 }
+.flashback-box { border: 0; border-top: 3px solid var(--accent); border-radius: 0; }
+.flashback-box button { border: 0; border-radius: 0; clip-path: var(--cut); font: italic 700 18px/1 var(--display); }
+.flashback-box .main { background: var(--accent-fill); color: #fff; }
+.flashback-heading strong { font: italic 800 15px/1 var(--display); }
+.flashback-counter { font: italic 800 112px/1 var(--display); }

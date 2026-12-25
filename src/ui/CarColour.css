@@ -10,7 +10,7 @@
   border-radius: 50%;
   touch-action: manipulation;
 }
-.colour-picker.colour-picker button[aria-pressed='true'] { border-color: #ffffff; box-shadow: 0 0 0 2px #c99b45; }
+.colour-picker.colour-picker button[aria-pressed='true'] { border-color: #ffffff; box-shadow: 0 0 0 2px var(--accent); }
 .colour-picker.colour-picker button:disabled { opacity: .25; }
 .settings-row .colour-picker { gap: 5px; }
 .settings-row .colour-picker.colour-picker button { width: 28px; height: 28px; }

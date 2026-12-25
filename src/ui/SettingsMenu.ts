@@ -1,4 +1,5 @@
 import './SettingsMenu.css';
+import { icon, type IconName } from './icons';
 
 // Menu de pausa. A primeira tela é a pausa (retomar e sair); as opções ficam em
 // "Configurações", separadas por assunto. Quem usa decide o que pausar (onToggle)
@@ -8,15 +9,22 @@ const GEAR_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="curre
 
 /** As categorias, na ordem em que aparecem. */
 const CATEGORIES = [
-  ['sound', 'Som', 'Ligar e volume'],
-  ['controls', 'Controles', 'Toque, giroscópio e controle'],
-  ['driving', 'Pilotagem', 'Ajudas, adversário e relatório'],
-  ['graphics', 'Gráficos', 'Qualidade, sombras e FPS'],
-  ['view', 'Tela e câmera', 'Câmera, tela cheia e layout'],
-  ['car', 'Carro', 'Cor do carro'],
+  ['sound', 'Som', 'Ligar e volume', 'sound'],
+  ['controls', 'Controles', 'Toque, giroscópio e controle', 'wheel'],
+  ['driving', 'Pilotagem', 'Ajudas, adversário e relatório', 'helmet'],
+  ['graphics', 'Gráficos', 'Qualidade, sombras e FPS', 'screen'],
+  ['view', 'Tela e câmera', 'Câmera, tela cheia e layout', 'camera'],
+  ['car', 'Carro', 'Cor do carro', 'car'],
 ] as const;
 export type SettingsCategory = typeof CATEGORIES[number][0];
 type Page = 'pause' | 'settings' | SettingsCategory;
+
+/** Um número do quadro da corrida na pausa. */
+export interface PauseStat {
+  label: string;
+  value: string;
+  accent?: boolean;
+}
 
 export class SettingsMenu {
   private readonly button: HTMLButtonElement;
@@ -26,6 +34,9 @@ export class SettingsMenu {
   private readonly backButton: HTMLButtonElement;
   private readonly closeButton: HTMLButtonElement;
   private page: Page = 'pause';
+  private readonly summaryBox = document.createElement('div');
+  /** Como está a corrida; lido cada vez que o menu abre. */
+  summary: () => PauseStat[] = () => [];
   /** Aberto fora de uma corrida: vai direto para as configurações. */
   private settingsOnly = false;
 
@@ -70,18 +81,20 @@ export class SettingsMenu {
       body.append(page);
     }
     this.pages.get('pause')!.append(
-      menuButton('RETOMAR', 'menu-primary', () => this.setOpen(false)),
-      menuButton('CONFIGURAÇÕES', '', () => this.show('settings')),
+      menuButton('RETOMAR', 'menu-primary', () => this.setOpen(false), 'play'),
+      menuButton('CONFIGURAÇÕES', '', () => this.show('settings'), 'gear'),
     );
-    for (const [id, label, hint] of CATEGORIES) {
-      const button = menuButton(label, 'settings-category', () => this.show(id));
+    for (const [id, label, hint, picture] of CATEGORIES) {
+      const button = menuButton(label, 'settings-category', () => this.show(id), picture);
       button.dataset.category = id;
       const small = document.createElement('small');
       small.textContent = hint;
-      button.append(small);
+      button.querySelector('span')!.append(small);
       this.pages.get('settings')!.append(button);
     }
 
+    this.summaryBox.className = 'pause-summary';
+    this.overlay.append(this.summaryBox);
     parent.append(this.button, this.overlay);
   }
 
@@ -95,8 +108,8 @@ export class SettingsMenu {
   }
 
   /** Um botão a mais na tela de pausa, abaixo de "Configurações". */
-  addAction(label: string, run: () => void) {
-    const button = menuButton(label, '', run);
+  addAction(label: string, run: () => void, picture: IconName) {
+    const button = menuButton(label, '', run, picture);
     this.pages.get('pause')!.append(button);
     return button;
   }
@@ -113,6 +126,7 @@ export class SettingsMenu {
       for (const button of this.overlay.querySelectorAll<HTMLButtonElement>('.settings-category')) {
         button.hidden = !this.pages.get(button.dataset.category as SettingsCategory)!.childElementCount;
       }
+      this.fillSummary();
       this.show(this.settingsOnly ? 'settings' : 'pause');
     }
     this.overlay.hidden = !open;
@@ -120,9 +134,22 @@ export class SettingsMenu {
     this.onToggle(open);
   }
 
+  private fillSummary() {
+    this.summaryBox.replaceChildren(...this.summary().map(({ label, value, accent }) => {
+      const box = document.createElement('div'), name = document.createElement('span'), number = document.createElement('strong');
+      box.classList.toggle('is-accent', !!accent);
+      name.textContent = label;
+      number.textContent = value;
+      box.append(name, number);
+      return box;
+    }));
+  }
+
   private show(page: Page) {
     this.page = page;
     for (const [id, element] of this.pages) element.hidden = id !== page;
+    this.overlay.classList.toggle('is-pause', page === 'pause');
+    this.summaryBox.hidden = page !== 'pause' || !this.summaryBox.childElementCount;
     this.overlay.querySelector('.settings-header strong')!.textContent = page === 'pause'
       ? 'PAUSA'
       : page === 'settings' ? 'CONFIGURAÇÕES' : CATEGORIES.find(([id]) => id === page)![1].toUpperCase();
@@ -137,11 +164,14 @@ export class SettingsMenu {
   }
 }
 
-function menuButton(label: string, className: string, run: () => void) {
+function menuButton(label: string, className: string, run: () => void, picture: IconName) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `menu-button ${className}`.trim();
-  button.textContent = label;
+  const text = document.createElement('span');
+  text.textContent = label;
+  button.innerHTML = icon(picture);
+  button.append(text);
   button.addEventListener('click', run);
   return button;
 }

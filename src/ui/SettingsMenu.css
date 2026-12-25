@@ -1,22 +1,3 @@
-.gear-button {
-  position: absolute;
-  z-index: 7;
-  top: 8px;
-  right: 10px;
-  display: grid;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid #52647a;
-  border-radius: 50%;
-  background: rgba(8, 13, 22, .88);
-  color: #f4f6fa;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-.gear-button svg { width: 24px; height: 24px; }
-
 /* Acima dos controles e do rótulo de versão (z-index 25). */
 .settings-overlay {
   position: fixed;
@@ -30,18 +11,17 @@
     max(10px, env(safe-area-inset-right))
     max(8px, env(safe-area-inset-bottom))
     max(10px, env(safe-area-inset-left));
-  background: rgba(3, 6, 11, .6);
+  background: rgba(6, 9, 15, .62);
 }
 .settings-overlay[hidden] { display: none; }
 .settings-panel {
   display: flex;
   flex-direction: column;
-  width: min(560px, 100%);
+  width: min(580px, 100%);
   max-height: 100%;
-  border: 1px solid #34465d;
-  border-radius: 16px;
-  background: rgba(8, 13, 22, .97);
-  color: #f4f6fa;
+  border-top: 3px solid var(--accent);
+  background: rgba(8, 11, 18, .96);
+  color: var(--ink);
   box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
 }
 .settings-header {
@@ -50,27 +30,25 @@
   align-items: center;
   gap: 8px;
   min-height: 55px;
-  padding: 9px 12px;
-  border-bottom: 1px solid #28384b;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
 }
-.settings-header div { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.settings-header strong { color: #e4bd70; font-size: 13px; letter-spacing: .12em; }
-.settings-header span { color: #8494a8; font-size: 10px; }
+.settings-header div { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.settings-header strong { font: italic 800 25px/1 var(--display); }
+.settings-header span { color: var(--muted); font-size: 10px; }
 .settings-back, .settings-close {
   grid-row: 1;
   min-height: 36px;
-  padding: 8px 12px;
-  border: 1px solid #52647a;
-  border-radius: 9px;
-  background: #172538;
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 800;
+  padding: 6px 14px;
+  border: 0;
+  background: var(--key);
+  clip-path: var(--cut);
+  color: var(--ink);
+  font: italic 700 15px/1 var(--display);
   touch-action: manipulation;
 }
 .settings-back { grid-column: 1; justify-self: start; }
-.settings-close { grid-column: 3; justify-self: end; border-color: #c99b45; background: #c99b45; color: #111722; }
+.settings-close { grid-column: 3; justify-self: end; background: var(--accent-fill); color: #fff; }
 .settings-back[hidden], .settings-close[hidden] { display: none; }
 /* Em telas muito baixas o conteúdo rola dentro do painel. */
 .settings-body {
@@ -80,28 +58,99 @@
   overscroll-behavior: contain;
 }
 .settings-body, .settings-body * { touch-action: pan-y; }
-.settings-page { display: flex; flex-direction: column; gap: 10px; }
+.settings-page { display: flex; flex-direction: column; gap: 9px; }
 .settings-page[hidden] { display: none; }
-.settings-page[data-page="pause"] { width: min(280px, 100%); margin: 0 auto; }
 .settings-page[data-page="settings"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .settings-page[data-page="settings"][hidden] { display: none; }
 .menu-button {
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid #52647a;
-  border-radius: 10px;
-  background: #172538;
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: .06em;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 8px 18px;
+  border: 0;
+  background: var(--key);
+  clip-path: var(--cut);
+  color: var(--ink);
+  font: italic 800 21px/1.05 var(--display);
+  text-align: left;
+  text-transform: uppercase;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
+.menu-button:active { filter: brightness(1.35); }
 .menu-button[hidden] { display: none; }
-.menu-primary { min-height: 52px; border-color: #c99b45; background: #c99b45; color: #111722; font-size: 14px; }
-.settings-category { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 56px; text-align: left; text-transform: uppercase; }
-.settings-category small { color: #8494a8; font-size: 10px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.menu-button .icon { flex: none; width: 21px; height: 21px; color: var(--accent); }
+.menu-primary { border: 2px solid #fff; background: var(--accent-fill); }
+.menu-primary .icon { color: #fff; }
+.settings-category { min-height: 56px; font-size: 19px; border-left: 3px solid var(--edge); }
+.settings-category span { display: flex; flex-direction: column; gap: 2px; }
+.settings-category small { color: var(--muted); font: 500 10px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-transform: none; }
+
+/* A pausa é um painel lateral inclinado, com a corrida desfocada ao lado. */
+.settings-overlay.is-pause {
+  display: block;
+  padding: 0;
+  background: rgba(6, 9, 15, .5);
+  -webkit-backdrop-filter: blur(4px) saturate(.6);
+  backdrop-filter: blur(4px) saturate(.6);
+}
+.settings-overlay.is-pause[hidden] { display: none; }
+.is-pause .settings-panel {
+  --inset: max(28px, env(safe-area-inset-left));
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--inset) + 372px);
+  max-width: 100%;
+  padding: max(8px, env(safe-area-inset-top)) 72px max(8px, env(safe-area-inset-bottom)) var(--inset);
+  border: 0;
+  background: rgba(8, 11, 18, .95);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 42px) 100%, 0 100%);
+  box-shadow: none;
+}
+.is-pause .settings-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  clip-path: polygon(calc(100% - 5px) 0, 100% 0, calc(100% - 42px) 100%, calc(100% - 47px) 100%);
+  pointer-events: none;
+}
+.is-pause .settings-header { display: flex; min-height: 0; padding: 8px 0 4px; border: 0; }
+.is-pause .settings-header div { align-items: flex-start; }
+.is-pause .settings-header strong { font-size: 40px; }
+.is-pause .settings-header span { font-size: 11px; }
+.is-pause .settings-body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 6px 0; }
+.is-pause .settings-page[data-page="pause"] { flex: 0 0 auto; margin: auto 0; }
+.is-pause .menu-button { min-height: 52px; font-size: 23px; }
+
+/* Como está a corrida pausada. */
+.pause-summary {
+  position: absolute;
+  right: max(28px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  border-top: 3px solid var(--accent);
+  background: var(--panel);
+  color: var(--ink);
+}
+.pause-summary[hidden] { display: none; }
+.pause-summary div { padding: 8px 16px; border-left: 1px solid var(--line); }
+.pause-summary div:first-child { border: 0; }
+.pause-summary span { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.pause-summary strong { font: italic 800 30px/1.1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pause-summary .is-accent strong { color: var(--accent); }
+/* Tela estreita: sem espaço ao lado do painel. */
+@media (max-width: 620px) { .pause-summary { display: none; } }
+@media (max-height: 340px) {
+  .is-pause .menu-button { min-height: 44px; font-size: 20px; }
+  .is-pause .settings-header strong { font-size: 30px; }
+}
+@media (min-height: 700px) and (min-width: 1100px) {
+  .is-pause .settings-panel { --inset: 40px; zoom: 1.3; }
+  .pause-summary { zoom: 1.3; }
+}
+
 .settings-row {
   display: flex;
   align-items: center;
@@ -134,7 +183,7 @@
 
 .choice-buttons { display: flex; gap: 4px; }
 .settings-panel .settings-row .choice-buttons button { min-width: 0; padding: 6px 8px; white-space: nowrap; }
-.settings-panel .settings-row .choice-buttons button[aria-pressed="true"] { border-color: #c99b45; background: #c99b45; color: #111722; }
+.settings-panel .settings-row .choice-buttons button[aria-pressed="true"] { border-color: transparent; background: var(--accent-fill); color: #fff; }
 .fps-badge {
   position: absolute;
   z-index: 4;
@@ -164,3 +213,15 @@
 
 .graphics-options { display: flex; flex-direction: column; gap: 10px; }
 .graphics-options p { margin: -4px 0 0; color: #8494a8; font-size: 9px; line-height: 1.4; }
+
+.settings-panel .settings-row { min-height: 40px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.settings-panel .settings-row button:not([data-colour]), .settings-panel .tilt-actions button, .settings-panel .telemetry-actions button {
+  border: 0;
+  border-radius: 0;
+  background: var(--key);
+  font: italic 700 14px/1 var(--display);
+}
+.settings-panel .settings-row button[aria-pressed="true"]:not([data-colour]),
+.settings-panel .settings-row .choice-buttons button[aria-pressed="true"],
+.settings-panel .telemetry-actions [data-telemetry-copy] { background: var(--accent-fill); color: #fff; }
+.settings-panel .tilt-actions button, .settings-panel .telemetry-actions button { font-size: 13px; }

@@ -17,7 +17,7 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
-.trial-banner strong { color: #e4bd70; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.trial-banner strong { color: var(--accent); font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .trial-banner span { font-size: 12px; font-weight: 700; }
 
 /* Histórico, no canto direito do menu de abertura. */
@@ -37,12 +37,22 @@
   font-variant-numeric: tabular-nums;
 }
 .trial-banner[hidden], .trial-history[hidden] { display: none; }
-.trial-history h3 { margin: 0 0 2px; color: #e4bd70; font-size: 11px; letter-spacing: .1em; }
+.trial-history h3 { margin: 0 0 2px; color: var(--accent); font-size: 11px; letter-spacing: .1em; }
 .trial-history div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .trial-history span { color: #b6c2d1; font-size: 11px; }
 .trial-history strong { font-size: 12px; }
 .trial-history .trial-last strong { font-size: 18px; }
 .trial-history .trial-best { padding-bottom: 5px; }
-.trial-history .trial-best strong { color: #e4bd70; }
+.trial-history .trial-best strong { color: var(--accent); }
 .trial-history .trial-best:not(:last-child) { border-bottom: 1px solid #28384b; }
 .trial-history .trial-friend strong { color: #6fb0ff; }
+.trial-banner { border-radius: 0; border-bottom: 3px solid var(--accent); }
+.trial-banner strong { font: italic 800 32px/1.05 var(--display); }
+.trial-history { border: 0; border-right: 3px solid var(--accent); border-radius: 0; background: var(--panel); }
+.trial-history h3 { font: italic 800 15px/1 var(--display); }
+.trial-history strong { font: 700 15px/1.2 var(--display); }
+.trial-history .trial-last strong { font-size: 24px; }
+/* No canto de baixo: o de cima é do número do carro. */
+.start-menu .trial-history { top: auto; bottom: max(18px, env(safe-area-inset-bottom)); }
+/* No celular, só a última e a melhor: a lista inteira cobriria o carro. */
+@media (max-height: 500px) { .start-menu .trial-history div:not(.trial-last, .trial-best) { display: none; } }

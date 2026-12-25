@@ -664,6 +664,7 @@ async function startGame() {
   function repaintCars() {
     for (const visual of carVisuals.values()) visual.repaint(CAR_COLOURS[ownColour()].team);
     rival?.repaint(rivalTeam());
+    if (!classicCar) raceStart.showCar(CAR_COLOURS[ownColour()].team.number);
     carColour.show(ownColour(), online?.takenColours ?? []);
   }
   carColour.onChange = () => {
@@ -734,7 +735,7 @@ async function startGame() {
   menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB)', manualSwitch)] : []));
   if (rival) {
     if (online) {
-      menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); online.openPanel(); });
+      menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); online.openPanel(); }, 'people');
     }
     menu.add('driving', settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
       rivalChosen = on;
@@ -747,7 +748,17 @@ async function startGame() {
     raceSetup.add(settingsRow('Dificuldade', rival.difficultyControl));
     raceSetup.add(rival.card);
   }
-  menu.addAction('VOLTAR AO MENU', () => { menu.toggle(); quitRace(); });
+  menu.addAction('VOLTAR AO MENU', () => { menu.toggle(); quitRace(); }, 'home');
+  menu.summary = () => {
+    const { lap, lastLapMs, bestLapMs } = lapTimer.snapshot(), laps = session.totalLaps;
+    if (raceStart.inMenu) return [];
+    return [
+      { label: 'VOLTA', value: laps ? `${Math.min(Math.max(lap, 1), laps)}/${laps}` : String(Math.max(lap, 1)) },
+      ...(session.place === null ? [] : [{ label: 'POSIÇÃO', value: `${session.place}º`, accent: true }]),
+      { label: 'ÚLTIMA VOLTA', value: formatLapTime(lastLapMs) },
+      ...(laps ? [] : [{ label: 'MELHOR VOLTA', value: formatLapTime(bestLapMs) }]),
+    ];
+  };
   menu.add('graphics', graphics.element, settingsRow('FPS na pista', fpsDisplay.options));
   menu.add('driving', telemetryControls);
   // Depois de tudo que aparece na pista já estar criado.
@@ -894,7 +905,7 @@ async function startGame() {
       braking: input.brake || (input.assist?.brake ?? 0) > 0.1,
       wheelTravel: state.wheelTravel,
       // No retrovisor o carro é visto por fora, sem o interior.
-      cockpit: cameraSwitch.inside && !rearView && !careerPanel?.isOpen
+      cockpit: cameraSwitch.inside && !rearView && !careerPanel?.isOpen && !raceStart.inMenu
         ? { rpm: state.drivetrain?.rpm, gear: state.drivetrain?.gear, redline: CARS[carId()].spec.engine.redline, lapMs: lapState.elapsedMs }
         : undefined,
     });
@@ -931,7 +942,9 @@ async function startGame() {
     }
     refreshUpdateNotice();
 
-    if (careerPanel?.isOpen) garageView(delta, camera, car);
+    // No menu de abertura e na garagem, o carro visto de três quartos.
+    const showroom = !classicCar && (careerPanel?.isOpen || raceStart.inMenu);
+    if (showroom) garageView(delta, camera, car);
     else if (cameraSwitch.inside) cockpitCamera.update(running ? delta : 0, car, state.speedKmh, steering, rearView, gamepad.look);
     else chaseCamera.update(delta, visualPosition, visualQuaternion, state.speedKmh, gamepad.lookBack, gamepad.look);
 

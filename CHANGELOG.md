@@ -1,3 +1,15 @@
+## [0.52.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Menus com visual novo, a pedido do Asafe, que aprovou o desenho: painéis escuros com canto cortado, laranja de destaque, fonte esportiva (Barlow Condensed, SIL OFL) e ícones.
+- Menu inicial: o carro visto de três quartos, "Corrida rápida" em destaque, os outros modos em cartões e o número do carro no canto. O histórico da Tomada de tempo foi para o canto de baixo.
+- Pausa: painel lateral inclinado com a corrida desfocada e um quadro com a volta, a posição e a última volta.
+- Configurações, Configurar corrida, Carreira, resultado, sala online, classificação, flashback, editor de layout e tela de instalação no mesmo estilo. O painel de pilotagem na pista não mudou.
+
+### Validação
+- Navegador no computador, nos tamanhos de iPhone 14, iPhone SE e 1920×1080.
+- Não foi testada em iPhone nem com um controle de verdade.
+
 ## [0.51.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
