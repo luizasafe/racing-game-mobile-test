@@ -17,7 +17,7 @@ export interface FrameInfo {
   state: VehicleState;
   input: DrivingInput;
   lap: LapSnapshot;
-  steeringMode: 'toque' | 'volante' | 'giroscópio' | 'controle';
+  steeringMode: 'toque' | 'volante' | 'giroscópio' | 'controle' | 'teclado' | 'mouse';
   /** Ajudas de pilotagem ligadas agora. */
   assists: string[];
   /** Pista molhada. */

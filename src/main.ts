@@ -6,6 +6,8 @@ import { Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
 import { GamepadControls } from './input/GamepadControls';
+import { KeyboardMouseControls } from './input/KeyboardMouseControls';
+import './input/KeyboardMouseControls.css';
 import { MenuNavigator, type MenuScreen } from './input/MenuNavigator';
 import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { FrameBudget } from './diagnostics/FrameBudget';
@@ -823,7 +825,29 @@ async function startGame() {
       controls.stop();
     },
   });
-  menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB)', manualSwitch)] : []));
+  const keyboard = new KeyboardMouseControls(sceneElement, {
+    camera: () => cameraSwitch.toggle(),
+    flashback: () => { if (flashbackAllowed() && !flashback.active) flashback.open(); },
+    shift: (step) => { if (!raceStart.held) gearbox?.shift(step); },
+    menu: () => {
+      if (flashback.active) return flashback.cancel();
+      if (layoutEditor?.open) return layoutEditor.close();
+      if (menuOpen) return menu.back();
+      const back = menuScreen()?.back;
+      if (back) back();
+      else menu.toggle();
+    },
+    confirm: () => !menuOpen && !layoutEditor?.open && !online?.panel.open && advance(),
+    // Na escolha do flashback as setas também valem.
+    driving: () => flashback.active || (!paused && !menuScreen()),
+    // Com o teclado no comando, os botões de pilotagem saem da tela.
+    activeChanged: (active) => {
+      sceneElement.classList.toggle('is-keyboard', active);
+      controls.releaseAll();
+      controls.stop();
+    },
+  });
+  menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual (LB/RB ou Q/E)', manualSwitch)] : []), ...(IS_COMPUTER ? [keyboard.element] : []));
   if (rival) {
     if (online) {
       menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); online.openPanel(); }, 'people');
@@ -955,16 +979,18 @@ async function startGame() {
     if (gamepad.active) menuNavigator.sync(menuScreen());
     if (flashback.active && gearbox) {
       const tilt = padInput?.steering ?? 0;
-      flashback.update(delta, padInput ? Number(padInput.right) - Number(padInput.left) || (Math.abs(tilt) > 0.2 ? Math.sign(tilt) : 0) : 0);
+      flashback.update(delta, keyboard.sideways || (padInput ? Number(padInput.right) - Number(padInput.left) || (Math.abs(tilt) > 0.2 ? Math.sign(tilt) : 0) : 0));
       state = gearbox.read();
     }
     const running = !paused || !state;
     if (running) raceStart.update(delta);
-    let input = padInput ?? controls.getInput();
-    if (!padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
+    // Controle de videogame parado não impede o teclado.
+    const keys = !padInput || keyboard.busy ? keyboard.getInput() : undefined;
+    let input = keys ?? padInput ?? controls.getInput();
+    if (!keys && !padInput) input.steering = tiltSteering.getSteering(delta) ?? input.steering;
     const stopped = raceStart.held || session.finished || (!paused && (menuOpen || !!layoutEditor?.open || raceSetup.isOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
-    if (gearbox) gearbox.manualGearbox = manualChosen && gamepad.active && !trial?.driving;
+    if (gearbox) gearbox.manualGearbox = manualChosen && (gamepad.active || keyboard.active) && !trial?.driving;
     if (state) input.assist = assists?.update(state);
     if (running && state) {
       input = trial?.drive(delta, state) ?? input;
@@ -1005,8 +1031,8 @@ async function startGame() {
     if (running && canRewind) flashback.record(delta, takeMoment);
     flashbackPanel.update(canRewind);
     // Retrovisor e vista: do controle ou do dedo na tela.
-    const lookBack = gamepad.lookBack || controls.lookBack;
-    const look = controls.look ?? gamepad.look;
+    const lookBack = gamepad.lookBack || controls.lookBack || keyboard.lookBack;
+    const look = keyboard.look ?? controls.look ?? gamepad.look;
     const rearView = lookBack || stickLooksBack(look);
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
@@ -1070,7 +1096,7 @@ async function startGame() {
     const inLobby = !!lobby?.ready && raceStart.inMenu && !layoutEditor?.open;
     // A nitidez da pista só se ajusta com ela na tela.
     if (!inLobby) resolution.frame(frameMs);
-    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [], wet });
+    if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: keys ? (keys.steering === undefined ? 'teclado' : 'mouse') : padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [], wet });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const fps = String(Math.round(frames * 1000 / duration));
@@ -1110,6 +1136,7 @@ async function startGame() {
     renderer.setAnimationLoop(null);
     controls.dispose();
     gamepad.dispose();
+    keyboard.dispose();
     tiltSteering.dispose();
     engineAudio.dispose();
     vehicle.dispose();

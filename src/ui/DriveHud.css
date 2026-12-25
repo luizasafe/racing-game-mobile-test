@@ -43,7 +43,7 @@
   left: auto;
   transform: none;
 }
-.is-gamepad .touch-controls ~ .drive-cluster:not(.is-inside) {
+:is(.is-gamepad, .is-keyboard) .touch-controls ~ .drive-cluster:not(.is-inside) {
   right: auto;
   left: 50%;
   transform: translateX(-50%);
