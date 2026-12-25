@@ -1,10 +1,10 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.58.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.59.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
-- Visual dos menus (cores, fonte e canto cortado): `src/ui/theme.css`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
+- Visual do jogo (cores, fonte, luz e margens do recorte do iPhone: `--side-left` e `--side-right`): `src/ui/theme.css`. Botões de texto e o traço de luz de todas as telas: `src/ui/light.css`. Chave de duas palavras: `src/ui/switchWords.ts`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
 - Menu inicial: `src/ui/RaceStart.ts` e `.css`; a fila de modos (arrasto, toque, setas) é `src/ui/ModeRow.ts`. Modo novo entra na lista `modes` de `RaceStart.ts`. Quadro da corrida na pausa: `menu.summary` em `main.ts`.
 - Lobby, a garagem ao fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, qualidade), `room.ts` (paredes, chão e luz já calculada), `trackLight.ts` (luminária com o traçado). O que ele mostra em cada tela: `lobbyView` em `main.ts`. Imagens em `src/lobby/assets`; a luz (`light.webp`) é calculada no Blender, então mudar a sala ou a luminária pede calcular de novo.
 - Transição de tela inteira: `src/ui/ScreenTransition.ts` e `.css`; para usar em uma tela nova, chame `travel` em `main.ts`.
@@ -73,8 +73,8 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Efeitos: chuva `src/effects/Rain.ts`; marcas de pneu `TyreMarks.ts`; fumaça `TyreSmoke.ts`.
 
 ## HUD
-- Velocímetro, conta-giros, marcha e mapa: `src/ui/DriveHud.ts` e `DriveHud.css`.
-- Tabela de tempos ao vivo (quem está à frente e atrás), dentro do painel de voltas (`.lap-display`, `main.ts` e `style.css`): `src/ui/TimingTower.ts` e `TimingTower.css`; a conta dos segundos é `src/racing/gapClock.ts`. Os carros são juntados em `towerCars` (`main.ts`).
+- Velocidade, giro, marcha e mapa: `src/ui/DriveHud.ts` e `DriveHud.css`. Posição, volta e tempos: `src/ui/LapPanel.ts` e `.css`. Botões do alto à direita: `src/style.css`.
+- Tabela de tempos ao vivo (quem está à frente e atrás), dentro do painel de voltas: `src/ui/TimingTower.ts` e `TimingTower.css`; a conta dos segundos é `src/racing/gapClock.ts`. Os carros são juntados em `towerCars` (`main.ts`).
 - FPS e quadro: `src/diagnostics/FpsDisplay.ts`, `FrameBudget.ts`.
 - Gravação de telemetria: `src/diagnostics/TelemetryRecorder.ts`.
 
@@ -84,6 +84,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## Controles
 - Toque (botões e volante na tela): `src/input/TouchControls.ts`, `SteeringWheel.ts`.
+- Freio que vira ré com o carro parado, para todos os controles: `src/input/BrakeReverse.ts`.
 - Inclinação do celular: `src/input/TiltSteering.ts`.
 - Controle de videogame: `src/input/GamepadControls.ts`.
 - Teclado e mouse no computador (teclas, direção pelo mouse, olhar em volta): `src/input/KeyboardMouseControls.ts` e `.css`; o que cada tecla faz no jogo é ligado em `main.ts` (`keyboard`).

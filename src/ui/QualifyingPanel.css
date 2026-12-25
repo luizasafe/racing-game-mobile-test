@@ -3,13 +3,9 @@
   z-index: 5;
   top: 46px;
   left: 50%;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(8, 13, 22, .88);
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .08em;
+  color: #fff;
+  font: italic 800 19px/1 var(--display);
+  text-shadow: var(--lift);
   white-space: nowrap;
   transform: translateX(-50%);
   pointer-events: none;
@@ -19,32 +15,14 @@
   z-index: 8;
   top: 50%;
   left: 50%;
-  width: 280px;
-  padding: 14px 16px;
-  border: 1px solid #52647a;
+  width: 390px;
+  padding: 18px 22px 12px;
   border-radius: 14px;
-  background: rgba(8, 13, 22, .94);
+  background: rgba(5, 6, 10, .82);
   color: #f4f6fa;
   transform: translate(-50%, -50%);
 }
 .quali-banner[hidden], .quali-card[hidden] { display: none; }
-.quali-card h3 { margin: 0; font-size: 14px; letter-spacing: .08em; }
-.quali-card ol { margin: 10px 0 12px; padding-left: 22px; font-size: 15px; line-height: 1.8; }
-.quali-card div { display: flex; gap: 8px; }
-.quali-card button {
-  flex: 1;
-  min-height: 44px;
-  border: 1px solid #52647a;
-  border-radius: 10px;
-  background: rgba(23, 37, 56, .92);
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  touch-action: manipulation;
-}
-.quali-card [data-race] { border-color: transparent; background: var(--accent-fill); color: #fff; }
-.quali-card { border: 0; border-top: 3px solid var(--accent); border-radius: 0; }
-.quali-card h3 { font: italic 800 22px/1 var(--display); letter-spacing: 0; }
-.quali-card button { border: 0; border-radius: 0; clip-path: var(--cut); font: italic 700 17px/1 var(--display); }
-.quali-card ol { font-family: var(--display); font-weight: 700; font-size: 18px; }
+.quali-card h3 { margin: 0; font: italic 800 26px/1 var(--display); }
+.quali-card ol { margin: 10px 0 12px; padding-left: 22px; font: 700 20px/1.6 var(--display); }
+.quali-card div { display: flex; align-items: center; gap: 28px; }

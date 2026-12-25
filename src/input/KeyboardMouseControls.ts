@@ -5,12 +5,12 @@ import { savedSwitch, settingsRow } from '../ui/SettingsMenu';
 // Teclado e mouse, para jogar no computador. O volante das teclas gira aos poucos, como
 // nas setas do celular. O mouse olha em volta e, se o jogador ligar, também vira o carro.
 
-type Command = 'left' | 'right' | 'accelerate' | 'brake' | 'reverse' | 'lookBack';
+type Command = 'left' | 'right' | 'accelerate' | 'brake' | 'lookBack';
 
 const DRIVING: Record<string, Command> = {
   KeyW: 'accelerate', ArrowUp: 'accelerate', KeyS: 'brake', ArrowDown: 'brake',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  KeyR: 'reverse', KeyB: 'lookBack',
+  KeyB: 'lookBack',
 };
 
 /** Quanto da largura da tela o mouse arrasta para a vista ficar de costas, e a folga de um clique. */
@@ -48,7 +48,7 @@ export class KeyboardMouseControls {
   constructor(private readonly surface: HTMLElement, private readonly actions: KeyboardActions) {
     this.element.className = 'keyboard-settings';
     const list = document.createElement('p');
-    list.textContent = 'W/S ou ↑/↓ aceleram e freiam, A/D ou ←/→ viram, R é ré. C troca a câmera, B segurado olha para trás, F abre o flashback, Q/E trocam a marcha no manual, Esc ou P pausa. Enter confirma. Arraste o mouse para olhar em volta. Com a direção pelo mouse, o carro segue o ponteiro, o botão esquerdo acelera e o direito freia.';
+    list.textContent = 'W/S ou ↑/↓ aceleram e freiam, A/D ou ←/→ viram. Com o carro parado, o freio dá ré. C troca a câmera, B segurado olha para trás, F abre o flashback, Q/E trocam a marcha no manual, Esc ou P pausa. Enter confirma. Arraste o mouse para olhar em volta. Com a direção pelo mouse, o carro segue o ponteiro, o botão esquerdo acelera e o direito freia e dá ré.';
     this.element.append(settingsRow('Dirigir com o mouse',
       savedSwitch('racing-lab-mouse-steering', (on) => { this.mouseSteering = on; this.releaseAll(); })), list);
 
@@ -119,7 +119,7 @@ export class KeyboardMouseControls {
       right: this.pressing('right'),
       accelerate: this.pressing('accelerate') || this.mouseButtons.has(0),
       brake: this.pressing('brake') || this.mouseButtons.has(2),
-      reverse: this.pressing('reverse'),
+      reverse: false,
     };
     // As teclas de virar passam à frente do mouse.
     if (this.mouseSteering && !input.left && !input.right) {

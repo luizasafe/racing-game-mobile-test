@@ -1,3 +1,4 @@
+import { switchWords } from '../ui/switchWords';
 import { NOT_IN_MIRRORS } from '../graphics/layers';
 import * as THREE from 'three';
 import type { CarModel } from '../physics/carSpecs';
@@ -112,7 +113,7 @@ export class BrakingGuide {
   private apply(enabled: boolean) {
     this.enabled = enabled;
     this.mesh.visible = enabled;
-    this.toggleButton.textContent = enabled ? 'LIGADA' : 'DESLIGADA';
+    switchWords(this.toggleButton, ['LIGADA', 'DESLIGADA'], enabled);
     this.toggleButton.setAttribute('aria-pressed', String(enabled));
   }
 

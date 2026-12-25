@@ -5,42 +5,29 @@
   inset: 0;
   display: flex;
   align-items: center;
-  padding: 10px 12px 10px max(20px, env(safe-area-inset-left));
-  background: linear-gradient(90deg, rgba(6, 9, 15, .95), rgba(6, 9, 15, .8) 58%, rgba(5, 9, 16, .15) 82%);
+  padding: 12px var(--side-right) max(10px, env(safe-area-inset-bottom)) var(--side-left);
+  background: linear-gradient(90deg, rgba(5, 6, 10, .9) 24%, rgba(5, 6, 10, .62) 50%, rgba(5, 6, 10, 0) 76%);
 }
 .race-setup[hidden] { display: none; }
 .setup-card { display: flex; flex-direction: column; gap: 10px; width: min(430px, 100%); max-height: 100%; }
 .setup-card h2 { margin: 0; color: var(--ink); font: italic 800 32px/1 var(--display); text-transform: uppercase; }
-.setup-rows, .setup-card dl { display: flex; flex-direction: column; gap: 6px; min-height: 0; margin: 0; overflow-y: auto; touch-action: pan-y; }
-.setup-row, .setup-rows .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.setup-rows span { color: var(--muted); font-size: 12px; font-weight: 700; }
-.setup-row > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
-.setup-card button, .setup-card select {
-  min-height: 38px;
-  min-width: 42px;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 0;
-  background: rgba(30, 37, 50, .94);
-  color: var(--ink);
-  font: italic 700 15px/1.1 var(--display);
-  letter-spacing: .02em;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-.setup-card button:active { filter: brightness(1.35); }
-.setup-card button[aria-pressed="true"] { background: var(--accent-fill); color: #fff; }
-.setup-actions { display: flex; gap: 8px; }
-.setup-actions button { min-height: 46px; padding-inline: 18px; font-size: 19px; clip-path: var(--cut); }
-.setup-actions .setup-go { flex: 1; border: 2px solid #fff; background: var(--accent-fill); color: #fff; font-weight: 800; font-size: 22px; }
+.setup-rows, .setup-card dl { display: flex; flex-direction: column; gap: 2px; min-height: 0; margin: 0 -10px; padding: 0 10px; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; }
+.setup-row, .setup-rows .settings-row { display: flex; align-items: center; justify-content: flex-start; gap: 14px; }
+:is(.setup-row, .setup-rows .settings-row) > span { flex: 0 0 104px; }
+.setup-row > span { color: rgba(255, 255, 255, .8); font: 600 17px/1.1 var(--display); }
+.setup-row > div { display: flex; flex-wrap: wrap; }
+.setup-row > div { gap: 0 20px; }
+.setup-actions { display: flex; align-items: center; gap: 34px; }
+.setup-actions button { min-height: 50px; font-size: 23px; }
 
-.setup-card dl div { display: flex; justify-content: space-between; gap: 14px; color: #f4f6fa; font-size: 13px; }
+.setup-card dl div { display: flex; justify-content: space-between; gap: 14px; color: #fff; font: 600 17px/1.35 var(--display); }
 .setup-card dt { color: var(--muted); }
-.setup-card dd { margin: 0; font: 700 16px/1.2 var(--display); font-variant-numeric: tabular-nums; }
-.setup-card dl .is-you, .setup-card .is-you dt { color: var(--accent); font-weight: 800; }
+.setup-card dd { margin: 0; font: italic 700 18px/1.25 var(--display); font-variant-numeric: tabular-nums; }
+.setup-card dl .is-you, .setup-card .is-you dt { color: var(--light); font-weight: 700; }
 .race-result .setup-card { width: min(300px, 100%); }
 
 /* Na configuração e no resultado, sem os controles de pilotagem. */
-.is-race-setup:not(.is-editing-layout) :is(.touch-controls, .reset-button, .drive-cluster, .track-map, .lap-display, .gear-button, .camera-button),
-.is-race-result:not(.is-editing-layout) :is(.touch-controls, .reset-button, .drive-cluster, .track-map, .lap-display, .camera-button) { display: none; }
+.is-race-setup:not(.is-editing-layout) :is(.touch-controls, .drive-cluster, .track-map, .lap-display, .gear-button, .camera-button),
+.is-race-result:not(.is-editing-layout) :is(.touch-controls, .drive-cluster, .track-map, .lap-display, .camera-button) { display: none; }
 .is-race-setup .start-menu { display: none; }
+@media (min-height: 700px) and (min-width: 1100px) { :is(.setup-card, .online-panel .start-card) { zoom: 1.4; } }

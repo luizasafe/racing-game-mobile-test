@@ -1,0 +1,46 @@
+/* Botões de texto e opções, iguais em todas as telas. Botão novo entra nestas listas. */
+
+/* Todo botão das telas: só a palavra. */
+:where(.settings-panel, .setup-card, .start-card, .quali-card, .flashback-box, .layout-toolbar, .install-gate) button:not([data-colour]) {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--dim);
+  font: italic 800 20px/1 var(--display);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.settings-panel, .setup-card, .start-card, .quali-card, .flashback-box, .layout-toolbar, .install-gate) button:not([data-colour]):active { color: #fff; }
+:is(.settings-panel, .setup-card) button:disabled { opacity: .4; }
+
+/* O botão principal de cada tela. */
+:is(.settings-panel .menu-primary, .setup-card .setup-go, .start-card .start-race, .quali-card [data-race], .flashback-box .main, .layout-toolbar [data-done], .install-gate .install-now, .settings-panel [data-telemetry-copy]) { color: #fff; }
+:is(.setup-card .setup-go, .start-card .start-race, .quali-card [data-race], .flashback-box .main, .install-gate .install-now) { font-size: 27px; }
+
+/* Aceso: o principal, o escolhido e a palavra que vale em uma chave. */
+.word-switch span { position: relative; display: inline-block; color: var(--dim); }
+.word-switch span + span { margin-left: 18px; }
+.word-switch .is-on, :is(.settings-panel, .setup-card) button[aria-pressed="true"]:not([data-colour], .word-switch, .career-event) { color: #fff; }
+:is(.lobby-go, .word-switch .is-on, .menu-primary, .setup-go, .start-card .start-race, .quali-card [data-race], .flashback-box .main, .layout-toolbar [data-done], .install-now, .update-notice button, .settings-category[data-last], .career-event[aria-pressed="true"] strong)::after,
+:is(.settings-panel, .setup-card) button[aria-pressed="true"]:not([data-colour], .word-switch, .career-event)::after {
+  position: absolute;
+  right: 0;
+  bottom: var(--line-at, 5px);
+  left: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--light);
+  box-shadow: var(--glow);
+  content: "";
+  pointer-events: none;
+}
+.word-switch .is-on { --line-at: -8px; }
+:is(.lobby-go, .menu-primary, .setup-go, .start-race):active::after { height: 5px; background: #fff; }

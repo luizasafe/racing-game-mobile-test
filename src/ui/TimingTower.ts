@@ -64,6 +64,8 @@ export class TimingTower {
   update(player: Omit<TowerCar, 'id' | 'name'>, others: readonly TowerCar[], running: boolean) {
     this.element.hidden = others.length === 0;
     if (!others.length) return;
+    // Com um adversário só, a posição grande já diz quem está na frente.
+    this.element.classList.toggle('is-duel', others.length === 1);
     const me: TowerCar = { ...player, id: PLAYER, name: 'Você' };
     const cars = [me, ...others].sort((a, b) => b.meters - a.meters);
     if (running) {

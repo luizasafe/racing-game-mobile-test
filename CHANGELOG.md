@@ -1,3 +1,14 @@
+## [0.59.0] — 2026-12-25
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Visual mais leve no jogo inteiro, a partir do conceito aprovado pelo Asafe: sem caixas, e o laranja só como luz embaixo do que está escolhido ou sendo tocado.
+- O jogo ocupa a tela inteira do iPhone, sem as faixas escuras dos lados; números e botões continuam fora do recorte da câmera.
+- Configurações e pausa viraram uma lista de nomes, com o carro ou a corrida à vista. As chaves mostram as duas opções, com a que vale acesa.
+- Corrida: posição, tempo e distância do rival soltos na tela; o mapa acende o trecho já andado da volta; o giro é uma linha de luz; as luzes de largada são cinco traços.
+- Última volta, melhor e tempo total aparecem por seis segundos ao cruzar a linha. Sem número de voltas, a melhor fica sempre à vista.
+- REINICIAR foi para o menu de pausa. No controle de videogame, Select continua reiniciando.
+- Ré no mesmo comando do freio, a pedido do Asafe, no toque, no teclado e no controle: com o carro parado, apertar o freio dá ré; quem freia e segue segurando sai de ré depois de 0,4 s. Saíram o botão R da tela, a tecla R e a ré no B/○.
+
 ## [0.58.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
 

@@ -31,13 +31,11 @@ const PIECES: readonly (readonly [string, string, string])[] = [
   ['zone-left', 'Seta esquerda', '.steer-zone.drive-left span'],
   ['zone-right', 'Seta direita', '.steer-zone.drive-right span'],
   ['auto-brake-left', 'Freio esquerdo', '.corner-pedals .left-brake'],
-  ['auto-reverse', 'Ré', '.corner-pedals .drive-reverse'],
   ['auto-brake', 'Freio direito', '.corner-pedals .drive-brake:not(.left-brake)'],
   ['left', 'Virar à esquerda', '.steering-cluster .drive-left'],
   ['right', 'Virar à direita', '.steering-cluster .drive-right'],
   ['brake', 'Freio', '.pedal-cluster .drive-brake'],
   ['accelerate', 'Acelerador', '.pedal-cluster .drive-accelerate'],
-  ['reverse', 'Ré', '.pedal-cluster .drive-reverse'],
 ];
 
 export class LayoutEditor {
@@ -127,10 +125,17 @@ export class LayoutEditor {
     return element.classList.contains('is-inside') ? `${id}-inside` : id;
   }
 
+  /** A tela sem as margens do recorte da câmera: nenhuma peça vai parar embaixo dele. */
+  private safeArea() {
+    const { left, top, width, height } = this.scene.getBoundingClientRect(), style = getComputedStyle(this.scene);
+    const inset = (side: string) => parseFloat(style.getPropertyValue(`--safe-${side}`)) || 0;
+    return new DOMRect(left + inset('left'), top, width - inset('left') - inset('right'), height);
+  }
+
   private apply() {
-    const area = this.scene.getBoundingClientRect();
+    const area = this.safeArea();
     for (const item of this.items) this.place(item, area);
-    if (this.open) this.drawBoxes(area);
+    if (this.open) this.drawBoxes(this.scene.getBoundingClientRect());
   }
 
   private place(item: Item, area: DOMRect) {
@@ -203,7 +208,7 @@ export class LayoutEditor {
 
   private drag(event: PointerEvent) {
     if (!this.selected || event.pointerId !== this.grip?.pointer) return;
-    const area = this.scene.getBoundingClientRect();
+    const area = this.safeArea();
     const key = this.key(this.selected);
     this.saved[key] = {
       ...this.saved[key],

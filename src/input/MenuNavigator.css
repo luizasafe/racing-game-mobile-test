@@ -1,15 +1,12 @@
 /* O botão marcado pelo controle de videogame. */
-.pad-focus {
-  filter: brightness(1.2);
-  clip-path: none !important;
-}
+.pad-focus.pad-focus { color: #fff; }
 /* O contorno é uma camada solta, por cima de tudo: nenhuma lista o corta. */
 .pad-ring {
   position: fixed;
   z-index: 90;
   pointer-events: none;
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 7px var(--accent), 0 0 18px var(--accent);
+  outline: 2px solid #fff;
+  outline-offset: 5px;
+  box-shadow: 0 0 22px 6px rgba(255, 106, 43, .35);
 }
 .pad-ring[hidden] { display: none; }

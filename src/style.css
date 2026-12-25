@@ -1,5 +1,6 @@
 
 @import './ui/theme.css';
+@import './ui/light.css';
 
 * { box-sizing: border-box; }
 
@@ -439,7 +440,7 @@ body, #app, #scene, #scene canvas {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 12px 14px max(12px, env(safe-area-inset-bottom));
+  padding: 0 var(--side-right) max(20px, env(safe-area-inset-bottom)) var(--side-left);
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
@@ -447,58 +448,42 @@ body, #app, #scene, #scene canvas {
 .control-cluster {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 14px;
   pointer-events: auto;
 }
+/* Só o desenho e um traço embaixo, que acende com o dedo; a área de toque é a caixa inteira. */
 .drive-button {
+  --size: 78px;
+  position: relative;
   display: grid;
   place-items: center;
-  width: var(--size, 70px);
-  height: var(--size, 70px);
-  padding: 0;
-  border: 2px solid rgba(255, 255, 255, .55);
-  border-radius: 50%;
-  background: rgba(10, 14, 22, .32);
-  color: rgba(255, 255, 255, .92);
-  font: inherit;
+  width: var(--size);
+  height: var(--size);
+  padding: 0 0 6px;
+  border: 0;
+  background: none;
+  color: #fff;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 .drive-button span, .steer-zone span { display: grid; place-items: center; pointer-events: none; }
-.drive-button svg, .steer-zone svg { width: 58%; height: 58%; }
 .drive-button span { width: 100%; height: 100%; }
-.drive-button b { font-size: 17px; font-weight: 800; }
-.drive-button.is-active {
-  background: rgba(255, 255, 255, .88);
-  border-color: #fff;
-  color: #111722;
-  transform: scale(.95);
-}
-.drive-left, .drive-right { --size: 76px; }
-.drive-brake { --size: 82px; border-color: rgba(255, 112, 100, .85); }
-.drive-accelerate { --size: 90px; border-color: rgba(100, 225, 165, .85); }
-.drive-reverse { --size: 46px; }
-.reset-button {
+.drive-button svg, .steer-zone svg { width: 64px; height: 64px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .75)); }
+.drive-button::after, .steer-zone span::after {
   position: absolute;
-  z-index: 7;
-  top: 12px;
-  right: 62px;
-  padding: 9px 12px;
-  border: 1px solid #52647a;
-  border-radius: 999px;
-  background: rgba(8, 13, 22, .88);
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  touch-action: manipulation;
+  right: 6px;
+  bottom: 0;
+  left: 6px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .6);
+  content: "";
 }
-@media (orientation: landscape) and (max-height: 600px) {
-  .touch-controls { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
-}
+:is(.drive-button, .steer-zone).is-active { color: #ffe3d3; }
+.drive-button.is-active::after, .steer-zone.is-active span::after { height: 4px; background: var(--light); box-shadow: var(--glow); }
 @media (orientation: portrait) and (max-width: 900px) {
-  .touch-controls, .reset-button { display: none; }
+  .touch-controls { display: none; }
 }
 
 
@@ -544,12 +529,11 @@ html, body, body *, body *::before, body *::after {
   bottom: max(16px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 18px;
   max-width: calc(100vw - 24px);
-  padding: 10px 12px;
-  border: 1px solid var(--accent);
+  padding: 4px 18px;
   border-radius: 14px;
-  background: rgba(8, 13, 22, .96);
+  background: rgba(8, 13, 22, .92);
   color: #f4f6fa;
   font-size: 12px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .4);
@@ -558,13 +542,13 @@ html, body, body *, body *::before, body *::after {
 .update-notice[hidden] { display: none; }
 .update-notice button {
   flex: 0 0 auto;
-  padding: 9px 12px;
+  position: relative;
+  min-height: 44px;
+  padding: 0 2px;
   border: 0;
-  border-radius: 9px;
-  background: var(--accent);
-  color: #111722;
-  font: inherit;
-  font-weight: 800;
+  background: none;
+  color: #fff;
+  font: italic 800 20px/1 var(--display);
   touch-action: manipulation;
 }
 
@@ -599,76 +583,12 @@ html, body, body *, body *::before, body *::after {
   grid-template-columns: 1fr;
   gap: 7px;
 }
-.telemetry-actions button {
-  min-height: 34px;
-  padding: 7px 8px;
-  border: 1px solid #52647a;
-  border-radius: 8px;
-  background: #172538;
-  color: #f4f6fa;
-  font: inherit;
-  font-size: 9px;
-  font-weight: 800;
-  touch-action: manipulation;
-}
-.telemetry-actions [data-telemetry-copy] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #111722;
-}
-/* Cronometragem de voltas e, embaixo, a tabela de tempos ao vivo: um painel só. */
-.lap-display {
-  position: absolute;
-  z-index: 5;
-  top: 10px;
-  left: 10px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3px 6px;
-  width: 204px;
-  padding: 6px 9px;
-  border: 1px solid rgba(230, 237, 245, .25);
-  border-radius: 12px;
-  background: rgba(8, 13, 22, .82);
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-.lap-display div { display: flex; flex-direction: column; gap: 1px; }
-.lap-display div[hidden] { display: none; }
-.lap-display span { color: #aab7c7; font-size: 8px; font-weight: 800; letter-spacing: .08em; }
-.lap-display strong { font-size: 11px; white-space: nowrap; }
-/* Dentro do carro, a caixa de velocidade fica no canto: o painel desce. */
-:has(> .drive-cluster.is-inside) > .lap-display { top: 52px; }
-.lap-display div:has(> [data-lap-time]) { grid-column: span 2; }
-.lap-display [data-lap-time] { color: #e4bd70; font-size: 15px; }
-@media (orientation: landscape) and (max-height: 600px) {
-  .lap-display [data-lap-time] { font-size: 14px; }
-}
-@media (orientation: portrait) and (max-width: 900px) {
-  .lap-display { display: none; }
-}
-
 /* Direção por toque ou inclinação do iPhone, dentro do menu de opções. */
 .control-cluster[hidden] { display: none; }
 .pedal-cluster { margin-left: auto; }
 .tilt-heading { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: var(--accent); letter-spacing: .08em; }
-.tilt-heading span { color: #55d69e; text-align: right; }
-.tilt-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.tilt-actions button {
-  flex: 1 1 auto;
-  min-height: 30px;
-  padding: 6px 8px;
-  border: 1px solid #52647a;
-  border-radius: 7px;
-  background: #172538;
-  color: #f4f6fa;
-  font: inherit;
-  font-weight: 800;
-  font-size: 8px;
-  touch-action: manipulation;
-}
-.tilt-actions button:disabled { opacity: .45; }
+.tilt-heading span { color: var(--muted); }
+.tilt-actions { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .tilt-sensitivity { display: flex; align-items: center; gap: 8px; margin-top: 7px; color: #aab7c7; }
 .tilt-sensitivity output { color: var(--accent); }
 .tilt-sensitivity input { flex: 1; min-width: 50px; accent-color: var(--accent); }
@@ -689,46 +609,44 @@ html, body, body *, body *::before, body *::after {
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
-/* Retrovisor: no alto, ao lado do mapa. */
-.mirror-button {
+/* Retrovisor: no alto, ao lado da câmera. */
+.mirror-button { top: 6px; right: calc(var(--tools-right) + 96px); pointer-events: auto; touch-action: none; }
+/* Os botões do alto à direita: só o desenho, em uma área de toque de 46 px. */
+:is(.gear-button, .camera-button, .mirror-button, .flashback-button) {
   position: absolute;
-  top: 108px;
-  right: 124px;
+  z-index: 7;
   display: grid;
-  width: 52px;
-  height: 52px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   place-items: center;
-  border: 2px solid rgba(255, 255, 255, .55);
-  border-radius: 50%;
-  background: rgba(10, 14, 22, .32);
-  color: rgba(255, 255, 255, .92);
-  pointer-events: auto;
-  touch-action: none;
+  border: 0;
+  background: none;
+  color: #fff;
   -webkit-tap-highlight-color: transparent;
 }
-.mirror-button svg { width: 70%; height: 70%; pointer-events: none; }
-.mirror-button.is-active { background: rgba(255, 255, 255, .88); border-color: #fff; color: #111722; }
+:is(.gear-button, .camera-button, .mirror-button, .flashback-button) svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); pointer-events: none; }
+:is(.gear-button, .camera-button, .mirror-button, .flashback-button):is(:active, .is-active) { color: var(--light); }
+#scene { --tools-right: calc(var(--side-right) - 9px); }
 .steer-zone {
   display: flex;
   align-items: flex-end;
-  padding: 0 18px 112px;
+  padding: 0 calc(var(--side-right) + 2px) 112px calc(var(--side-left) + 2px);
   border: 0;
   background: transparent;
+  color: #fff;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 .steer-zone.drive-right { justify-content: flex-end; }
 /* Só a seta é desenhada; a área de toque é a metade inteira. */
 .steer-zone span {
-  width: 76px;
-  height: 76px;
-  border: 2px solid rgba(255, 255, 255, .55);
-  border-radius: 50%;
-  background: rgba(10, 14, 22, .32);
-  color: rgba(255, 255, 255, .92);
+  position: relative;
+  width: 78px;
+  height: 78px;
+  padding-bottom: 6px;
+  color: inherit;
 }
-.steer-zone.is-active span { background: rgba(255, 255, 255, .88); border-color: #fff; color: #111722; }
 .is-tilt .steer-zone span { visibility: hidden; }
 .is-automatic .corner-pedals {
   position: relative;
@@ -738,61 +656,53 @@ html, body, body *, body *::before, body *::after {
   justify-content: space-between;
 }
 .corner-pedals button { pointer-events: auto; }
-.corner-pedals .drive-reverse { margin-bottom: 14px; }
 
 /* Controle de videogame no comando: os botões de pilotagem somem. */
 .is-gamepad .touch-controls { display: none; }
-.gamepad-settings p { margin: 6px 0 0; color: #aab7c7; font-size: 9px; line-height: 1.4; }
 
 /* Volante na tela, no canto de baixo à esquerda. */
 .steering-wheel { display: none; }
 .is-wheel:not(.is-tilt) .steering-wheel {
   position: absolute;
   bottom: max(10px, env(safe-area-inset-bottom));
-  left: 18px;
+  left: var(--side-left);
   display: block;
   width: 156px;
   height: 156px;
   border-radius: 50%;
-  background: rgba(10, 14, 22, .28);
-  color: rgba(255, 255, 255, .7);
+  color: rgba(255, 255, 255, .85);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7));
   pointer-events: auto;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 .steering-wheel span { display: block; width: 100%; height: 100%; padding: 10px; pointer-events: none; }
 .steering-wheel svg { width: 100%; height: 100%; }
-.steering-wheel.is-active { color: #fff; }
+.steering-wheel.is-active { color: var(--light); }
 .is-wheel .steering-cluster { display: none; }
 .is-wheel:not(.is-tilt) .steer-zones { display: none; }
 .is-wheel:not(.is-tilt) .left-brake { visibility: hidden; }
 
-/* Com o jogo pronto, a pista ocupa a tela inteira na horizontal. */
-@media (orientation: landscape) and (max-height: 600px) {
-  #app.is-ready {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding:
-      env(safe-area-inset-top)
-      env(safe-area-inset-right)
-      0
-      env(safe-area-inset-left);
-  }
-  #app.is-ready .hud, #app.is-ready .footer { display: none; }
-  #app.is-ready #scene { grid-column: 1; }
-  /* Versão no rodapé central, fora do velocímetro e dos controles. */
-  #app.is-ready ~ .build-info {
-    top: auto;
-    bottom: 3px;
-    left: 50%;
-    max-width: 200px;
-    padding: 2px 6px;
-    overflow: hidden;
-    font-size: 7px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transform: translateX(-50%);
-  }
+/* Com o jogo pronto, a cena ocupa a tela inteira, até embaixo do recorte da câmera:
+   cada peça guarda a própria distância das margens (--side-left e --side-right). */
+#app.is-ready { display: block; padding: 0; }
+#app.is-ready #scene { height: 100%; margin: 0; }
+#app.is-ready :is(.hud, .footer), #app.is-ready ~ .build-info { display: none; }
+
+/* Escurece só os cantos onde há números e botões, para ler sobre céu claro. */
+#scene::after {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background:
+    radial-gradient(330px 180px at calc(var(--safe-left) + 50px) 0, rgba(5, 8, 14, .7), transparent),
+    radial-gradient(290px 250px at calc(100% - var(--safe-right) - 20px) 20px, rgba(5, 8, 14, .55), transparent),
+    linear-gradient(0deg, rgba(5, 8, 14, .55), transparent 130px);
+  content: "";
+  pointer-events: none;
 }
+#scene:is(.is-start-menu, .is-race-setup, .is-garage)::after { display: none; }
+/* Pausado, a corrida fica sem os números e os botões. */
+.is-menu-open :is(.start-menu, .touch-controls, .drive-cluster, .track-map, .lap-display, .gear-button, .camera-button, .flashback-button, .fps-badge, .start-lights, .trial-banner, .quali-banner) { visibility: hidden; }
 
 .release-notes-content a { color: var(--accent); }

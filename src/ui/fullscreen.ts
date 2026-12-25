@@ -1,6 +1,8 @@
 // Tela cheia no computador, como o app instalado já fica no iPhone.
 // O navegador só deixa entrar depois de um clique ou de uma tecla, e Esc sempre sai.
 
+import { switchWords } from './switchWords';
+
 const KEY = 'racing-lab-fullscreen';
 
 /** Botão do menu, ou null no celular e onde não há tela cheia. */
@@ -18,7 +20,7 @@ export function setupFullscreen(): HTMLButtonElement | null {
   button.type = 'button';
   const show = () => {
     const on = document.fullscreenElement !== null;
-    button.textContent = on ? 'LIGADA' : 'DESLIGADA';
+    switchWords(button, ['LIGADA', 'DESLIGADA'], on);
     button.setAttribute('aria-pressed', String(on));
   };
   button.addEventListener('click', () => {
@@ -36,7 +38,7 @@ export function setupFullscreen(): HTMLButtonElement | null {
     removeEventListener('pointerdown', first, true);
     removeEventListener('keydown', first, true);
     // No próprio botão quem decide é o clique dele.
-    if (wanted && !document.fullscreenElement && event.target !== button) enter();
+    if (wanted && !document.fullscreenElement && !button.contains(event.target as Node)) enter();
   };
   addEventListener('pointerdown', first, true);
   addEventListener('keydown', first, true);
