@@ -216,6 +216,26 @@ export class RivalPack {
     });
   }
 
+  /** Os carros que estão na pista. */
+  get bodies() {
+    return this.enabled ? this.entries.map(({ vehicle }) => vehicle) : [];
+  }
+
+  /** Guarda os pilotos e os metros de cada um, para o flashback. Os carros são guardados à parte. */
+  remember(): () => void {
+    if (!this.enabled) return () => {};
+    const { playerNode } = this;
+    const saved = this.entries.map(({ driver, reaction, meters, total, watching }) => (
+      { restoreDriver: driver.remember(), progress: { reaction, meters, total, watching } }));
+    return () => {
+      this.playerNode = playerNode;
+      saved.forEach(({ restoreDriver, progress }, i) => {
+        restoreDriver();
+        Object.assign(this.entries[i], progress);
+      });
+    };
+  }
+
   /** Quem ele vigia de perto: o mais próximo, com preferência para quem está à frente. */
   private choose(entry: Entry, near: Spot[]) {
     const distance = ({ meters }: Spot) => {

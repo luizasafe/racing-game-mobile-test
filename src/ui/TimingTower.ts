@@ -46,6 +46,16 @@ export class TimingTower {
     this.now += deltaSeconds;
   }
 
+  /** Para o flashback: guarda a hora. O que foi visto depois só é apagado em `forgetFuture`. */
+  remember(): () => void {
+    const { now } = this;
+    return () => { this.now = now; };
+  }
+
+  forgetFuture() {
+    for (const clock of this.clocks.values()) clock.rewind(this.now);
+  }
+
   hide() {
     this.element.hidden = true;
   }
@@ -84,7 +94,8 @@ export class TimingTower {
     // Perto da largada o da frente ainda não passou por ali depois das luzes: estima.
     const seconds = this.clocks.get(leader.id)?.since(this.now, chaser.meters)
       ?? metres / Math.max(chaser.speedKmh / 3.6, 20);
-    return seconds.toFixed(1).replace('.', ',');
+    // No flashback os carros aparecem entre dois instantes, e um empate daria um tempo negativo.
+    return Math.max(0, seconds).toFixed(1).replace('.', ',');
   }
 }
 

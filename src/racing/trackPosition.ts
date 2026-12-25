@@ -29,6 +29,11 @@ export function createOdometer(track: Track) {
   let node = -1, meters: number | null = null, total = 0;
   return {
     reset() { node = -1; meters = null; },
+    /** Para o flashback. */
+    remember() {
+      const saved = { node, meters, total };
+      return () => { ({ node, meters, total } = saved); };
+    },
     update(position: { x: number; z: number }) {
       const place = locateOnTrack(track, position, node);
       node = place.index;

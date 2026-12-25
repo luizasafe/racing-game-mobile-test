@@ -94,6 +94,19 @@ export class TelemetryRecorder {
     this.speedWindow = [];
   }
 
+  /** Guarda o ponto da gravação, para o flashback; ao voltar, o que veio depois é cortado. */
+  remember(): () => void {
+    const { current, finished, lap, node, offTrack } = this;
+    const { bins, frameTimes, splits, ...totals } = current;
+    const last = bins.at(-1), lengths = [bins.length, frameTimes.length, splits.length], lastBin = last && { ...last };
+    return () => {
+      Object.assign(this, { current, finished, lap, node, offTrack, speedWindow: [] });
+      Object.assign(current, totals);
+      [bins, frameTimes, splits].forEach((list, i) => { list.length = Math.min(list.length, lengths[i]); });
+      if (lastBin) bins[bins.length - 1] = { ...lastBin };
+    };
+  }
+
   frame({ frameMs, state, input, lap, steeringMode, assists, wet }: FrameInfo) {
     // Voltar do aparelho bloqueado ou de outro app não é travada do jogo.
     if (frameMs <= 0 || frameMs > 1000) return;

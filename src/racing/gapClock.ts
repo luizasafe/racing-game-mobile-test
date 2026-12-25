@@ -18,6 +18,11 @@ export class GapClock {
     while (now - this.time[0] > KEEP_SECONDS) { this.time.shift(); this.meters.shift(); }
   }
 
+  /** Apaga o que aconteceu depois de `now`. */
+  rewind(now: number) {
+    while (this.time.length && this.time[this.time.length - 1] > now) { this.time.pop(); this.meters.pop(); }
+  }
+
   /** Há quanto tempo este carro passou por `meters`; `null` se isso não foi visto. */
   since(now: number, meters: number): number | null {
     const count = this.meters.length;

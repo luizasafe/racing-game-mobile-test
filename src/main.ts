@@ -35,6 +35,8 @@ import { RaceStart, type StartSignal } from './ui/RaceStart';
 import { Qualifying, type QualifyingResult } from './racing/Qualifying';
 import { QualifyingPanel } from './ui/QualifyingPanel';
 import { TimeTrialPanel, seconds } from './ui/TimeTrialPanel';
+import { Flashback, type Moment } from './racing/Flashback';
+import { FlashbackPanel } from './ui/FlashbackPanel';
 import { TimeTrial } from './racing/TimeTrial';
 import { TrialHistory } from './racing/trialHistory';
 import { RaceSetup } from './ui/RaceSetup';
@@ -78,7 +80,7 @@ document.addEventListener('touchstart', (event) => {
   }
   if (event.touches.length !== 1) return;
   // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .settings-overlay, .start-menu, .online-panel, .race-setup')) return;
+  if ((event.target as Element).closest('.gear-button, .flashback-button, .flashback-panel, .settings-overlay, .start-menu, .online-panel, .race-setup')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -206,6 +208,7 @@ async function startGame() {
     online?.lineUp();
     if (trial?.active) trial.place();
     session.reset(online?.connected ? signal?.laps ?? 0 : careerRace ? careerRace.event.laps : qualifying.active || trial?.active ? 0 : chosenLaps());
+    flashback.reset();
     odometer.reset();
     tower.reset();
     lapTimer.resetRun();
@@ -326,8 +329,36 @@ async function startGame() {
   // Com um amigo ligado a corrida não para: o carro só freia.
   let menuOpen = false, paused = false;
   function refreshPause() {
-    paused = (menuOpen || !!online?.panel.open || qualifyingPanel.open) && !online?.connected;
+    paused = (menuOpen || !!online?.panel.open || qualifyingPanel.open || flashback.active) && !online?.connected;
     menu.setNote(online?.connected ? 'A corrida continua' : 'Jogo pausado');
+  }
+  // Flashback: volta até 10 segundos com os adversários, as posições e o cronômetro.
+  const flashback: Flashback = new Flashback({
+    changed: () => {
+      // Quem estava com o dedo no pedal solta; na contagem, o que ele apertar já vale na retomada.
+      if (flashback.choosing) { controls.releaseAll(); tyreSmoke.clear(); }
+      refreshPause();
+    },
+    countdown: (left) => { flashbackPanel.count(left); engineAudio.beep(660); },
+    committed: () => { lapTimer.markRewound(); rival?.discardSectors(); },
+    resumed: () => { controls.start(); engineAudio.beep(1100, 0.35); },
+  });
+  const flashbackPanel = new FlashbackPanel(sceneElement, flashback);
+  /** Só pilotando sozinho contra o jogo: com um amigo, voltaria o tempo dele também. */
+  function flashbackAllowed() {
+    return vehicle instanceof Gt3Vehicle && !online?.connected && !raceStart.held && !session.finished && !qualifying.active
+      && !careerPanel?.isOpen && !raceSetup.isOpen && (!trial?.active || (!trial.driving && !trialShared));
+  }
+  /** Tudo o que o flashback precisa devolver, como está neste quadro. */
+  function takeMoment(): Moment {
+    const bodies = [vehicle, ...(rival?.body ? [rival.body] : []), ...(pack?.bodies ?? [])];
+    const parts = [odometer.remember(), lapTimer.remember(), session.remember(), tower.remember(), ...(rival ? [rival.remember()] : []), ...(pack ? [pack.remember()] : [])];
+    const recording = recorder.remember();
+    return {
+      cars: bodies.map((body) => ({ body, memory: body.remember() })),
+      restore: () => { for (const restore of parts) restore(); },
+      commit: () => { recording(); tower.forgetFuture(); tyreMarks.lift(); },
+    };
   }
   const menu = new SettingsMenu(sceneElement, (open) => {
     menuOpen = open;
@@ -536,8 +567,9 @@ async function startGame() {
     },
     finished: (lapMs) => {
       trialLapMs = lapMs;
-      const before = trialHistory.add(lapMs, wet);
-      trialPanel.announce(formatLapTime(lapMs), before === null ? 'Sua primeira marca'
+      const rewound = lapTimer.lastLapRewound;
+      const before = rewound ? null : trialHistory.add(lapMs, wet);
+      trialPanel.announce(formatLapTime(lapMs), rewound ? 'Volta com flashback: não vale recorde' : before === null ? 'Sua primeira marca'
         : lapMs < before ? `Novo recorde! ${seconds(before - lapMs)} s mais rápido` : `${seconds(lapMs - before)} s acima do seu melhor`);
       if (trialShared) online?.finish(lapMs);
       const friendMs = trialShared ? bestFriendMs() : null;
@@ -604,6 +636,7 @@ async function startGame() {
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => {
       if (connected) {
+        flashback.forget();
         const inCareer = careerRace !== null || careerPanel?.isOpen;
         leaveCareer();
         rival.setEnabled(false);
@@ -662,7 +695,8 @@ async function startGame() {
   }
   /** A/✕ ou Start nas telas fora da pista; devolve `false` durante a pilotagem. */
   function advance() {
-    if (qualifyingPanel.open) raceFromQualifying();
+    if (flashback.active) flashback.confirm();
+    else if (qualifyingPanel.open) raceFromQualifying();
     else if (resultPanel.isOpen) restartRace();
     else if (careerPanel?.isOpen) careerPanel.confirm();
     else if (raceSetup.isOpen) startFromSetup();
@@ -678,6 +712,8 @@ async function startGame() {
     confirm: () => { if (!menuOpen) advance(); },
     shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
     camera: () => { if (!paused) cameraSwitch.toggle(); },
+    flashback: () => { if (!paused && flashbackAllowed()) flashback.open(); },
+    cancel: () => flashback.cancel(),
     reset: () => { if (!menuOpen && !raceStart.inMenu) restartRace(); },
     menu: () => { if (menuOpen || !advance()) menu.toggle(); },
     // Só com o menu aberto: na pista, o direcional continua virando o carro.
@@ -696,6 +732,8 @@ async function startGame() {
     }
     menu.add('driving', settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
       rivalChosen = on;
+      // Com outro carro na pista, o que foi guardado não serve mais.
+      flashback.forget();
       if (!online?.connected && !trial?.active && !careerRace && !careerPanel?.isOpen) rival.setEnabled(on);
     }, {
       initial: true, labels: ['LIGADO', 'DESLIGADO'],
@@ -781,6 +819,11 @@ async function startGame() {
     budget.begin(performance.now() - lastFrame);
     const delta = Math.min(clock.getDelta(), .1);
     const padInput = gamepad.poll();
+    if (flashback.active && gearbox) {
+      const tilt = padInput?.steering ?? 0;
+      flashback.update(delta, padInput ? Number(padInput.right) - Number(padInput.left) || (Math.abs(tilt) > 0.2 ? Math.sign(tilt) : 0) : 0);
+      state = gearbox.read();
+    }
     const running = !paused || !state;
     if (running) raceStart.update(delta);
     let input = padInput ?? controls.getInput();
@@ -810,7 +853,8 @@ async function startGame() {
     car.position.set(0, -.72, 0).applyQuaternion(visualQuaternion).add(state.position as THREE.Vector3);
     // Com a ajuda de direção, o volante desenhado acompanha o de verdade.
     const steering = (input.assist?.steering === undefined ? undefined : state.steering) ?? input.steering ?? (Number(input.right) - Number(input.left));
-    const lapState = lapTimer.update(state.position, running ? delta : 0);
+    // No flashback o carro é desenhado entre dois pontos guardados: passar pela linha ali não conta.
+    const lapState = flashback.active ? lapTimer.snapshot() : lapTimer.update(state.position, running ? delta : 0);
     const meters = odometer.update(state.position);
     if (running && session.update(delta, {
       lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
@@ -823,6 +867,9 @@ async function startGame() {
     }
     if (running) trial?.update(delta, lapState, meters, state.speedKmh);
     if (running && !raceStart.held) tower.tick(delta);
+    const canRewind = flashbackAllowed();
+    if (running && canRewind) flashback.record(delta, takeMoment);
+    flashbackPanel.update(canRewind);
     const rearView = gamepad.lookBack || stickLooksBack(gamepad.look);
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,

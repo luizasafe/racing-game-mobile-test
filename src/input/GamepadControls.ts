@@ -7,12 +7,16 @@ const STICK_DEAD_ZONE = 0.08;
 const STICK_CURVE = 1.6;
 const TRIGGER_DEAD_ZONE = 0.04;
 /** Numeração do mapeamento "standard" (Xbox, PlayStation e MFi). */
-const BUTTON = { confirm: 0, reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15, shiftDown: 4, shiftUp: 5 };
+const BUTTON = { confirm: 0, reverse: 1, camera: 2, lookBack: 3, brake: 6, accelerate: 7, reset: 8, menu: 9, left: 14, right: 15, shiftDown: 4, shiftUp: 5, flashback: 13, cancel: 1 };
 
 export interface GamepadActions {
   /** A no Xbox, ✕ no PlayStation. */
   confirm(): void;
   camera(): void;
+  /** Direcional para baixo. */
+  flashback(): void;
+  /** B no Xbox, ○ no PlayStation: na pista é a ré. */
+  cancel(): void;
   reset(): void;
   menu(): void;
   /** Direcional para os lados: -1 ou 1. Quem usa decide quando vale. */
@@ -90,12 +94,15 @@ export class GamepadControls {
     const camera = tapped(BUTTON.camera), reset = tapped(BUTTON.reset), menu = tapped(BUTTON.menu);
     const quieter = tapped(BUTTON.left), louder = tapped(BUTTON.right);
     const gearDown = tapped(BUTTON.shiftDown), gearUp = tapped(BUTTON.shiftUp);
+    const flashback = tapped(BUTTON.flashback), cancel = tapped(BUTTON.cancel);
     this.pressed = down;
     this.lookBack = down[BUTTON.lookBack] ?? false;
     this.look.x = pad.axes[2] ?? 0;
     this.look.y = pad.axes[3] ?? 0;
     if (confirm) this.actions.confirm();
     if (camera) this.actions.camera();
+    if (cancel) this.actions.cancel();
+    if (flashback) this.actions.flashback();
     if (reset) this.actions.reset();
     if (menu) this.actions.menu();
     if (quieter) this.actions.volume(-1);
@@ -128,7 +135,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. Analógico esquerdo vira, o direito move a câmera, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, Select reinicia, Start pausa e volta à pista; com o jogo pausado, o direcional para os lados muda o volume.'
+        ? 'Conectado. Analógico esquerdo vira, o direito move a câmera, gatilhos aceleram e freiam, X/□ troca a câmera, Y/△ segurado olha para trás, B/○ é ré, direcional para baixo abre o flashback, Select reinicia, Start pausa e volta à pista; com o jogo pausado, o direcional para os lados muda o volume.'
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.toggleButton.textContent !== button) this.toggleButton.textContent = button;
     if (this.status.textContent !== status) this.status.textContent = status;

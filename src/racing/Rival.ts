@@ -284,6 +284,27 @@ export class Rival {
     this.card.textContent = `Seus melhores setores ${this.profile.wet ? 'na chuva' : 'no seco'}: ${bests}. Ele aprende só com o seu melhor em cada setor e busca a volta de ${formatLapTime(this.profile.lapMs).slice(0, -2)}.`;
   }
 
+  /** O carro dele, enquanto está na pista. */
+  get body() {
+    return this.enabled ? this.vehicle : null;
+  }
+
+  /** Guarda o piloto, os metros e os setores, para o flashback. O carro é guardado à parte. */
+  remember(): () => void {
+    const { reaction, playerNode, playerMeters, ownMeters, playerTotal, ownTotal, watchedNode } = this;
+    const others = [this.driver.remember(), this.playerClock.remember(), this.ownClock.remember()];
+    return () => {
+      Object.assign(this, { reaction, playerNode, playerMeters, ownMeters, playerTotal, ownTotal, watchedNode });
+      for (const restore of others) restore();
+    };
+  }
+
+  /** Setor rebobinado não ensina nada ao adaptativo. */
+  discardSectors() {
+    this.playerClock.discard();
+    this.ownClock.discard();
+  }
+
   /** Decide os comandos do adversário; chame antes de a física andar. */
   think(delta: number, player: VehicleState) {
     if (!this.enabled || !this.vehicle) return;

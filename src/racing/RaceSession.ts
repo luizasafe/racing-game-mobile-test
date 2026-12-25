@@ -91,6 +91,16 @@ export class RaceSession {
     return this.result;
   }
 
+  /** Guarda a corrida em andamento, para o flashback. */
+  remember(): () => void {
+    const { clockMs, lap, position } = this, lapTimes = [...this.lapTimes], finishers = [...this.finishers];
+    return () => {
+      Object.assign(this, { clockMs, lap, position, lapTimes: [...lapTimes] });
+      this.finishers.clear();
+      for (const [id, arrival] of finishers) this.finishers.set(id, arrival);
+    };
+  }
+
   /** Chame a cada quadro com o jogo andando. Devolve `true` quando o resultado muda. */
   update(deltaSeconds: number, { lap, lastLapMs, meters, others, clockMs }: RaceProgress): boolean {
     if (!this.running) return false;
