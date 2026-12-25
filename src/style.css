@@ -614,17 +614,17 @@ html, body, body *, body *::before, body *::after {
   background: #c99b45;
   color: #111722;
 }
-/* Cronometragem de voltas */
+/* Cronometragem de voltas e, embaixo, a tabela de tempos ao vivo: um painel só. */
 .lap-display {
   position: absolute;
   z-index: 5;
-  top: 52px;
+  top: 10px;
   left: 10px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px;
-  min-width: 164px;
-  padding: 8px 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px 6px;
+  width: 204px;
+  padding: 6px 9px;
   border: 1px solid rgba(230, 237, 245, .25);
   border-radius: 12px;
   background: rgba(8, 13, 22, .82);
@@ -632,14 +632,16 @@ html, body, body *, body *::before, body *::after {
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-.lap-display div { display: flex; flex-direction: column; gap: 2px; }
+.lap-display div { display: flex; flex-direction: column; gap: 1px; }
 .lap-display div[hidden] { display: none; }
 .lap-display span { color: #aab7c7; font-size: 8px; font-weight: 800; letter-spacing: .08em; }
-.lap-display strong { font-size: 12px; }
+.lap-display strong { font-size: 11px; white-space: nowrap; }
+/* Dentro do carro, a caixa de velocidade fica no canto: o painel desce. */
+:has(> .drive-cluster.is-inside) > .lap-display { top: 52px; }
+.lap-display div:has(> [data-lap-time]) { grid-column: span 2; }
 .lap-display [data-lap-time] { color: #e4bd70; font-size: 15px; }
 @media (orientation: landscape) and (max-height: 600px) {
-  .lap-display { top: 56px; min-width: 150px; padding: 6px 8px; }
-  .lap-display [data-lap-time] { font-size: 13px; }
+  .lap-display [data-lap-time] { font-size: 14px; }
 }
 @media (orientation: portrait) and (max-width: 900px) {
   .lap-display { display: none; }
