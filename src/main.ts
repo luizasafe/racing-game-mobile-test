@@ -371,7 +371,9 @@ async function startGame() {
     if (!open) refreshUpdateNotice();
   }, () => raceStart.inMenu);
   engineAudio.toggleButton.style.cssText = '';
-  menu.add('sound', settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl));
+  menu.add('sound', settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl),
+    settingsRow('Música', savedSwitch('racing-lab-music', (on) => engineAudio.music.setOn(on), { initial: true })),
+    settingsRow('Volume da música', engineAudio.music.volumeControl), engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
   if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));
   if (!classicCar) menu.add('car', settingsRow('Cor do carro', carColour.createPicker()));
@@ -381,8 +383,9 @@ async function startGame() {
       settingsRow('Ajuda de direção', savedSwitch('racing-lab-assist-steering', (on) => { assists.steeringHelp = on; })));
   }
   if (brakingGuide) menu.add('driving', settingsRow('Linha de frenagem', brakingGuide.toggleButton));
+  engineAudio.music.setMenu(true);
   const raceStart = new RaceStart(sceneElement, {
-    prepare: () => { raceSetup.close(); resultPanel.close(); lineUp(); },
+    prepare: () => { engineAudio.music.setMenu(false); raceSetup.close(); resultPanel.close(); lineUp(); },
     start: () => raceSetup.open(),
     career: rival ? () => openCareer() : undefined,
     trial: rival ? () => startTrial() : undefined,
@@ -471,6 +474,7 @@ async function startGame() {
     resultPanel.close();
     raceSetup.close();
     raceStart.showMenu();
+    engineAudio.music.setMenu(true);
     lineUp();
     statusElement.textContent = 'Pronto para pilotar';
     if (from) openCareer(from);
@@ -636,7 +640,7 @@ async function startGame() {
     laps: chosenLaps,
     wet: () => rainChoice?.() === 'rain',
     configure: () => raceSetup.open(),
-    prepare: lineUp,
+    prepare: () => { engineAudio.music.setMenu(false); lineUp(); },
     // O amigo toma o lugar do adversário do jogo.
     presence: (connected) => {
       if (connected) {
