@@ -5,7 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { ANISOTROPY } from '../graphics/quality';
-import type { CarId } from '../physics/carSpecs';
+import { isGt3, type CarId } from '../physics/carSpecs';
 import type { CarVisual } from '../vehicles/CarVisual';
 import { Gt3Car } from '../vehicles/Gt3Car';
 import type { Team } from '../vehicles/gt3Livery';
@@ -236,8 +236,8 @@ export class Lobby {
     const known = this.cars.find((car) => car.id === id);
     if (known) return known;
     const reflections = this.environment!;
-    const visual: CarVisual = id === 'gt3'
-      ? new Gt3Car(this.renderer, reflections, { team: this.team, cockpit: false, detail: 1 })
+    const visual: CarVisual = isGt3(id)
+      ? new Gt3Car(this.renderer, reflections, { team: this.team, cockpit: false, detail: 1, model: id })
       : new HatchCar(id, reflections, this.team, { cockpit: false });
     visual.update(1, { speedKmh: 0, steering: 0, braking: false });
     const materials = new Set<THREE.MeshStandardMaterial>();
@@ -257,11 +257,11 @@ export class Lobby {
         // Peças pretas embaixo do carro: sem isto, refletiriam a luz que a lataria tapa.
         material.roughness = 0.7; material.envMapIntensity *= 0.3;
       }
-      const lamp = material.emissive.b > 0.6 ? (id === 'gt3' ? 9 : 2) : material.emissiveIntensity;
+      const lamp = material.emissive.b > 0.6 ? (isGt3(id) ? 9 : 2) : material.emissiveIntensity;
       return { material, reflection: material.envMapIntensity, lamp };
     });
     const shadow = new THREE.MeshBasicMaterial({
-      map: this.shadows![id === 'gt3' ? 'gt3' : 'hatch'], blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, toneMapped: false,
+      map: this.shadows![isGt3(id) ? 'gt3' : 'hatch'], blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, toneMapped: false,
     });
     const patch = new THREE.Mesh(new THREE.PlaneGeometry(4, 7).rotateX(-Math.PI / 2), shadow);
     patch.position.y = -CAR_Y + 0.004;

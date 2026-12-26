@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
+import { isGt3, type Gt3Id } from '../physics/carSpecs';
 import type { VehicleState } from '../physics/VehicleBody';
 import { around, locateOnTrack } from '../racing/trackPosition';
 import type { Track } from '../tracks/Track';
@@ -25,7 +26,7 @@ export interface OnlineRaceOptions {
   player: Gt3Vehicle;
   /** Uma vaga para cada lugar da sala. */
   grid: Track['spawn'][];
-  createVisual(colour: ColourId): Gt3Car;
+  createVisual(colour: ColourId, model: Gt3Id): Gt3Car;
   carColour: CarColour;
   /** A cor deste jogador pode ter mudado. */
   repaint(): void;
@@ -184,7 +185,7 @@ export class OnlineRace {
     const time = performance.now();
     if (!this.connected || time - this.lastSent < SEND_MS - 4) return;
     this.lastSent = time;
-    this.room.sendState(pack({ slot: this.room.slot, run: this.run, time: this.room.toRoom(time), state, motion: player.motion, braking: player.braking, total: this.total }));
+    this.room.sendState(pack({ slot: this.room.slot, run: this.run, time: this.room.toRoom(time), state, motion: player.motion, braking: player.braking, total: this.total, model: isGt3(player.car.spec.id) ? player.car.spec.id : 'gt3' }));
   }
 
   /** Chame antes de a física andar. */
@@ -300,9 +301,11 @@ export class OnlineRace {
 
   private createFriend(slot: number, colour: ColourId) {
     const { track, scene, player, createVisual } = this.options;
-    const visual = createVisual(colour);
-    scene.add(visual.object);
-    const friend = new FriendCar(player.createFriend(track), visual, colour);
+    const friend = new FriendCar(player.createFriend(track), (own, model) => {
+      const visual = createVisual(own, model);
+      scene.add(visual.object);
+      return visual;
+    }, colour);
     friend.setGhost(this.racing && this.mode === 'trial');
     this.friends.set(slot, friend);
     return friend;

@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { AXLE, GROUND, HUB_Y, TRACK, WHEEL_RADIUS } from './carShape';
 import { blackParts, buildShell, carbonParts, grilles, headlights, mirrorPods, paintedParts, tailLights } from './carParts';
+import type { Gt3Id } from '../physics/carSpecs';
 import type { CarVisual, CarVisualInput } from './CarVisual';
 import { wheelGeometries } from './carWheels';
 import { ANISOTROPY } from '../graphics/quality';
 import { NOT_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
 import { DRIVER_EYE, Gt3Cockpit } from './Gt3Cockpit';
+import { createVelkaroGlass, createVelkaroLivery } from './velkaroLivery';
+import { velkaroShapes } from './velkaroShape';
 import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM, type Team } from './gt3Livery';
 
 const MAX_STEER = 0.42;
@@ -47,17 +50,25 @@ function teamSpots(colours: THREE.BufferAttribute) {
 }
 
 type Shapes = Record<'shell' | 'windows' | 'carbon' | 'black' | 'grilles' | 'painted' | 'pods' | 'headlights' | 'tailLights' | 'tyre' | 'metal' | 'caliper', THREE.BufferGeometry>;
-let shapes: Shapes | null = null;
-/** As formas são iguais em todos os GT3: são feitas uma vez, e cada carro só copia as cores das peças pintadas. */
-function carShapes(): Shapes {
-  if (!shapes) {
-    const { shell, windows } = buildShell(), { tyre, metal, caliper } = wheelGeometries(TEAM);
-    shapes = {
-      shell, windows, carbon: carbonParts(), black: blackParts(), grilles: grilles(), painted: paintedParts(TEAM), pods: mirrorPods(TEAM),
-      headlights: headlights(), tailLights: tailLights(), tyre, metal, caliper,
-    };
+/** Uma carroceria por GT3; rodas e interior são os mesmos. */
+const shapes: Partial<Record<Gt3Id, Shapes>> = {};
+function modelShapes(model: Gt3Id): Shapes {
+  const built = shapes[model];
+  if (built) return built;
+  if (model === 'velkaro') {
+    const { tyre, metal, caliper } = modelShapes('gt3');
+    return (shapes.velkaro = { ...velkaroShapes()!, tyre, metal, caliper });
   }
-  return Object.fromEntries(Object.entries(shapes).map(([name, shape]) => {
+  const { shell, windows } = buildShell(), { tyre, metal, caliper } = wheelGeometries(TEAM);
+  return (shapes.gt3 = {
+    shell, windows, carbon: carbonParts(), black: blackParts(), grilles: grilles(), painted: paintedParts(TEAM), pods: mirrorPods(TEAM),
+    headlights: headlights(), tailLights: tailLights(), tyre, metal, caliper,
+  });
+}
+
+/** As formas são feitas uma vez por modelo, e cada carro só copia as cores das peças pintadas. */
+function carShapes(model: Gt3Id): Shapes {
+  return Object.fromEntries(Object.entries(modelShapes(model)).map(([name, shape]) => {
     const colours = shape.attributes.color as THREE.BufferAttribute | undefined;
     if (!colours) return [name, shape];
     const own = new THREE.BufferGeometry();
@@ -88,7 +99,8 @@ export class Gt3Car implements CarVisual {
   /** Lanternas de todos os carros acesas, como é obrigatório na chuva. */
   static lightsOn = false;
   private steering = 0;
-  private readonly pods: THREE.Mesh;
+  /** Partes de fora que atrapalhariam a vista de dentro. */
+  private readonly outside: THREE.Mesh[];
   private readonly paint: THREE.MeshPhysicalMaterial;
   private readonly glass: THREE.MeshStandardMaterial;
   private readonly drawLivery: (team: Team) => { paint: THREE.Texture; glass: THREE.Texture };
@@ -96,12 +108,16 @@ export class Gt3Car implements CarVisual {
   /** Como cada material e sombra eram antes de o carro virar fantasma. */
   private solidLook: { materials: { material: THREE.Material; transparent: boolean }[]; casters: THREE.Object3D[] } | null = null;
 
-  constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true, detail = cockpit ? 1 : 0.5 }: { team?: Team; cockpit?: boolean; detail?: number } = {}) {
+  constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true, detail = cockpit ? 1 : 0.5, model: wanted = 'gt3' }: { team?: Team; cockpit?: boolean; detail?: number; model?: Gt3Id } = {}) {
+    // Sem o arquivo do Velkaro (falha de rede), o carro aparece com a carroceria de sempre.
+    const model = wanted === 'velkaro' && !velkaroShapes() ? 'gt3' : wanted;
     const anisotropy = Math.min(ANISOTROPY, renderer.capabilities.getMaxAnisotropy());
-    const shape = carShapes(), textures = sharedTextures(anisotropy);
+    const shape = carShapes(model), textures = sharedTextures(anisotropy);
     const glossy = { envMap, metalness: 0.2, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true };
     this.team = team;
-    this.drawLivery = (colours) => ({ paint: createLiveryTexture(anisotropy, colours, detail), glass: createGlassTexture(anisotropy, colours, detail) });
+    this.drawLivery = model === 'velkaro'
+      ? (colours) => ({ paint: createVelkaroLivery(anisotropy, colours, detail), glass: createVelkaroGlass(anisotropy, colours) })
+      : (colours) => ({ paint: createLiveryTexture(anisotropy, colours, detail), glass: createGlassTexture(anisotropy, colours, detail) });
     const livery = this.drawLivery(team);
     const paint = this.paint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, map: livery.paint });
     const plainPaint = new THREE.MeshPhysicalMaterial({ ...glossy, color: 0xd6d6d6, side: THREE.DoubleSide });
@@ -126,7 +142,7 @@ export class Gt3Car implements CarVisual {
     const body: THREE.Object3D[] = [add(shape.shell, paint, true)];
     // De dentro, os vidros não aparecem (só têm face externa) e a chapa ganha forro escuro.
     if (cockpit) {
-      this.cockpit = new Gt3Cockpit(shape.shell, envMap);
+      this.cockpit = new Gt3Cockpit(modelShapes('gt3').shell, envMap);
       this.object.add(this.cockpit.object);
     }
     body.push(add(shape.windows, glass, true));
@@ -136,8 +152,10 @@ export class Gt3Car implements CarVisual {
     body.push(wing);
     add(shape.black, black, true).receiveShadow = true;
     add(shape.grilles, mesh);
-    add(shape.painted, plainPaint, true);
-    this.pods = add(shape.pods, plainPaint, true);
+    const painted = add(shape.painted, plainPaint, true);
+    this.outside = [add(shape.pods, plainPaint, true)];
+    // No Velkaro, as molduras dos vidros e a tomada de ar do teto cruzariam o para-brisa do interior.
+    if (model === 'velkaro') this.outside.push(painted);
     add(shape.headlights, lamp);
     add(shape.tailLights, this.brakeLight);
 
@@ -167,7 +185,7 @@ export class Gt3Car implements CarVisual {
     this.placeWheels(input.wheelTravel);
     if (this.cockpit) this.cockpit.object.visible = input.cockpit !== undefined;
     // De dentro, os retrovisores são os do interior, com a imagem de trás.
-    this.pods.visible = input.cockpit === undefined;
+    for (const part of this.outside) part.visible = input.cockpit === undefined;
     if (input.cockpit) this.cockpit?.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : Gt3Car.lightsOn ? 1.5 : 0.55;
   }

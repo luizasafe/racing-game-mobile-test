@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.64.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.65.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -49,6 +49,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - O que todo modelo oferece ao jogo: `src/vehicles/CarVisual.ts`.
 - Hatches de Novatos: `src/vehicles/HatchCar.ts` (materiais, rodas, interior) e `hatchShape.ts` (medidas, estilo e peças; cada carro é uma entrada de `HATCHES`).
 - GT3, forma e partes: `src/vehicles/Gt3Car.ts`, `carShape.ts`, `carParts.ts`, `carWheels.ts`, `bodyLoft.ts`.
+- Velkaro GT3 (segundo GT3): é o mesmo `Gt3Car.ts` com `model: 'velkaro'`, e usa as rodas, o interior e a física do outro. Formas em `src/vehicles/assets/velkaro.bin`, lidas por `velkaroShape.ts`; pintura em `velkaroLivery.ts`. O arquivo é gerado fora do jogo pelo script `carro/velkaro/build.py`, na pasta do projeto. Teste se um carro é GT3 com `isGt3` (`carSpecs.ts`).
 - Pintura e cores: `src/vehicles/gt3Livery.ts`, `carColours.ts`.
 - Interior e painel: `src/vehicles/Gt3Cockpit.ts`, `cockpitDisplay.ts`, `cockpitTextures.ts`, `facePanel.ts`.
 - Espelhos: `src/vehicles/CockpitMirrors.ts`.

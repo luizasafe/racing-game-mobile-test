@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CarId, CarModel } from '../physics/carSpecs';
+import { isGt3, type CarId, type CarModel, type Gt3Id } from '../physics/carSpecs';
 import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import type { Track } from '../tracks/Track';
@@ -31,7 +31,7 @@ const JOIN_AHEAD = 45;
 const DRAW_DISTANCE = 450;
 const NOTICE_SECONDS = 7;
 /** Quanto a volta dele demora com cada carro, em relação ao GT3 (voltas simuladas no difícil, no seco). */
-const LAP_FACTOR: Record<CarId, number> = { gt3: 1, trovao: 1.31, solenne: 1.34, bravor: 1.28, agata: 1.28, faisca: 1.36 };
+const LAP_FACTOR: Record<CarId, number> = { gt3: 1, velkaro: 1, trovao: 1.31, solenne: 1.34, bravor: 1.28, agata: 1.28, faisca: 1.36 };
 const WAITING: DrivingInput = { left: false, right: false, accelerate: false, brake: true, reverse: false };
 
 /** Rodas para fora: o centro do carro passou da borda por mais que isto, em metros. */
@@ -253,7 +253,7 @@ export class Rival {
    */
   watch(delta: number, player: VehicleState) {
     // Os setores guardados são os do GT3; o tempo de outro carro não serve para eles.
-    if (this.player.car.spec.id !== 'gt3') return;
+    if (!isGt3(this.player.car.spec.id)) return;
     const place = this.driver.locate(player.position, this.watchedNode);
     this.watchedNode = place.index;
     const { left, right } = this.track.nodes[place.index];
@@ -374,5 +374,5 @@ export function drawOpponent(visual: CarVisual, state: VehicleState, braking: bo
   visual.update(delta, { speedKmh: state.speedKmh, steering: state.steering ?? 0, braking, wheelTravel: state.wheelTravel });
 }
 
-export const createRivalCar = (renderer: THREE.WebGLRenderer, reflections: THREE.Texture, team: Team) =>
-  new Gt3Car(renderer, reflections, { team, cockpit: false });
+export const createRivalCar = (renderer: THREE.WebGLRenderer, reflections: THREE.Texture, team: Team, model: Gt3Id = 'gt3') =>
+  new Gt3Car(renderer, reflections, { team, cockpit: false, model });

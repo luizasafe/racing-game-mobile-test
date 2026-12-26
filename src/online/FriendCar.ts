@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { FriendVehicle } from '../physics/FriendVehicle';
+import type { Gt3Id } from '../physics/carSpecs';
 import type { VehicleState } from '../physics/VehicleBody';
 import { drawOpponent } from '../racing/Rival';
 import type { Track } from '../tracks/Track';
@@ -19,6 +20,8 @@ export interface CarReport {
   braking: boolean;
   /** Metros andados desde a linha de largada. */
   total: number;
+  /** Qual dos GT3 ele dirige. */
+  model: Gt3Id;
 }
 
 const FIELDS = 27;
@@ -27,10 +30,13 @@ const HIDE_MS = 1500;
 /** Fantasma: some quando está em cima do jogador e aparece aos poucos, em metros. */
 const GHOST = { hidden: 2.5, full: 8, opacity: 0.5 };
 
-export function pack({ slot, run, time, state, motion, braking, total }: CarReport) {
+/** O modelo viaja junto com o freio, para as versões anteriores do jogo continuarem lendo a mensagem. */
+const BRAKE_CODE: Record<Gt3Id, [free: number, braking: number]> = { gt3: [0, 1], velkaro: [-1, 2] };
+
+export function pack({ slot, run, time, state, motion, braking, total, model }: CarReport) {
   const { position: p, rotation: q, drivetrain } = state, { velocity: v, spin: w } = motion;
   return Float64Array.of(
-    slot, run, time, total, p.x, p.y, p.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z, state.steering ?? 0, Number(braking),
+    slot, run, time, total, p.x, p.y, p.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z, state.steering ?? 0, BRAKE_CODE[model][Number(braking)],
     drivetrain?.rpm ?? 0, drivetrain?.gear ?? 0, drivetrain?.throttle ?? 0, drivetrain?.tyreSlip ?? 0,
     ...(state.wheelTravel ?? [0, 0, 0, 0]),
   );
@@ -43,7 +49,12 @@ export class FriendCar {
   private ghost = false;
   colour: ColourId = 'laranja';
 
-  constructor(private readonly vehicle: FriendVehicle, private readonly visual: Gt3Car, colour: ColourId) {
+  private readonly visuals = new Map<Gt3Id, Gt3Car>();
+  private visual: Gt3Car;
+
+  constructor(private readonly vehicle: FriendVehicle, private readonly createVisual: (colour: ColourId, model: Gt3Id) => Gt3Car, colour: ColourId) {
+    this.visual = createVisual(colour, 'gt3');
+    this.visuals.set('gt3', this.visual);
     this.repaint(colour);
     this.leave();
   }
@@ -55,7 +66,20 @@ export class FriendCar {
 
   repaint(colour: ColourId) {
     this.colour = colour;
-    this.visual.repaint(CAR_COLOURS[colour].team);
+    for (const visual of this.visuals.values()) visual.repaint(CAR_COLOURS[colour].team);
+  }
+
+  /** Troca a carroceria quando chega a notícia de que ele dirige outro GT3. */
+  private useModel(model: Gt3Id) {
+    if (this.visuals.get(model) === this.visual) return;
+    const { object } = this.visual;
+    this.visual = this.visuals.get(model) ?? this.createVisual(this.colour, model);
+    this.visuals.set(model, this.visual);
+    this.visual.object.visible = object.visible;
+    this.visual.object.position.copy(object.position);
+    this.visual.object.quaternion.copy(object.quaternion);
+    object.visible = false;
+    if (!this.ghost) this.visual.setOpacity(1);
   }
 
   /** Metros dele desde a linha; `null` sem notícia. */
@@ -93,6 +117,7 @@ export class FriendCar {
       velocity: { x: vx, y: vy, z: vz }, spin: { x: wx, y: wy, z: wz },
       steering, braking: braking > 0, drivetrain: { rpm, gear, throttle, tyreSlip }, wheelTravel,
     });
+    this.useModel(BRAKE_CODE.velkaro.includes(braking) ? 'velkaro' : 'gt3');
     this.total = total;
     this.lastNews = performance.now();
     if (!this.vehicle.present) this.vehicle.setPresent(true);
@@ -119,6 +144,6 @@ export class FriendCar {
   }
 
   dispose() {
-    this.visual.dispose();
+    for (const visual of this.visuals.values()) visual.dispose();
   }
 }
