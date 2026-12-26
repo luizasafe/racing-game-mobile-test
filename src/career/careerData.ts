@@ -56,13 +56,16 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 'gt3', name: 'GT3', about: 'Carros de corrida com V8 e aerodinâmica.',
-    cars: [{ id: 'gt3', name: 'GT3 Racing Lab', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Corrida de verdade, com aerodinâmica e tração traseira.' }],
+    cars: [
+      { id: 'gt3', name: 'GT3 Racing Lab', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Corrida de verdade, com aerodinâmica e tração traseira.' },
+      { id: 'velkaro', name: 'Velkaro GT3', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'A mesma mecânica do GT3 Racing Lab, com outra carroceria.' },
+    ],
     events: [
       { id: 'gt3-1', name: 'Sprint de Abertura', about: '10 carros', rain: false, laps: 3 },
       { id: 'gt3-2', name: 'Troféu Interlagos', about: '10 carros', rain: false, laps: 5 },
       { id: 'gt3-3', name: 'Final na Tempestade', about: '10 carros', rain: true, laps: 3 },
     ],
-    unlock: 5, against: 'contra nove pilotos com o mesmo carro, largando em último',
+    unlock: 5, against: 'contra nove pilotos de GT3, largando em último',
   },
 ];
 

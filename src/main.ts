@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { ClassicVehicle } from './physics/ClassicVehicle';
-import { CARS, type CarId, type HatchId } from './physics/carSpecs';
+import { CARS, isGt3, type CarId, type Gt3Id, type HatchId } from './physics/carSpecs';
 import { Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
 import { TiltSteering } from './input/TiltSteering';
@@ -24,6 +24,7 @@ import { TyreMarks } from './effects/TyreMarks';
 import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { HatchCar } from './vehicles/HatchCar';
+import { loadVelkaro } from './vehicles/velkaroShape';
 import type { CarVisual } from './vehicles/CarVisual';
 import { CATEGORIES, type CareerEvent, type Category } from './career/careerData';
 import { CareerProgress } from './career/CareerProgress';
@@ -169,13 +170,16 @@ async function startGame() {
   lobby?.setQuality(graphics.lobby);
   if (lobby) lobby.resolution = graphics.resolution;
   let lobbyShown = false;
+  // Se o modelo não chegar, o Velkaro aparece com a carroceria do outro GT3.
+  const velkaro = loadVelkaro().catch((error: unknown) => console.warn(error));
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
+  await velkaro;
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
   const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
   const rival = brakingGuide && vehicle instanceof Gt3Vehicle
-    ? new Rival(scene, track, brakingGuide.line, vehicle, (id) => (id === 'gt3'
-      ? createRivalCar(renderer, atmosphere.reflections, rivalTeam())
+    ? new Rival(scene, track, brakingGuide.line, vehicle, (id) => (isGt3(id)
+      ? createRivalCar(renderer, atmosphere.reflections, rivalTeam(), id)
       : new HatchCar(id, atmosphere.reflections, rivalTeam(), { cockpit: false })))
     : null;
   /** O grid da carreira GT3; os carros só são montados quando ela é aberta. */
@@ -240,7 +244,7 @@ async function startGame() {
   let careerPanel: CareerPanel | null = null;
   let careerFrames = 0;
   const carId = (): CarId => (vehicle instanceof Gt3Vehicle ? vehicle.car.spec.id : 'gt3');
-  const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${carId() === 'gt3' ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
+  const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
   const tower = new TimingTower(track.nodes.length * track.spacing);
   const lapPanel = new LapPanel(sceneElement, ...(rival ? [rival.noticeRow] : []), tower.element);
@@ -405,11 +409,13 @@ async function startGame() {
       raceStart.row.measure();
     }, true);
   }
-  /** Abre a configuração da corrida já com o carro escolhido na garagem; com amigos, é sempre o GT3. */
+  /** O GT3 dos modos que só têm GT3: o escolhido na garagem, se for um deles. */
+  const gt3Choice = (): Gt3Id => (isGt3(garage.chosen) ? garage.chosen : 'gt3');
+  /** Abre a configuração da corrida já com o carro escolhido na garagem; com amigos, sempre um GT3. */
   function openSetup() {
     if (rival) {
       const before = carId();
-      useCar(online?.connected ? 'gt3' : garage.chosen);
+      useCar(online?.connected ? gt3Choice() : garage.chosen);
       if (carId() !== before) lineUp();
     }
     raceSetup.open();
@@ -420,7 +426,7 @@ async function startGame() {
     const car = garage.isOpen ? garage.looking
       : careerPanel?.isOpen ? carId()
         : mode === 'race' && !online?.connected ? garage.chosen
-          : mode === 'career' ? careerProgress.carOf(CATEGORIES.find((category) => category.id === careerProgress.category)!).id : 'gt3';
+          : mode === 'career' ? careerProgress.carOf(CATEGORIES.find((category) => category.id === careerProgress.category)!).id : gt3Choice();
     const covered = careerPanel?.isOpen || raceSetup.isOpen || !!online?.panel.open || menuOpen;
     return { place: garage.isOpen ? 'garage' : covered ? 'aside' : 'home', car, mode: raceStart.row.position };
   }
@@ -519,7 +525,9 @@ async function startGame() {
     engineAudio.setCarEngine(id);
     car.visible = false;
     // O GT3 já nasce no mapa; os outros são feitos quando aparecem.
-    carVisual = carVisuals.get(id) ?? new HatchCar(id as HatchId, atmosphere.reflections, CAR_COLOURS[ownColour()].team);
+    carVisual = carVisuals.get(id) ?? (isGt3(id)
+      ? new Gt3Car(renderer, atmosphere.reflections, { team: CAR_COLOURS[ownColour()].team, model: id })
+      : new HatchCar(id as HatchId, atmosphere.reflections, CAR_COLOURS[ownColour()].team));
     carVisuals.set(id, carVisual);
     car = carVisual.object;
     car.visible = true;
@@ -542,7 +550,7 @@ async function startGame() {
           raceStart.begin();
         });
       },
-      back: () => travel(() => { careerPanel!.close(); useCar('gt3'); lineUp(); }, true),
+      back: () => travel(() => { careerPanel!.close(); useCar(gt3Choice()); lineUp(); }, true),
     });
   }
   function openCareer(category: Category | null = null) {
@@ -556,7 +564,7 @@ async function startGame() {
   function leaveCareer() {
     careerRace = null;
     careerPanel?.close();
-    useCar('gt3');
+    useCar(gt3Choice());
   }
   /** O que a prova da carreira rendeu, para a tela de resultado. */
   let careerNote: string | null = null;
@@ -635,7 +643,7 @@ async function startGame() {
     raceSetup.close();
     resultPanel.close();
     raceSetup.restart = startTrial;
-    useCar('gt3');
+    useCar(gt3Choice());
     trialLapMs = null;
     trialShared = agreed !== null;
     trial!.start(agreed?.at);
@@ -652,7 +660,7 @@ async function startGame() {
   let rivalChosen = false;
   const online: OnlineRace | null = rival && vehicle instanceof Gt3Vehicle ? new OnlineRace({
     parent: sceneElement, track, scene, player: vehicle, grid: rival.onlineGrid, carColour,
-    createVisual: (colour) => createRivalCar(renderer, atmosphere.reflections, CAR_COLOURS[colour].team),
+    createVisual: (colour, model) => createRivalCar(renderer, atmosphere.reflections, CAR_COLOURS[colour].team, model),
     repaint: () => repaintCars(),
     begin: (agreed) => {
       layoutEditor?.close();
@@ -1081,7 +1089,7 @@ async function startGame() {
     rival?.render(running ? delta : 0, camera);
     pack?.render(running ? delta : 0, camera);
     // Com o GT3 na tela da carreira, monta o grid aos poucos, para a largada não engasgar.
-    if (careerPanel?.isOpen && carId() === 'gt3' && careerFrames++ % 15 === 0) pack?.prepare();
+    if (careerPanel?.isOpen && isGt3(carId()) && careerFrames++ % 15 === 0) pack?.prepare();
     online?.render(running ? delta : 0, camera, visualPosition);
 
     const now = performance.now();
@@ -1108,7 +1116,7 @@ async function startGame() {
     renderer.info.reset();
     if (raceStart.inMenu && !classicCar) {
       const view = lobbyView();
-      raceStart.showCar(view.car === 'gt3' ? `GT3 #${CAR_COLOURS[ownColour()].team.number}` : GARAGE_CARS.find(({ id }) => id === view.car)!.name);
+      raceStart.showCar(isGt3(view.car) ? `${view.car === 'gt3' ? 'GT3' : 'Velkaro'} #${CAR_COLOURS[ownColour()].team.number}` : GARAGE_CARS.find(({ id }) => id === view.car)!.name);
       if (inLobby) lobby!.render(delta, view);
     }
     if (lobbyShown && !inLobby) {

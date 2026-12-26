@@ -1,3 +1,12 @@
+## [0.65.0] — 2026-12-26
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Carro novo, a pedido do Asafe: o Velkaro GT3, a partir do modelo azul que Asafe enviou. Está na garagem, ao lado do GT3 de sempre, com a mesma física e o mesmo som.
+- O modelo foi consertado: lataria lisa, entrada de ar lateral com profundidade de verdade, vidros, faróis e lanternas com borda limpa e para-lamas que cobrem as rodas.
+- As seis cores valem para ele, com o número de cada uma. O adversário da corrida rápida usa o mesmo carro.
+- O GT3 escolhido na garagem vale também em Volta rápida e Amigos, e pode ser escolhido na garagem da carreira.
+- Por dentro, o interior é o do outro GT3.
+
 ## [0.64.0] — 2026-12-26
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
