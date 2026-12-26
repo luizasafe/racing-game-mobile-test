@@ -40,6 +40,7 @@ import { QualifyingPanel } from './ui/QualifyingPanel';
 import { TimeTrialPanel, seconds } from './ui/TimeTrialPanel';
 import { Flashback, type Moment } from './racing/Flashback';
 import { FlashbackPanel } from './ui/FlashbackPanel';
+import { RestartConfirm } from './ui/RestartConfirm';
 import { TimeTrial } from './racing/TimeTrial';
 import { TrialHistory } from './racing/trialHistory';
 import { RaceSetup } from './ui/RaceSetup';
@@ -91,7 +92,7 @@ document.addEventListener('touchstart', (event) => {
   }
   if (event.touches.length !== 1) return;
   // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .flashback-button, .flashback-panel, .settings-overlay, .start-menu, .garage-screen, .online-panel, .race-setup, .layout-editor')) return;
+  if ((event.target as Element).closest('.gear-button, .flashback-button, .flashback-panel, .restart-confirm, .settings-overlay, .start-menu, .garage-screen, .online-panel, .race-setup, .layout-editor')) return;
   const now = performance.now();
   if (now - lastTouchStart < 500 && event.cancelable) {
     event.preventDefault();
@@ -323,8 +324,11 @@ async function startGame() {
   // Com um amigo ligado a corrida não para: o carro só freia.
   let menuOpen = false, paused = false;
   let layoutEditor: LayoutEditor | null = null;
+  // "Tem certeza?" antes de reiniciar: a corrida fica parada enquanto a pergunta está na tela.
+  const restartConfirm = new RestartConfirm(sceneElement, () => refreshPause());
+  function askRestart() { restartConfirm.ask(restartRace); }
   function refreshPause() {
-    paused = (menuOpen || !!layoutEditor?.open || !!online?.panel.open || qualifyingPanel.open || flashback.active) && !online?.connected;
+    paused = (menuOpen || restartConfirm.isOpen || !!layoutEditor?.open || !!online?.panel.open || qualifyingPanel.open || flashback.active) && !online?.connected;
     menu.setNote(online?.connected ? 'A corrida continua' : 'Jogo pausado');
   }
   // Flashback: volta até 10 segundos com os adversários, as posições e o cronômetro.
@@ -734,7 +738,8 @@ async function startGame() {
   }
   /** A/✕ ou Start nas telas fora da pista; devolve `false` durante a pilotagem. */
   function advance() {
-    if (flashback.active) flashback.confirm();
+    if (restartConfirm.isOpen) menuNavigator.press(menuScreen()!);
+    else if (flashback.active) flashback.confirm();
     else if (qualifyingPanel.open) raceFromQualifying();
     else if (resultPanel.isOpen) restartRace();
     else if (careerPanel?.isOpen) careerPanel.confirm();
@@ -749,6 +754,7 @@ async function startGame() {
   const inScene = (selector: string) => sceneElement.querySelector<HTMLElement>(selector)!;
   function menuScreen(): MenuScreen | null {
     if (flashback.active) return null;
+    if (restartConfirm.isOpen) return { root: restartConfirm.element, primary: '[data-no]', back: () => restartConfirm.cancel() };
     if (menuOpen) return { root: menu.element, primary: '.menu-primary, .menu-button, .bindings-panel button', back: () => menu.back() };
     if (layoutEditor?.open) return { root: inScene('.layout-editor'), primary: '[data-done]', back: () => layoutEditor!.close() };
     if (online?.panel.open) return { root: online.panel.element, primary: '.start-race, [data-key="1"]', back: () => online.panel.back() };
@@ -794,9 +800,10 @@ async function startGame() {
       if (!screen) return;
       screen.back?.();
     },
-    reset: () => { if (!menuOpen && !layoutEditor?.open && !raceStart.inMenu) restartRace(); },
+    reset: () => { if (!menuOpen && !layoutEditor?.open && !raceStart.inMenu && !restartConfirm.isOpen) askRestart(); },
     menu: () => {
-      if (layoutEditor?.open) layoutEditor.close();
+      if (restartConfirm.isOpen) restartConfirm.cancel();
+      else if (layoutEditor?.open) layoutEditor.close();
       else if (menuOpen || !advance()) menu.toggle();
     },
     // Com o controle no comando, os botões de pilotagem saem da tela.
@@ -830,7 +837,7 @@ async function startGame() {
     },
   });
   menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual', manualSwitch)] : []), ...(IS_COMPUTER ? [keyboard.element] : []));
-  menu.addAction('REINICIAR', () => { menu.toggle(); restartRace(); });
+  menu.addAction('REINICIAR', () => { menu.toggle(); askRestart(); });
   if (rival) {
     if (online) {
       menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); online.openPanel(); });

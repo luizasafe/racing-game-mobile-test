@@ -1,0 +1,50 @@
+/* Pergunta antes de reiniciar: a cena fica escurecida, e só as palavras e a luz aparecem. */
+.restart-confirm {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px var(--side-right) max(24px, env(safe-area-inset-bottom)) var(--side-left);
+  background: rgba(5, 6, 10, .72);
+  color: var(--ink);
+}
+.restart-confirm[hidden] { display: none; }
+/* Enquanto a pergunta está na tela, os botões de pilotagem saem dela. */
+:has(> .restart-confirm:not([hidden])) :is(.touch-controls, .drive-cluster, .gear-button, .camera-button) { visibility: hidden; }
+.restart-card { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.restart-card h2 { margin: 0; font: italic 800 36px/1 var(--display); text-transform: uppercase; text-shadow: var(--lift); }
+.restart-card p { margin: 0 0 14px; color: var(--dim); font: 600 18px/1.25 var(--display); text-shadow: var(--lift); }
+.restart-actions { display: flex; align-items: center; justify-content: center; gap: 64px; }
+.restart-actions button {
+  position: relative;
+  min-width: 96px;
+  min-height: 50px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--dim);
+  font: italic 800 26px/1 var(--display);
+  text-transform: uppercase;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.restart-actions button:active { color: #fff; }
+/* O traço de luz embaixo do botão marcado, como nas outras telas. */
+.restart-actions button::after {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--light);
+  box-shadow: var(--glow);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+.restart-actions button:focus-visible, .restart-actions button.pad-focus { color: #fff; }
+.restart-actions button:focus-visible::after, .restart-actions button.pad-focus::after { opacity: 1; }
