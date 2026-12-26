@@ -29,6 +29,7 @@ import type { CarVisual } from './vehicles/CarVisual';
 import { CATEGORIES, type CareerEvent, type Category } from './career/careerData';
 import { CareerProgress } from './career/CareerProgress';
 import { CareerPanel, unlockHint } from './career/CareerPanel';
+import { PLAYER, POINTS } from './career/championship';
 import { garageView } from './career/garageCamera';
 import { Atmosphere } from './graphics/Atmosphere';
 import { IS_COMPUTER } from './graphics/quality';
@@ -220,6 +221,7 @@ async function startGame() {
     rival?.setEnabled(withRivals && !withPack);
     rival?.restart();
     pack?.setEnabled(withPack);
+    if (pack) pack.step = careerRace?.event.step ?? 0;
     pack?.restart();
     if (pack?.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(pack.playerSpot, 0);
     if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
@@ -498,13 +500,15 @@ async function startGame() {
     raceSetup.quit = endQualifying;
   }
   function restartRace() {
+    // No campeonato a chegada já valeu pontos: em vez de repetir, segue para a classificação.
+    if (inSeason() && session.finished) return travel(quitRace, true);
     careerNote = null;
     if (raceSetup.restart) raceSetup.restart();
     else requestStart();
   }
   /** Abandona a corrida e volta ao menu de abertura. */
   function quitRace() {
-    const from = careerRace?.category;
+    const from = careerRace?.category, tab = inSeason() ? 'season' : 'events';
     careerRace = null;
     raceSetup.quit();
     endTrial();
@@ -514,7 +518,7 @@ async function startGame() {
     engineAudio.setMenu(true);
     lineUp();
     statusElement.textContent = 'Pronto para pilotar';
-    if (from) openCareer(from);
+    if (from) openCareer(from, tab);
   }
   /** Põe o jogador e o adversário em outro carro; quem chama leva os dois ao grid em seguida. */
   function useCar(id: CarId) {
@@ -553,10 +557,14 @@ async function startGame() {
       back: () => travel(() => { careerPanel!.close(); useCar(gt3Choice()); lineUp(); }, true),
     });
   }
-  function openCareer(category: Category | null = null) {
+  /** A corrida em andamento é do campeonato. */
+  function inSeason() {
+    return !!careerRace?.category.championship?.races.includes(careerRace.event);
+  }
+  function openCareer(category: Category | null = null, tab?: 'events' | 'season') {
     // A carreira é de um jogador só; com amigos ligados, primeiro é preciso sair da sala.
     if (online?.connected) return online.openPanel();
-    careerPanel!.open(category);
+    careerPanel!.open(category, tab);
     // Atualiza os botões de cor que acabaram de entrar na tela.
     repaintCars();
   }
@@ -570,6 +578,7 @@ async function startGame() {
   let careerNote: string | null = null;
   function careerResult() {
     if (!careerRace) return null;
+    if (inSeason()) return seasonResult(careerRace.category, careerRace.event);
     if (careerNote !== null) return careerNote;
     const { category, event } = careerRace, result = session.summary!;
     const opened = careerProgress.finish(category, event, result);
@@ -579,10 +588,19 @@ async function startGame() {
         : last ? `Você completou as provas de ${category.name}!` : 'Prova concluída.';
     return careerNote;
   }
+  /** Refeito a cada chegada: quem ainda está na pista pode trocar de lugar atrás do jogador. */
+  function seasonResult(category: Category, race: CareerEvent) {
+    const { position, others } = session.summary!, order = others.map(({ name }) => name);
+    order.splice(position! - 1, 0, PLAYER);
+    careerProgress.finishRace(category, race, order);
+    const place = careerProgress.standings(category).findIndex(({ name }) => name === PLAYER) + 1, points = `+${POINTS[position! - 1]} ${position === 10 ? 'ponto' : 'pontos'}`;
+    if (careerProgress.isChampion(category)) return `${points}. Você é o campeão!`;
+    return `${points} · ${place}º no campeonato`;
+  }
   /** Chamada de novo quando mais alguém chega. */
   function showResult() {
     online?.finish(session.timeMs);
-    resultPanel.show(session.summary!, careerResult());
+    resultPanel.show(session.summary!, careerResult(), inSeason() ? 'CLASSIFICAÇÃO' : undefined);
     controls.releaseAll();
     controls.stop();
   }

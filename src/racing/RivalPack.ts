@@ -11,7 +11,7 @@ import type { Racer } from './RaceSession';
 import { drawOpponent } from './Rival';
 import { RivalDriver, type Opponent, type Skills } from './RivalDriver';
 import { sectorAt } from './SectorClock';
-import { adaptiveSkills, type SectorProfile } from './SectorProfile';
+import { adaptiveSkills, lapFor, STRENGTH, strengthForLap, type SectorProfile } from './SectorProfile';
 import { around, locateOnTrack } from './trackPosition';
 
 // O grid da carreira GT3: nove pilotos no mesmo carro e com a mesma física do
@@ -30,6 +30,23 @@ const upperMedium = (share: number): Ability => ({ skills: between(medium.skills
 /** Entre o difícil e o muito difícil. */
 const upperHard = (share: number): Ability => ({ skills: between(hard.skills, expert.skills, share), pace: 1, expertise: share });
 
+/**
+ * Campeonato: a cada corrida os pilotos tiram parte da diferença, em tempo de volta,
+ * para o muito difícil. É a parte que sobra em cada passo; 1 é o ritmo das provas.
+ */
+const FIELD_STEPS = [1, 0.75, 0.5, 0.3];
+
+/** O mesmo piloto, mais rápido: só a pilotagem melhora, o carro é igual. */
+function improved(ability: Ability, step: number, wet: boolean): Ability {
+  if (!step) return ability;
+  const best = lapFor(wet, STRENGTH.max), now = lapFor(wet, ability.pace + (ability.expertise ?? 0));
+  const strength = strengthForLap(wet, best + (now - best) * FIELD_STEPS[step]);
+  const skills = strength > 1 ? between(hard.skills, expert.skills, strength - 1)
+    : strength > medium.pace ? between(medium.skills, hard.skills, (strength - medium.pace) / (hard.pace - medium.pace))
+      : between(easy.skills, medium.skills, Math.max(0, (strength - easy.pace) / (medium.pace - easy.pace)));
+  return { skills, pace: Math.min(1, strength), expertise: Math.max(0, strength - 1) };
+}
+
 interface Pilot { name: string; team: Team; ability: Ability | 'adaptive' }
 
 const team = (base: string, accent: string, number: string, dark = '#14171c', light = '#f3f1ea'): Team => ({ base, dark, light, accent, number });
@@ -46,6 +63,10 @@ const PILOTS: Pilot[] = [
   { name: 'Nando Frey', team: team('#1b2a5c', '#7fd3ff', '77'), ability: { ...medium, pace: medium.pace - 0.01 } },
   { name: 'Davi Rangel', team: team('#a5d82a', '#1d3a12', '23'), ability: easy },
 ];
+
+export const PILOT_NAMES = PILOTS.map(({ name }) => name);
+/** Cor de cada piloto, para as listas. */
+export const pilotColour = (pilot: string) => PILOTS.find(({ name }) => name === pilot)?.team.base;
 
 /** Vagas do grid: a primeira fica a `FIRST` metros da linha; duas faixas, uma vaga a cada `STEP`. */
 const FIRST = -14, STEP = 8, LANE = 2.9;
@@ -81,6 +102,8 @@ export class RivalPack {
   private playerNode = -1;
   private playerSlot = PILOTS.length;
   private readonly length: number;
+  /** Corrida do campeonato: índice de `FIELD_STEPS`. Vale a partir do próximo `restart`. */
+  step = 0;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -175,9 +198,8 @@ export class RivalPack {
       driver.pace = Math.min(1, strength);
       driver.expertise = Math.max(0, strength - 1);
     } else {
-      driver.skills = ability.skills;
-      driver.pace = ability.pace;
-      driver.expertise = ability.expertise ?? 0;
+      const { skills, pace, expertise = 0 } = improved(ability, this.step, this.line.grip < 1);
+      Object.assign(driver, { skills, pace, expertise });
     }
     driver.racer = driver.expertise > 0;
   }

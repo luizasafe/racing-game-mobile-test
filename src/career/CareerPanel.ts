@@ -3,9 +3,12 @@ import { formatLapTime } from '../racing/LapTimer';
 import type { CarId } from '../physics/carSpecs';
 import { CATEGORIES, FUTURE_CATEGORIES, type CareerEvent, type Category, type CategoryId } from './careerData';
 import type { CareerProgress } from './CareerProgress';
+import { pilotColour } from '../racing/RivalPack';
+import { PLAYER, POINTS } from './championship';
 
 // As telas da carreira, à esquerda, com o carro da categoria à mostra ao lado:
-// primeiro as categorias; dentro de uma, as abas Provas, Garagem e Melhorias.
+// primeiro as categorias; dentro de uma, as abas Provas, Garagem e Melhorias. No GT3 há
+// também o Campeonato, que ocupa a tela toda: corridas de um lado, classificação do outro.
 
 /** Emblemas originais, em SVG. */
 const EMBLEMS: Record<CategoryId, string> = {
@@ -18,7 +21,16 @@ const EMBLEMS: Record<CategoryId, string> = {
 /** O que é preciso para abrir a próxima prova. */
 export const unlockHint = ({ unlock }: Category) => `Chegue ${unlock > 2 ? `entre os ${unlock} primeiros` : 'em 1º ou 2º'} para abrir a próxima prova.`;
 
-const TABS = [['events', 'Provas'], ['garage', 'Garagem'], ['upgrades', 'Melhorias']] as const;
+/** Troféu do campeão, para a tela do campeonato e a lista de categorias. */
+const TROPHY = `<svg class="trophy" viewBox="0 0 96 112" aria-hidden="true">
+  <defs><linearGradient id="trophy-gold" x1="0" x2="1"><stop offset="0" stop-color="#8f5a17"/><stop offset=".28" stop-color="#ffe9ad"/><stop offset=".5" stop-color="#e2a53c"/><stop offset=".78" stop-color="#ffd37a"/><stop offset="1" stop-color="#7d4a10"/></linearGradient></defs>
+  <path d="M25 17H9c0 20 7 32 22 35M71 17h16c0 20-7 32-22 35" fill="none" stroke="url(#trophy-gold)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M21 7h54c0 31-6 51-22 57v13h-10V64C27 58 21 38 21 7z" fill="url(#trophy-gold)"/>
+  <path d="M18 4h60v7H18z" fill="#ffe3a0"/><path d="M34 77h28l5 10H29z" fill="url(#trophy-gold)"/>
+  <path d="M23 87h50v18H23z" fill="#14171c" stroke="#e2a53c" stroke-width="2"/><path d="M34 96h28" stroke="#ff8a4d" stroke-width="3" stroke-linecap="round"/>
+  <path d="m48 20 4.2 8.5 9.4 1.4-6.8 6.6 1.6 9.3-8.4-4.4-8.4 4.4 1.6-9.3-6.8-6.6 9.4-1.4z" fill="#7d4a10" opacity=".7"/></svg>`;
+
+const TABS = [['events', 'Provas'], ['season', 'Campeonato'], ['garage', 'Garagem'], ['upgrades', 'Melhorias']] as const;
 type Tab = (typeof TABS)[number][0];
 
 export interface CareerActions {
@@ -34,6 +46,8 @@ export class CareerPanel {
   private category: Category | null = null;
   private tab: Tab = 'events';
   private chosen: CareerEvent | null = null;
+  /** Apertou RECOMEÇAR uma vez; o segundo toque apaga o campeonato em andamento. */
+  private sure = false;
 
   constructor(
     private readonly parent: HTMLElement,
@@ -59,11 +73,11 @@ export class CareerPanel {
   }
 
   /** Abre nas categorias ou, na volta de uma corrida, nas provas da categoria. */
-  open(category: Category | null = null) {
+  open(category: Category | null = null, tab: Tab = 'events') {
     this.overlay.hidden = false;
     this.parent.classList.add('is-race-setup');
     this.preview(category ?? CATEGORIES.find(({ id }) => id === this.progress.category)!);
-    this.enter(category);
+    this.enter(category, tab);
   }
 
   close() {
@@ -75,6 +89,7 @@ export class CareerPanel {
   /** O botão principal da tela, para quem usa o controle. */
   confirm() {
     if (!this.category) this.press('category', this.progress.category);
+    else if (this.tab === 'season') this.press(this.race ? 'race' : this.progress.isSeasonOpen(this.category) ? 'new' : 'tab', 'events');
     else if (this.tab !== 'events') this.press('tab', 'events');
     else this.press('race', '');
   }
@@ -83,9 +98,16 @@ export class CareerPanel {
     this.actions.preview(this.progress.carOf(category).id);
   }
 
-  private enter(category: Category | null) {
+  /** A corrida que LARGAR começa na aba aberta. */
+  private get race() {
+    if (!this.category || this.tab !== 'season') return this.chosen;
+    return this.progress.isSeasonOpen(this.category) ? this.progress.nextRace(this.category) : null;
+  }
+
+  private enter(category: Category | null, tab: Tab = 'events') {
     this.category = category;
-    this.tab = 'events';
+    this.tab = tab;
+    this.sure = false;
     // Já deixa marcada a próxima prova a vencer.
     const open = category?.events.filter((event) => this.progress.isOpen(category, event)) ?? [];
     this.chosen = open.find((event) => !this.progress.isDone(category!, event)) ?? open[open.length - 1] ?? null;
@@ -93,6 +115,8 @@ export class CareerPanel {
   }
 
   private press(action: string, id: string) {
+    const sure = this.sure;
+    this.sure = false;
     if (action === 'category') {
       const category = CATEGORIES.find((other) => other.id === id)!;
       this.progress.category = category.id;
@@ -109,7 +133,12 @@ export class CareerPanel {
       this.chosen = this.category!.events.find((event) => event.id === id)!;
       this.draw();
     } else if (action === 'race') {
-      if (this.category && this.chosen) this.actions.race(this.category, this.chosen);
+      if (this.category && this.race) this.actions.race(this.category, this.race);
+    } else if (action === 'new') {
+      // Com o campeonato já terminado não há o que perder: começa direto.
+      if (sure || !this.progress.nextRace(this.category!)) this.progress.newSeason(this.category!);
+      else this.sure = true;
+      this.draw();
     } else if (this.category) {
       this.enter(null);
     } else {
@@ -120,6 +149,7 @@ export class CareerPanel {
   private draw() {
     const { category } = this;
     const before = this.card.querySelector('.career-body')?.scrollTop ?? 0, sameList = this.card.dataset.tab === this.tab;
+    this.overlay.classList.toggle('is-season', !!category && this.tab === 'season');
     this.card.innerHTML = category ? this.categoryScreen(category) : this.categoriesScreen();
     this.card.querySelector('[data-colours]')?.append(this.colours);
     // Escolher um carro no fim da lista não a leva de volta ao começo.
@@ -135,14 +165,15 @@ export class CareerPanel {
   private categoriesScreen() {
     const open = CATEGORIES.map((category) => `<button type="button" class="career-category" data-do="category" data-id="${category.id}">
         ${EMBLEMS[category.id]}<span><strong>${category.name}</strong><small>${category.about}</small></span>
-        <em>${this.doneCount(category)}/${category.events.length}</em></button>`).join('');
+        ${this.progress.seasonOf(category).titles ? TROPHY : ''}<em>${this.doneCount(category)}/${category.events.length}</em></button>`).join('');
     const future = FUTURE_CATEGORIES.map((name) => `<div class="career-future"><strong>${name}</strong><small>Em breve</small></div>`).join('');
     return `<h2>Carreira</h2><div class="career-body">${open}<div class="career-futures">${future}</div></div>
       <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button></div>`;
   }
 
   private categoryScreen(category: Category) {
-    const tabs = TABS.map(([id, label]) => `<button type="button" data-do="tab" data-id="${id}" aria-pressed="${id === this.tab}">${label}</button>`).join('');
+    const tabs = TABS.filter(([id]) => id !== 'season' || category.championship).map(([id, label]) => `<button type="button" data-do="tab" data-id="${id}" aria-pressed="${id === this.tab}">${label}</button>`).join('');
+    if (this.tab === 'season') return this.seasonScreen(category, tabs);
     const body = this.tab === 'events' ? this.eventList(category) : this.tab === 'garage' ? this.garage(category)
       : `<div class="career-note"><strong>Em breve</strong><p>Aqui você vai poder melhorar motor, freios e pneus do seu carro. Por enquanto, ele corre como saiu da oficina.</p></div>`;
     return `<h2>${category.name}</h2><div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>
@@ -150,6 +181,31 @@ export class CareerPanel {
       <div class="career-body">${body}</div>
       <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
         ${this.tab === 'events' ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : ''}</div>`;
+  }
+
+  private seasonScreen(category: Category, tabs: string) {
+    const { progress } = this, { races, name } = category.championship!, { rounds, titles } = progress.seasonOf(category);
+    const open = progress.isSeasonOpen(category), next = progress.nextRace(category), standings = progress.standings(category);
+    const place = standings.findIndex((entry) => entry.name === PLAYER) + 1;
+    const list = races.map((race, i) => {
+      const finish = (rounds[i]?.indexOf(PLAYER) ?? -1) + 1;
+      const state = finish ? `${finish}º · +${POINTS[finish - 1]}` : open && race === next ? 'Próxima' : '';
+      return `<div class="season-race${open && race === next ? ' is-next' : ''}"><b>${i + 1}</b><span><strong>${race.name}</strong>
+        <small>${race.laps} voltas · ${race.rain ? 'Chuva' : 'Seco'} · ${race.about}</small></span><em>${state}</em></div>`;
+    }).join('');
+    const won = titles === 1 ? 'Você já tem 1 troféu.' : titles ? `Você já tem ${titles} troféus.` : 'O campeão leva o troféu.';
+    const end = place === 1 ? `<div class="season-end">${TROPHY}<span><strong>Campeão!</strong><small>${name} · ${standings[0].points} pontos</small></span></div>`
+      : `<div class="season-end"><span><strong>Fim: ${place}º lugar</strong><small>O título ficou com ${standings[0].name}.</small></span></div>`;
+    const note = !open ? `Conclua a prova ${category.events[category.events.length - 1].name} para abrir.` : `Saia quando quiser: fica guardado. ${won}`;
+    const rows = standings.map(({ name: who, points }, i) => `<li class="${who === PLAYER ? 'is-you' : ''}"><b>${i + 1}</b>
+      <i style="background:${pilotColour(who) ?? 'var(--light)'}"></i><span>${who}</span><em>${points}</em></li>`).join('');
+    const fresh = !next ? '<button type="button" class="setup-go" data-do="new">NOVO CAMPEONATO</button>'
+      : `${open ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : ''}
+        ${rounds.length ? `<button type="button" data-do="new">${this.sure ? 'APAGAR OS PONTOS?' : 'RECOMEÇAR'}</button>` : ''}`;
+    return `<h2>${category.name}</h2><div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>
+      <div class="career-body season"><div>${next ? '' : end}${list}<p class="career-hint">${note}</p></div>
+        <section aria-label="Classificação"><h3>Classificação<small>${rounds.length ? `${rounds.length} de ${races.length} corridas` : 'Pontos'}</small></h3><ol>${rows}</ol></section></div>
+      <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>${fresh}</div>`;
   }
 
   private eventList(category: Category) {

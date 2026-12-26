@@ -65,6 +65,19 @@ function msFor(weather: Weather, sector: number, strength: number) {
   return 1000 * (slow[sector + 1] + (fast[sector + 1] - slow[sector + 1]) * (strength - slow[0]) / (fast[0] - slow[0]));
 }
 
+/** Volta inteira de um piloto desta força, em ms, e a força que faz uma volta neste tempo. */
+export function lapFor(wet: boolean, strength: number) {
+  return sum(Array.from({ length: SECTORS }, (_, i) => msFor(wet ? 'wet' : 'dry', i, strength)));
+}
+export function strengthForLap(wet: boolean, lapMs: number) {
+  let low = STRENGTH.min, high = STRENGTH.max;
+  for (let i = 0; i < 20; i++) {
+    const middle = (low + high) / 2;
+    if (lapFor(wet, middle) > lapMs) low = middle; else high = middle;
+  }
+  return (low + high) / 2;
+}
+
 export class SectorProfile {
   wet = false;
   private readonly best: StoredProfile['best'] = { dry: Array(SECTORS).fill(null), wet: Array(SECTORS).fill(null) };
@@ -88,13 +101,8 @@ export class SectorProfile {
       // Sem armazenamento (ou dado estragado): segue com o ponto de partida.
     }
     // Reparte a volta entre os setores como um piloto daquele ritmo faria.
-    const total = (strength: number) => sum(Array.from({ length: SECTORS }, (_, i) => msFor('dry', i, strength)));
-    let low = STRENGTH.min, high = STRENGTH.max;
-    for (let i = 0; i < 20; i++) {
-      const middle = (low + high) / 2;
-      if (total(middle) > lap) low = middle; else high = middle;
-    }
-    this.first = Array.from({ length: SECTORS }, (_, i) => msFor('dry', i, low));
+    const strength = strengthForLap(false, lap);
+    this.first = Array.from({ length: SECTORS }, (_, i) => msFor('dry', i, strength));
   }
 
   private get weather(): Weather {

@@ -1,3 +1,13 @@
+## [0.67.0] — 2026-12-26
+**Status: implementada e verificada em simulação e no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Campeonato GT3, a pedido do Asafe: uma aba nova na carreira, com quatro corridas em Interlagos contra os mesmos nove pilotos. Abre para quem concluiu as três provas de GT3.
+- As corridas: Abertura (3 voltas, seco), Longa Distância (6 voltas, seco), Sob Chuva (4 voltas) e Decisão (5 voltas, seco).
+- Os rivais ficam mais rápidos a cada corrida, só pilotando melhor: o carro deles continua igual ao seu. Na Decisão, os da frente andam perto do nível muito difícil.
+- Pontos do 1º ao 10º: 25, 18, 15, 12, 10, 8, 6, 4, 2 e 1. A classificação aparece depois de cada corrida, e no empate vale quem tem mais vitórias.
+- Dá para sair e continuar outro dia. O campeão leva um troféu, que fica na tela da carreira.
+- As provas que já existiam continuam iguais.
+
 ## [0.66.0] — 2026-12-26
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

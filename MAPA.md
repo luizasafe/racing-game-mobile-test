@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.65.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.67.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -32,6 +32,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Carreira
 - Categorias, carros e provas (dados): `src/career/careerData.ts`. Para um carro ou uma prova nova, comece aqui.
 - Telas (categorias, provas, garagem, melhorias): `src/career/CareerPanel.ts` e `CareerPanel.css`.
+- Campeonato GT3: corridas em `championship` (`careerData.ts`), pontos e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada corrida: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
 - Progresso salvo: `src/career/CareerProgress.ts`. Câmera da garagem: `garageCamera.ts`.
 - Ligação com a corrida e troca de carro: `src/main.ts` (`useCar`, `openCareer`, `careerResult`).
 
@@ -131,4 +132,4 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Versão publicada: `dist/version.json`, criado no build. O app compara sem cache (`src/main.ts`).
 
 ## A fazer
-- Carreira: etapas 1 a 3 prontas (Novatos com som próprio desde a v0.43.0) e provas de GT3 com dez carros (v0.44.0). Depois: melhorias e pontos.
+- Carreira: etapas 1 a 3 prontas (Novatos com som próprio desde a v0.43.0) e provas de GT3 com dez carros (v0.44.0). Campeonato GT3 com pontos (v0.67.0). Depois: melhorias.
