@@ -1,3 +1,9 @@
+## [0.63.0] — 2026-12-26
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Lobby, a pedido do Asafe: Correr, Carreira, Volta rápida e Amigos ficam sempre na tela, na mesma ordem. Só o escolhido cresce; antes, os que ficavam para trás sumiam.
+- Em telas menores a fila inteira encolhe o necessário para caber ao lado do botão.
+
 ## [0.62.0] — 2026-12-26
 **Status: implementada e verificada em simulação e no navegador do computador — teste do Asafe pendente**
 

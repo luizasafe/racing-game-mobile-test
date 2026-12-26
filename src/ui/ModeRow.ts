@@ -1,5 +1,5 @@
-// A fila de modos do menu inicial: o marcado aparece grande e os próximos, menores,
-// ao lado. Anda com o dedo, a roda do mouse, as setas do teclado ou um toque na palavra.
+// A fila de modos do menu inicial: todos ficam à vista, com o marcado grande e os outros
+// menores. Anda com o dedo, a roda do mouse, as setas do teclado ou um toque na palavra.
 
 export interface Mode { id: string; label: string; button: string; act(): void }
 
@@ -17,6 +17,8 @@ export class ModeRow {
   private drag: { id: number; x: number; from: number; lastX: number; lastAt: number; speed: number; moved: boolean; word: number } | null = null;
   private readonly words: HTMLElement[];
   private widths: number[] = [];
+  /** Encolhe a fila inteira onde ela não cabe. */
+  private fit = 1;
   private frame = 0;
   private wheelAt = 0;
 
@@ -63,6 +65,9 @@ export class ModeRow {
   measure() {
     if (!this.element.offsetParent) return;
     this.widths = this.words.map((word) => word.offsetWidth);
+    // O nome mais comprido, quando é o marcado, ainda deixa os outros na tela.
+    const all = this.widths.reduce((sum, width) => sum + width * SMALL + GAP, -GAP);
+    this.fit = Math.min(1, this.element.clientWidth / (all + Math.max(...this.widths) * (1 - SMALL)));
     this.draw();
   }
 
@@ -118,21 +123,17 @@ export class ModeRow {
     this.frame = requestAnimationFrame(tick);
   }
 
+  /** Todos os modos ficam na tela, na mesma ordem; só o tamanho e o brilho seguem o marcado. */
   private draw() {
-    const { shown, widths } = this;
+    const { shown, widths, fit } = this;
     if (!widths.length) return;
-    const size = (i: number) => 1 - (1 - SMALL) * Math.min(1, Math.abs(i - shown));
-    const first = Math.max(0, Math.min(this.words.length - 1, Math.floor(shown))), part = shown - first;
-    let x = -part * (widths[first] * size(first) + GAP);
+    let x = 0;
     this.words.forEach((word, i) => {
-      const away = i - shown;
-      // Escondida sem sair do lugar: com `hidden` ela mediria zero e as outras cairiam por cima.
-      word.style.visibility = i < first ? 'hidden' : '';
+      const near = Math.max(0, 1 - Math.abs(i - shown)), size = (SMALL + (1 - SMALL) * near) * fit;
       word.setAttribute('aria-selected', String(i === this.index));
-      if (i < first) return;
-      word.style.transform = `translateX(${x}px) scale(${size(i)})`;
-      word.style.opacity = String(away < 0 ? Math.max(0, 1 + away * 1.8) : Math.max(0.3, 1 - 0.4 * Math.min(1, away) - 0.12 * Math.max(0, away - 1)));
-      x += widths[i] * size(i) + GAP;
+      word.style.transform = `translateX(${x}px) scale(${size})`;
+      word.style.opacity = String(0.6 + 0.4 * near);
+      x += widths[i] * size + GAP * fit;
     });
   }
 }
