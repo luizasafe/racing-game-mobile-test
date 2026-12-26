@@ -9,6 +9,8 @@ const STICK_DEAD_ZONE = 0.08;
 /** Maior que 1: mais fino perto do centro, sem perder o fim do curso. */
 const STICK_CURVE = 1.6;
 const TRIGGER_DEAD_ZONE = 0.04;
+/** Quanto um analógico precisa sair do centro para outro controle assumir: a folga de um controle parado fica bem abaixo. */
+const TAKE_OVER_STICK = 0.5;
 /** Nos menus: quanto o analógico precisa sair do centro, e o ritmo de quem segura. */
 const MENU_STICK = 0.55;
 const REPEAT_AFTER_MS = 420;
@@ -48,6 +50,11 @@ export class GamepadControls {
   private enabled = true;
   private isActive = false;
   private pressed: boolean[] = [];
+  /** O controle que comanda, quando há mais de um conectado. */
+  private current: number | null = null;
+  private connected = 0;
+  /** Como cada controle estava no quadro anterior, para notar o que foi mexido. */
+  private seen = new Map<number, { down: boolean[]; pushed: boolean[] }>();
   private held: Direction | null = null;
   private repeatAt = 0;
   /** Retrovisor: vale só enquanto o botão está apertado. */
@@ -97,7 +104,7 @@ export class GamepadControls {
 
   /** Chamado a cada quadro; sem controle no comando, devolve `undefined`. */
   poll(): DrivingInput | undefined {
-    const pad = navigator.getGamepads?.().find((item) => item?.connected) ?? null;
+    const pad = this.pickPad();
     this.setActive(this.enabled && pad !== null);
     this.describe(pad);
     if (!pad || !this.enabled) {
@@ -165,6 +172,36 @@ export class GamepadControls {
     };
   }
 
+  /**
+   * Comanda o último controle em que um botão foi apertado ou um analógico
+   * empurrado. Só a mudança conta: botão preso ou analógico torto num controle
+   * esquecido não tomam o lugar de quem está jogando.
+   */
+  private pickPad(): Gamepad | null {
+    const pads = [...(navigator.getGamepads?.() ?? [])].filter((item): item is Gamepad => !!item?.connected);
+    const before = this.seen;
+    this.seen = new Map();
+    const touched: Gamepad[] = [];
+    for (const pad of pads) {
+      const down = pad.buttons.map((button) => button.pressed);
+      const pushed = pad.axes.slice(0, 4).map((axis) => Math.abs(axis) > TAKE_OVER_STICK);
+      const last = before.get(pad.index);
+      this.seen.set(pad.index, { down, pushed });
+      // Um controle que acabou de aparecer só conta pelos botões.
+      if (down.some((is, i) => is && !last?.down[i]) || (last && pushed.some((is, i) => is && !last.pushed[i]))) touched.push(pad);
+    }
+    const current = pads.find((pad) => pad.index === this.current);
+    // Mexidos no mesmo quadro: fica quem já comandava.
+    const chosen = (current && touched.includes(current) ? current : touched[0]) ?? current ?? pads[0] ?? null;
+    if (chosen && chosen.index !== this.current) {
+      // O aperto que trocou de controle também vale como comando.
+      this.pressed = before.get(chosen.index)?.down ?? [];
+    }
+    this.current = chosen?.index ?? null;
+    this.connected = pads.length;
+    return chosen;
+  }
+
   private navigate(down: boolean[], x: number, y: number, fire = true) {
     let direction: Direction | null = down[BUTTON.up] ? 'up' : down[BUTTON.down] ? 'down'
       : down[BUTTON.left] ? 'left' : down[BUTTON.right] ? 'right' : null;
@@ -183,7 +220,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? 'Conectado. O analógico esquerdo vira e o direito move a câmera. Veja e troque os botões em "Botões e teclas".'
+        ? `${this.connected > 1 ? `${this.connected} controles conectados: vale o último que você mexer.` : 'Conectado.'} O analógico esquerdo vira e o direito move a câmera. Veja e troque os botões em "Botões e teclas".`
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.status.textContent !== status) this.status.textContent = status;
   }

@@ -89,7 +89,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Toque (botões e volante na tela): `src/input/TouchControls.ts`, `SteeringWheel.ts`.
 - Freio que vira ré com o carro parado, para todos os controles: `src/input/BrakeReverse.ts`.
 - Inclinação do celular: `src/input/TiltSteering.ts`.
-- Controle de videogame: `src/input/GamepadControls.ts`.
+- Controle de videogame: `src/input/GamepadControls.ts`. Com mais de um conectado, `pickPad` escolhe o último mexido; é o único lugar que lê os controles.
 - Que tecla e botão fazem cada ação (padrão e escolha do jogador): `src/input/bindings.ts`. Uma ação nova entra em `KEY_ACTIONS` e nos padrões; a tela para trocar é `src/ui/BindingsPanel.ts` (página `bindings` do `SettingsMenu`).
 - Teclado e mouse no computador (teclas, direção pelo mouse, olhar em volta): `src/input/KeyboardMouseControls.ts` e `.css`; o que cada tecla faz no jogo é ligado em `main.ts` (`keyboard`).
 - Controle nos menus (marca, direções, A e B): `src/input/MenuNavigator.ts` e `.css`. Qual tela está por cima e o que o B faz em cada uma: `menuScreen` em `main.ts`. Tela nova entra lá.
