@@ -1,3 +1,11 @@
+## [0.66.0] — 2026-12-26
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Velkaro GT3 redesenhado, a pedido do Asafe, com prévia aprovada: lataria mais contornada, com cintura fina entre as rodas, ancas largas atrás e para-lamas mais altos.
+- Traseira nova e mais agressiva: tela preta com braços da cor do carro, lanternas em flecha, dois escapes hexagonais, difusor compacto, lábio de carbono e asa em flecha.
+- Pintura: a parte de baixo da lateral ficou escura, com um filete na cor de destaque.
+- Física, som, rodas e interior não mudaram.
+
 ## [0.65.0] — 2026-12-26
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

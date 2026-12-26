@@ -87,14 +87,25 @@ export function createVelkaroLivery(anisotropy: number, team: Team, scale = 1) {
     c.beginPath(); c.rect(0, floor - SIDE, LENGTH, SIDE); c.clip();
     c.translate(LENGTH / 2, floor);
     const place = (z: number, y: number): [number, number] => [-z * front, -y];
-    seam([place(-0.5, 0.8), place(-0.53, 0.5), place(-0.46, 0.27), place(0.3, 0.27), place(0.36, 0.45), place(0.32, 0.8)]);
+    // Parte de baixo escura, que sobe da roda da frente até a entrada de ar e acentua a cintura.
+    const sweep = () => {
+      c.beginPath();
+      c.moveTo(...place(-1.1, 0.52));
+      c.bezierCurveTo(...place(-0.75, 0.42), ...place(-0.35, 0.33), ...place(0.05, 0.335));
+      c.bezierCurveTo(...place(0.3, 0.34), ...place(0.42, 0.46), ...place(0.5, 0.75));
+    };
+    sweep();
+    c.lineTo(...place(1.02, 0.75)); c.lineTo(...place(1.02, 0)); c.lineTo(...place(-1.1, 0)); c.closePath();
+    c.fillStyle = '#0d0f13'; c.fill();
+    c.strokeStyle = team.accent; c.lineWidth = 0.014; sweep(); c.stroke();
+    seam([place(-0.5, 0.8), place(-0.53, 0.5), place(-0.46, 0.27), place(0.3, 0.29), place(0.36, 0.45), place(0.32, 0.8)]);
     c.fillStyle = '#0a0b0d';
     const [handle, height] = place(0.2, 0.735);
     c.beginPath(); c.roundRect(handle - 0.07, height - 0.013, 0.14, 0.026, 0.012); c.fill();
-    roundel(c, ...place(-0.08, 0.565), 0.175, team);
-    plate(c, 'VELKARO', ...place(-0.08, 0.325), 0.5, 0.092, '#f3f4f6', team.dark);
+    roundel(c, ...place(-0.08, 0.56), 0.16, team);
+    plate(c, 'VELKARO', ...place(-0.08, 0.292), 0.42, 0.072, '#f3f4f6', team.dark);
     plate(c, 'NIMBRA OIL', ...place(-0.71, 0.62), 0.27, 0.068, '#c41e2a', '#ffffff');
-    plate(c, 'ORZUN', ...place(1.95, 0.64), 0.28, 0.08, '#f4bd1f', '#101114');
+    plate(c, 'ORZUN', ...place(1.80, 0.665), 0.2, 0.058, '#f4bd1f', '#101114');
     c.restore();
   }
   return toTexture(canvas, anisotropy);
