@@ -28,8 +28,10 @@ export interface CarSpec {
     shiftUp: number; shiftDown: number;
     /** Abaixo deste giro o modo manual reduz sozinho. */
     stall: number;
-    /** Freio-motor em Nm: fixo e por radiano por segundo. */
+    /** Freio-motor em Nm: fixo e por rpm. */
     friction: [number, number];
+    /** Freio-motor a mais com o pé fora do acelerador, em Nm por rpm. */
+    liftOff: number;
     curve: number[][];
   };
   gearTops: number[];
@@ -74,7 +76,7 @@ export const GT3: CarSpec = {
   },
   aero: { downforce: 2.1, drag: 0.72, balanceZ: 0.12 },
   engine: {
-    peakTorque: 650, efficiency: 0.9, idle: 1100, launch: 4000, redline: 7700, shiftUp: 7500, shiftDown: 6000, stall: 2000, friction: [35, 0.009],
+    peakTorque: 650, efficiency: 0.9, idle: 1100, launch: 4000, redline: 7700, shiftUp: 7500, shiftDown: 6000, stall: 2000, friction: [35, 0.009], liftOff: 0.015,
     curve: [[1000, 0.6], [2500, 0.8], [3800, 0.95], [4800, 1], [5800, 0.97], [6600, 0.89], [7300, 0.815], [7700, 0.73], [7900, 0]],
   },
   /** Velocidade de cada marcha no limite de giro, em km/h. */
@@ -106,7 +108,7 @@ export const TROVAO: CarSpec = {
   aero: { downforce: 0.05, drag: 0.42, balanceZ: 0 },
   engine: {
     peakTorque: 170, efficiency: 0.9, idle: 900, launch: 2700, redline: 6500, shiftUp: 6300, shiftDown: 4300,
-    stall: 1400, friction: [12, 0.03],
+    stall: 1400, friction: [12, 0.03], liftOff: 0.008,
     curve: [[900, 0.62], [2000, 0.85], [3400, 1], [4500, 0.97], [5600, 0.885], [6200, 0.78], [6500, 0.68], [6700, 0]],
   },
   gearTops: [52, 90, 129, 168, 208],
@@ -131,7 +133,7 @@ const SOLENNE: CarSpec = {
   aero: { downforce: 0.05, drag: 0.37, balanceZ: 0 },
   engine: {
     peakTorque: 155, efficiency: 0.9, idle: 850, launch: 2600, redline: 6300, shiftUp: 6100, shiftDown: 4100,
-    stall: 1400, friction: [11, 0.028],
+    stall: 1400, friction: [11, 0.028], liftOff: 0.0075,
     curve: [[850, 0.68], [1800, 0.9], [3000, 1], [4400, 0.98], [5600, 0.89], [6100, 0.78], [6300, 0.7], [6500, 0]],
   },
   gearTops: [50, 87, 125, 163, 202],
@@ -156,7 +158,7 @@ const BRAVOR: CarSpec = {
   aero: { downforce: 0.12, drag: 0.45, balanceZ: 0.1 },
   engine: {
     peakTorque: 200, efficiency: 0.9, idle: 900, launch: 2800, redline: 6500, shiftUp: 6300, shiftDown: 4300,
-    stall: 1400, friction: [14, 0.034],
+    stall: 1400, friction: [14, 0.034], liftOff: 0.009,
     curve: [[900, 0.62], [2200, 0.86], [4000, 1], [4800, 0.97], [5800, 0.88], [6300, 0.79], [6500, 0.7], [6700, 0]],
   },
   gearTops: [54, 91, 129, 168, 212],
@@ -181,7 +183,7 @@ const AGATA: CarSpec = {
   aero: { downforce: 0.07, drag: 0.39, balanceZ: 0.1 },
   engine: {
     peakTorque: 160, efficiency: 0.9, idle: 950, launch: 3000, redline: 7000, shiftUp: 6800, shiftDown: 5000,
-    stall: 1500, friction: [12, 0.03],
+    stall: 1500, friction: [12, 0.03], liftOff: 0.008,
     curve: [[950, 0.55], [2200, 0.75], [3600, 0.92], [4800, 1], [6300, 0.892], [6800, 0.8], [7000, 0.72], [7200, 0]],
   },
   gearTops: [46, 74, 103, 133, 164, 200],
@@ -206,7 +208,7 @@ const FAISCA: CarSpec = {
   aero: { downforce: 0.05, drag: 0.4, balanceZ: 0 },
   engine: {
     peakTorque: 160, efficiency: 0.9, idle: 900, launch: 2300, redline: 6000, shiftUp: 5700, shiftDown: 3400,
-    stall: 1300, friction: [9, 0.024],
+    stall: 1300, friction: [9, 0.024], liftOff: 0.0065,
     curve: [[900, 0.42], [1500, 0.7], [2000, 1], [4500, 1], [5100, 0.96], [5500, 0.86], [6000, 0.68], [6200, 0]],
   },
   gearTops: [51, 92, 134, 175, 214],

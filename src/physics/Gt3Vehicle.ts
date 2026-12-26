@@ -49,6 +49,13 @@ const approach = (value: number, target: number, step: number) =>
 /** Empurrão da ré, em m/s². */
 const REVERSE_ACCELERATION = 5200 / 1365;
 
+/**
+ * Marcha longa demais, só no câmbio manual: abaixo de `from` (fração do giro em
+ * que o automático reduz) o motor perde o fôlego, até sobrar `left` da força no
+ * giro mínimo. Com as trocas no ponto certo, o giro não cai tanto.
+ */
+const LUGGING = { from: 0.85, left: 0.2 };
+
 /** Soma a ajuda de direção ao volante do piloto. */
 function helpSteering(wheel: number, help: number) {
   const { alone, together, against } = STEERING_HELP;
@@ -237,9 +244,14 @@ export class Gt3Vehicle extends VehicleBody {
     state.rpm += (Math.min(target, engine.redline) - state.rpm) * Math.min(1, FIXED_DT * 25);
     const gearing = ratios[state.gear - 1] * engine.efficiency;
     if (this.shiftTimer > 0) return 0;
-    const drive = torqueAt(target) * state.throttle * gearing;
-    // Freio-motor, só com as rodas girando.
-    const drag = (1 - state.throttle) * (engine.friction[0] + engine.friction[1] * coupled) * gearing * clamp(speed / 4, 0, 1);
+    const breath = this.manualGearbox && state.gear > 1
+      ? LUGGING.left + (1 - LUGGING.left) * ramp(coupled, [engine.stall, engine.shiftDown * LUGGING.from]) : 1;
+    const drive = torqueAt(target) * breath * state.throttle * gearing;
+    // Freio-motor, só com as rodas girando. A parte de `liftOff` cresce com o giro (a marcha
+    // curta segura mais) e some logo que se acelera: o acelerador parcial não muda.
+    const lift = 1 - state.throttle;
+    const holding = lift * (engine.friction[0] + engine.friction[1] * coupled) + lift ** 3 * engine.liftOff * coupled;
+    const drag = holding * gearing * clamp(speed / 4, 0, 1);
     return drive - drag;
   }
 

@@ -1,3 +1,10 @@
+## [0.62.0] — 2026-12-26
+**Status: implementada e verificada em simulação e no navegador do computador — teste do Asafe pendente**
+
+- Freio motor mais forte, a pedido do Asafe: ao tirar o pé, o carro segura mais, e quanto mais curta a marcha, mais ele segura. Vale no automático e no manual, em todos os carros; a diferença é maior no GT3.
+- No câmbio manual, a marcha errada pesa: com a marcha longa demais o motor perde força e o carro demora a ganhar velocidade.
+- Acelerar com a marcha certa e o pedal do freio continuam iguais. O adversário usa a mesma física e mantém os tempos de volta.
+
 ## [0.61.0] — 2026-12-26
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

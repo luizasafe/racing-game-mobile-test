@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.61.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.62.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -36,8 +36,8 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Ligação com a corrida e troca de carro: `src/main.ts` (`useCar`, `openCareer`, `careerResult`).
 
 ## Física e carro
-- Ficha de cada carro (peso, motor, marchas, pneus): `src/physics/carSpecs.ts`. É o que se mexe para mudar ou criar um carro.
-- Física de todos os carros, GT3 e Novatos: `src/physics/Gt3Vehicle.ts`. Base comum: `src/physics/VehicleBody.ts`.
+- Ficha de cada carro (peso, motor, marchas, freio motor, pneus): `src/physics/carSpecs.ts`. É o que se mexe para mudar ou criar um carro.
+- Física de todos os carros, GT3 e Novatos: `src/physics/Gt3Vehicle.ts`. Base comum: `src/physics/VehicleBody.ts`. Motor, marchas e freio motor: `updateDrivetrain`; perda de força na marcha longa demais, só no manual: `LUGGING`.
 - Carro clássico (só com `?carro=antigo`): `src/physics/ClassicVehicle.ts`.
 - Vácuo atrás de outro carro (força, alcance e largura): `src/physics/slipstream.ts`. Quem junta os carros é `shareAir`, em `VehicleBody.ts`; fantasma fica de fora.
 - Carro do amigo na corrida online: `src/physics/FriendVehicle.ts`.
