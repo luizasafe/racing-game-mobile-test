@@ -1,3 +1,10 @@
+## [0.64.0] — 2026-12-26
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Lobby, a pedido do Asafe: cada modo tem o seu clima, no céu da porta e na luz da garagem. Correr é de dia, Carreira é de noite com a cidade acesa, Volta rápida é um amanhecer frio e Amigos é um fim de tarde roxo.
+- A troca é suave e acompanha o dedo durante o arrasto. O reflexo no carro e no chão muda junto.
+- Pela porta agora dá para ver o pátio, a pista e a grama.
+
 ## [0.63.0] — 2026-12-26
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

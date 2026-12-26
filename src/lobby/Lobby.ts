@@ -10,6 +10,7 @@ import type { CarVisual } from '../vehicles/CarVisual';
 import { Gt3Car } from '../vehicles/Gt3Car';
 import type { Team } from '../vehicles/gt3Livery';
 import { HatchCar } from '../vehicles/HatchCar';
+import { Moods } from './moods';
 import { buildLamps, buildRoom, floorGeometry, floorShader, loadRoom, placeFloor, type RoomTextures } from './room';
 import shadowGt3 from './assets/shadow-gt3.webp';
 import shadowHatch from './assets/shadow-hatch.webp';
@@ -26,7 +27,7 @@ export interface LobbyView {
   /** Menu inicial, fila de carros ou um painel cobrindo a esquerda. */
   place: 'home' | 'garage' | 'aside';
   car: CarId;
-  /** Modo marcado; quebrado no meio do arrasto. */
+  /** Modo marcado, que também escolhe o clima; quebrado no meio do arrasto. */
   mode: number;
 }
 
@@ -63,7 +64,8 @@ export class Lobby {
   private readonly light = new TrackLight();
   private readonly cars: ShowCar[] = [];
   private textures: RoomTextures | null = null;
-  private environment: THREE.WebGLRenderTarget | null = null;
+  private moods: Moods | null = null;
+  private environment: THREE.Texture | null = null;
   private shadows: Record<'gt3' | 'hatch', THREE.Texture> | null = null;
   private floors: Partial<Record<LobbyQuality, THREE.Mesh>> = {};
   private composer: EffectComposer | null = null;
@@ -96,20 +98,26 @@ export class Lobby {
 
   get ready() { return this.environment !== null; }
 
-  /** Baixa as imagens e fotografa a garagem, para o carro refleti-la. */
+  /** Baixa as imagens e fotografa a garagem em cada clima, para o carro refleti-la. */
   async load() {
     const anisotropy = Math.min(ANISOTROPY, this.renderer.capabilities.getMaxAnisotropy());
     const loader = new THREE.TextureLoader();
-    const [textures, gt3, hatch] = await Promise.all([loadRoom(anisotropy), loader.loadAsync(shadowGt3), loader.loadAsync(shadowHatch)]);
+    const moods = await Moods.load(this.renderer);
+    const [textures, gt3, hatch] = await Promise.all([loadRoom(anisotropy, moods), loader.loadAsync(shadowGt3), loader.loadAsync(shadowHatch)]);
     for (const shadow of [gt3, hatch]) shadow.colorSpace = THREE.SRGBColorSpace;
+    this.moods = moods;
     this.textures = textures;
     this.shadows = { gt3, hatch };
-    this.scene.add(buildRoom(textures), this.light.object);
+    this.scene.add(buildRoom(textures, moods.yard), this.light.object);
     this.useFloor('fast');
-    const lamps = buildLamps(), generator = new THREE.PMREMGenerator(this.renderer);
+    const { lamps, tint } = buildLamps(), generator = new THREE.PMREMGenerator(this.renderer);
     this.scene.add(lamps);
     this.light.forReflections(true);
-    this.environment = generator.fromScene(this.scene, 0, 0.1, 100, { size: 256, position: new THREE.Vector3(0, 0.75, 0.6) });
+    const position = new THREE.Vector3(0, 0.75, 0.6);
+    this.environment = moods.photograph(() => {
+      tint(moods.lamps);
+      return generator.fromScene(this.scene, 0, 0.1, 100, { size: 256, position });
+    });
     this.light.forReflections(false);
     this.scene.remove(lamps);
     lamps.traverse((lamp) => { if (lamp instanceof THREE.Mesh) { lamp.geometry.dispose(); (lamp.material as THREE.Material).dispose(); } });
@@ -211,8 +219,7 @@ export class Lobby {
         const { texture } = mirror.getRenderTarget(), { uniforms } = mirror.material as THREE.ShaderMaterial;
         texture.generateMipmaps = true;
         texture.minFilter = THREE.LinearMipmapLinearFilter;
-        // O `Reflector` copia as texturas; as originais já estão na placa de vídeo.
-        for (const name of ['light', 'surface', 'dusk'] as const) uniforms[name].value = shader.uniforms[name].value;
+        for (const name of ['light', 'surface', 'sky'] as const) uniforms[name].value = this.textures![name];
         floor = mirror;
       } else {
         floor = new THREE.Mesh(floorGeometry(), new THREE.ShaderMaterial(shader));
@@ -228,7 +235,7 @@ export class Lobby {
   private carOf(id: CarId): ShowCar {
     const known = this.cars.find((car) => car.id === id);
     if (known) return known;
-    const reflections = this.environment!.texture;
+    const reflections = this.environment!;
     const visual: CarVisual = id === 'gt3'
       ? new Gt3Car(this.renderer, reflections, { team: this.team, cockpit: false, detail: 1 })
       : new HatchCar(id, reflections, this.team, { cockpit: false });
@@ -276,6 +283,7 @@ export class Lobby {
       this.garage = place === 'garage' ? 1 : 0;
       this.aside = place === 'aside' ? 1 : 0;
       this.dim = 1;
+      this.moods!.jump(mode);
     }
     if (this.arriving) {
       this.arrival = this.arriving;
@@ -291,6 +299,7 @@ export class Lobby {
     this.mode = toward(this.mode, mode, 9);
     this.rush = toward(this.rush, delta ? THREE.MathUtils.clamp((this.mode - before) / delta / 4, -1, 1) : 0, 10);
     this.light.setMode(this.mode, this.rush);
+    this.moods!.move(delta, mode);
 
     // Na fila os carros deslizam; fora dela, a luz do carro cai, ele é trocado e ela volta.
     const inRow = this.garage > 0.05;
@@ -356,7 +365,7 @@ export class Lobby {
 
   dispose() {
     this.leave();
-    this.environment?.dispose();
+    this.moods?.dispose();
     for (const { visual } of this.cars) visual.dispose();
   }
 }
