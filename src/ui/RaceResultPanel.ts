@@ -44,7 +44,7 @@ export class RaceResultPanel {
   }
 
   /** Pode ser chamado de novo quando mais alguém chegar. `careerNote`: o que a prova da carreira rendeu. */
-  show({ laps, position, timeMs, lapTimesMs, others }: RaceResult, careerNote: string | null = null) {
+  show({ laps, position, timeMs, lapTimesMs, others }: RaceResult, careerNote: string | null = null, next = 'CORRER DE NOVO') {
     const rows: [string, string][] = [
       [`Tempo total (${laps} ${laps === 1 ? 'volta' : 'voltas'})`, formatLapTime(timeMs)],
     ];
@@ -57,7 +57,7 @@ export class RaceResultPanel {
       rows.push(...places.map(([name, value], i): [string, string] => [`${i + 1}º ${name}`, value]));
     } else rows.push(...places);
     rows.push(...lapTimesMs.map((ms, i): [string, string] => [`Volta ${i + 1}`, formatLapTime(ms)]));
-    this.open(position === null ? 'Bandeirada!' : position === 1 ? 'Você venceu!' : `Você chegou em ${position}º`, rows, 'CORRER DE NOVO', careerNote);
+    this.open(position === null ? 'Bandeirada!' : position === 1 ? 'Você venceu!' : `Você chegou em ${position}º`, rows, next, careerNote);
   }
 
   /** Tomada de tempo com amigos; o tempo é nulo em quem ainda não terminou. */
