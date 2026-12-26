@@ -1,3 +1,8 @@
+## [0.66.1] — 2026-12-26
+**Status: implementada e testada no navegador do computador com dois controles simulados — teste do Asafe com os controles de verdade pendente**
+
+- Correção, relatada pelo Asafe: com dois controles conectados, o jogo só obedecia o primeiro e o de PS4 não respondia. Agora comanda o último em que você apertar um botão ou empurrar um analógico, sem desconectar o outro. A folga de um analógico parado não tira o comando.
+
 ## [0.66.0] — 2026-12-26
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
