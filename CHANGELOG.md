@@ -1,3 +1,10 @@
+## [0.61.0] — 2026-12-26
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Reiniciar pede confirmação, a pedido do Asafe: ao escolher REINICIAR no menu de pausa ou apertar Select no controle, aparece "Tem certeza?" com NÃO (já marcado) e SIM.
+- No controle: ◀ ▶ escolhe, A/✕ confirma, B/○ ou Start cancela. No teclado: Tab escolhe, Enter confirma, Esc cancela.
+- Enquanto a pergunta está na tela, a corrida fica parada.
+
 ## [0.60.0] — 2026-12-25
 **Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
 
