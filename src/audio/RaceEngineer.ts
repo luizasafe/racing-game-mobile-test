@@ -1,8 +1,7 @@
 import VOICE_URL from './engineer/voice.bin?url';
 import INDEX from './engineer/voice.json';
 
-// O engenheiro de rádio. As falas são gravadas (voz Joel, ElevenLabs) e já vêm com o filtro de
-// rádio: voice.bin é um MP3 atrás do outro, e voice.json diz onde cada um começa. Os arquivos são
+// O engenheiro de rádio. As falas são gravadas (voz Joel, ElevenLabs) e tocam sem efeito: voice.bin é um MP3 atrás do outro, e voice.json diz onde cada um começa. Os arquivos são
 // gerados fora do jogo (audio/engenheiro/fonte, na pasta do projeto).
 // Ele só começa uma fala em reta, sem o jogador frear, e a primeira é na Reta Oposta da volta 1.
 
@@ -19,31 +18,22 @@ const MIN_KMH = 90;
 /** Uma ultrapassagem (ou posição perdida) só é novidade depois deste tempo sem outra, em segundos. */
 const PLACE_QUIET = 30;
 
-// Volume da voz, de 0 a 10. O nível 8 (padrão) já é mais alto que o da 0.78.0, que soava longe.
+// Volume da voz, de 0 a 10. No nível 8 (padrão) ela passa sem tocar no limitador.
 const VOLUME_KEY = 'racing-lab-engineer-volume';
 const DEFAULT_LEVEL = 8;
-const gainForLevel = (level: number) => (level / DEFAULT_LEVEL) ** 2 * 2.2;
+const gainForLevel = (level: number) => (level / DEFAULT_LEVEL) ** 2 * 1.25;
 /** O limitador recebe o sinal dividido por isto: a curva só cobre de -1 a 1. */
 const HEADROOM = 4;
 
-/** Deixa passar até 0,6 e arredonda o resto: a voz sobe sem estourar. */
+/** Deixa passar até 1 e arredonda o resto: acima do padrão a voz sobe sem estourar. */
 function softLimit() {
   const curve = new Float32Array(2049);
   for (let i = 0; i < curve.length; i++) {
     const value = (i / 1024 - 1) * HEADROOM;
     const loud = Math.abs(value);
-    curve[i] = loud <= 0.6 ? value : Math.sign(value) * (0.6 + 0.38 * Math.tanh((loud - 0.6) / 0.38));
+    curve[i] = loud <= 1 ? value : Math.sign(value) * (1 + 0.22 * Math.tanh((loud - 1) / 0.22));
   }
   return curve;
-}
-
-/** Resposta de um espaço pequeno: ruído que some em um quinto de segundo. */
-function echo(context: AudioContext) {
-  const length = Math.round(context.sampleRate * 0.2);
-  const buffer = context.createBuffer(1, length, context.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3;
-  return buffer;
 }
 
 export interface EngineerState {
@@ -126,20 +116,9 @@ export class RaceEngineer {
     this.context = context;
     this.output = context.createGain();
     this.output.gain.value = gainForLevel(this.level) / HEADROOM;
-    // Menos grave embolado e mais clareza, para a voz soar perto e nítida.
-    const body = context.createBiquadFilter(), presence = context.createBiquadFilter(), limiter = context.createWaveShaper();
-    body.type = presence.type = 'peaking';
-    body.frequency.value = 450;
-    body.gain.value = -2;
-    presence.frequency.value = 2800;
-    presence.gain.value = 4;
+    const limiter = context.createWaveShaper();
     limiter.curve = softLimit();
-    this.output.connect(body).connect(presence).connect(limiter).connect(destination);
-    // Um eco curto e discreto, de capacete: a voz ressoa sem perder a clareza.
-    const room = context.createConvolver(), wet = context.createGain();
-    room.buffer = echo(context);
-    wet.gain.value = 0.07;
-    limiter.connect(room).connect(wet).connect(destination);
+    this.output.connect(limiter).connect(destination);
   }
 
   setOn(on: boolean) {
@@ -355,7 +334,6 @@ export class RaceEngineer {
         this.sources.push(source);
         time += buffer.duration + 0.02;
       }
-      this.hiss(context, output, start, time + 0.05);
       const end = this.beep(context, output, time + 0.05, 1000);
       end.onended = () => {
         this.sources = [];
@@ -377,24 +355,6 @@ export class RaceEngineer {
     tone.stop(at + 0.09);
     this.sources.push(tone);
     return tone;
-  }
-
-  /** O chiado do rádio aberto. */
-  private hiss(context: AudioContext, output: AudioNode, from: number, to: number) {
-    const noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
-    const samples = noise.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    const source = context.createBufferSource(), band = context.createBiquadFilter(), gain = context.createGain();
-    source.buffer = noise;
-    source.loop = true;
-    band.type = 'bandpass';
-    band.frequency.value = 1800;
-    band.Q.value = 0.6;
-    gain.gain.value = 0.005;
-    source.connect(band).connect(gain).connect(output);
-    source.start(from);
-    source.stop(to);
-    this.sources.push(source);
   }
 }
 
