@@ -21,7 +21,7 @@ const PLACE_QUIET = 30;
 // Volume da voz, de 0 a 20 (5% por degrau). Pedido do Asafe: o que era 100% na 0.82.0 é agora 25%,
 // o padrão. Até ali só a voz muda. Acima, a voz ainda sobe um pouco (o limitador segura) e, como o
 // som digital já está perto do teto, o resto vem de o carro e a chuva baixarem mais enquanto ele fala.
-const VOLUME_KEY = 'racing-lab-engineer-loudness';
+const VOLUME_KEY = 'racing-lab-engineer-voice-volume';
 const DEFAULT_LEVEL = 5;
 const MAX_LEVEL = 20;
 /** Quanto do caminho entre 25% e 100%, de 0 a 1. */

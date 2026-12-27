@@ -1,3 +1,9 @@
+## [0.85.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
+
+- Corrigido: o volume geral também abaixava o engenheiro. O Asafe jogava no PC com o geral em 10% e o engenheiro em 100%, e quase não o ouvia. Agora "Volume do engenheiro" é independente; só SOM desligado o cala.
+- O volume do engenheiro volta ao padrão (25%) uma vez em cada aparelho, para ninguém levar um susto com o 100% que tinha deixado.
+
 ## [0.84.0] — 2026-12-27
 **Status: implementada e conferida por transcrição automática — teste do Asafe no iPhone pendente**
 

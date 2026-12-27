@@ -16,6 +16,9 @@ import { RaceEngineer } from './RaceEngineer';
 const VOLUME_STORAGE_KEY = 'racing-lab-volume';
 const DEFAULT_LEVEL = 8;
 const gainForLevel = (level: number) => (level / 10) ** 2 * 1.25;
+// O engenheiro não segue o volume geral (só o SOM ligado ou não): quem joga com o carro baixo
+// ainda precisa ouvi-lo. O valor é o ganho do volume geral padrão.
+const VOICE_GAIN = gainForLevel(DEFAULT_LEVEL);
 
 // Motor do adversário: um tom mais grave, um pouco mais baixo, e some ao se afastar.
 const RIVAL_PITCH = 0.92;
@@ -47,6 +50,8 @@ export class EngineAudio {
 
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** Saída do engenheiro, por fora do volume geral. */
+  private voiceBus: GainNode | null = null;
   /** Motor, pneus, vento e chuva: passam por aqui, para calar nos menus sem tocar na música. */
   private driveBus: GainNode | null = null;
   /** Menus abertos: carro e chuva calados, só a música toca. */
@@ -169,6 +174,7 @@ export class EngineAudio {
     this.enabled = value;
     if (this.master && this.context) {
       this.master.gain.setTargetAtTime(value ? gainForLevel(this.level) : 0, this.context.currentTime, 0.05);
+      this.voiceBus?.gain.setTargetAtTime(value ? VOICE_GAIN : 0, this.context.currentTime, 0.05);
     }
     this.refreshButton();
   }
@@ -264,7 +270,11 @@ export class EngineAudio {
     this.driveBus = driveBus;
     this.music.attach(this.context, master);
     this.menuSounds.attach(this.context, master);
-    this.engineer.attach(this.context, master);
+    const voiceBus = this.context.createGain();
+    voiceBus.gain.value = this.enabled ? VOICE_GAIN : 0;
+    voiceBus.connect(this.context.destination);
+    this.voiceBus = voiceBus;
+    this.engineer.attach(this.context, voiceBus);
     this.sound = new Gt3Sound(this.context, driveBus, { engine: this.engine, pitch: this.engine.pitch });
     this.rivalSound = new Gt3Sound(this.context, driveBus, { engine: this.engine, pitch: RIVAL_PITCH * this.engine.pitch, volume: 0 });
     this.rainSound = new RainSound(this.context, driveBus);
