@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.85.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.86.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -125,7 +125,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
 - Carreira: `racing-lab-career-v1` (`CareerProgress.ts`).
 - Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`).
-- Engenheiro de rádio ligado ou não: `racing-lab-engineer`; volume da voz: `racing-lab-engineer-voice-volume`.
+- Engenheiro de rádio ligado ou não: `racing-lab-engineer`; volume da voz: `racing-lab-engineer-level`.
 - Controle de videogame: `racing-lab-gamepad` (`GamepadControls.ts`); vibração: `racing-lab-rumble`; pausa entre marchas: `racing-lab-shift-pause` (`ShiftPause.ts`).
 - Teclas e botões trocados: `racing-lab-bindings-v1` (`bindings.ts`).
 - Direção pelo mouse: `racing-lab-mouse-steering` (`KeyboardMouseControls.ts`).
