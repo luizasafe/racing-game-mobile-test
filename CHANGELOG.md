@@ -1,3 +1,12 @@
+## [0.78.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente (ninguém ouviu ainda as falas dentro do jogo)**
+
+- Engenheiro de rádio, a pedido do Asafe, com a voz Joel do ElevenLabs que ele escolheu entre cinco.
+- Começa a falar só na Reta Oposta da primeira volta. Depois, só começa uma fala nela ou na reta dos boxes, sem o jogador freando, com pelo menos 14 s de descanso.
+- Fala o que acontece na corrida: posição ganha ou perdida, tempo da volta, melhor volta, quanto perdeu, carro da frente ou de trás perto, última volta e a chegada. Não fala na classificação nem na tomada de tempo.
+- Cada fala tem o filtro de rádio, com bipe e chiado, e o motor baixa um pouco enquanto ele fala.
+- Liga e desliga em Configurações > Som. A física, os carros e a pista não mudaram.
+
 ## [0.77.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador, em tela do tamanho do iPhone 14 — teste do Asafe no iPhone pendente**
 

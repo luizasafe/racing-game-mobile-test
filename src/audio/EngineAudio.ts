@@ -6,6 +6,7 @@ import { IDLE_RPM, Gearbox } from './gearbox';
 import { RainSound } from './RainSound';
 import { LobbyMusic } from './LobbyMusic';
 import { MenuSounds } from './MenuSounds';
+import { RaceEngineer } from './RaceEngineer';
 
 // Liga o som ao jogo. Lê apenas o estado que o veículo expõe e o acelerador; não altera a física.
 // Com motor simulado (GT3), usa a rotação, a marcha, o acelerador e o escorregamento reais.
@@ -37,6 +38,11 @@ export class EngineAudio {
   readonly music = new LobbyMusic();
   /** Sons curtos dos menus (passar, trocar de aba, confirmar). Volume próprio. */
   readonly menuSounds = new MenuSounds();
+  /** Engenheiro de rádio. Enquanto ele fala, carro e chuva baixam um pouco. */
+  readonly engineer = new RaceEngineer((talking) => {
+    if (this.duck && this.context) this.duck.gain.setTargetAtTime(talking ? 0.55 : 1, this.context.currentTime, 0.08);
+  });
+  private duck: GainNode | null = null;
   private level = DEFAULT_LEVEL;
 
   private context: AudioContext | null = null;
@@ -252,10 +258,13 @@ export class EngineAudio {
     this.master = master;
     const driveBus = this.context.createGain();
     driveBus.gain.value = this.quiet ? 0 : 1;
-    driveBus.connect(master);
+    const duck = this.context.createGain();
+    driveBus.connect(duck).connect(master);
+    this.duck = duck;
     this.driveBus = driveBus;
     this.music.attach(this.context, master);
     this.menuSounds.attach(this.context, master);
+    this.engineer.attach(this.context, master);
     this.sound = new Gt3Sound(this.context, driveBus, { engine: this.engine, pitch: this.engine.pitch });
     this.rivalSound = new Gt3Sound(this.context, driveBus, { engine: this.engine, pitch: RIVAL_PITCH * this.engine.pitch, volume: 0 });
     this.rainSound = new RainSound(this.context, driveBus);
