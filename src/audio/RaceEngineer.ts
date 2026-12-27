@@ -37,6 +37,15 @@ function softLimit() {
   return curve;
 }
 
+/** Resposta de um espaço pequeno: ruído que some em um quinto de segundo. */
+function echo(context: AudioContext) {
+  const length = Math.round(context.sampleRate * 0.2);
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3;
+  return buffer;
+}
+
 export interface EngineerState {
   /** Volta em andamento; 0 antes de cruzar a linha. */
   lap: number;
@@ -126,6 +135,11 @@ export class RaceEngineer {
     presence.gain.value = 3;
     limiter.curve = softLimit();
     this.output.connect(body).connect(presence).connect(limiter).connect(destination);
+    // Um eco curto e discreto, de capacete: a voz ressoa sem perder a clareza.
+    const room = context.createConvolver(), wet = context.createGain();
+    room.buffer = echo(context);
+    wet.gain.value = 0.22;
+    limiter.connect(room).connect(wet).connect(destination);
   }
 
   setOn(on: boolean) {

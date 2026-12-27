@@ -1,3 +1,9 @@
+## [0.80.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- A pedido do Asafe, como no jogo de Fórmula 1: enquanto o engenheiro fala, carro e chuva ficam abafados (sem os agudos e a 30% do volume) e voltam ao normal quando ele termina.
+- A voz ganhou um eco curto e discreto, para ressoar mais.
+
 ## [0.79.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

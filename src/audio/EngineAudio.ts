@@ -22,6 +22,8 @@ const RIVAL_PITCH = 0.92;
 const RIVAL_VOLUME = 0.5;
 const RIVAL_FULL_METRES = 12;
 const RIVAL_SILENT_METRES = 90;
+/** Corte do passa-baixa quando não abafa nada. */
+const OPEN_HZ = 20000;
 
 // Chave de ativação: o iPhone só libera som após um toque do usuário.
 const UNLOCK_EVENTS = ['pointerup', 'touchend', 'click'] as const;
@@ -38,11 +40,16 @@ export class EngineAudio {
   readonly music = new LobbyMusic();
   /** Sons curtos dos menus (passar, trocar de aba, confirmar). Volume próprio. */
   readonly menuSounds = new MenuSounds();
-  /** Engenheiro de rádio. Enquanto ele fala, carro e chuva baixam um pouco. */
+  /** Engenheiro de rádio. Enquanto ele fala, carro e chuva ficam abafados. */
   readonly engineer = new RaceEngineer((talking) => {
-    if (this.duck && this.context) this.duck.gain.setTargetAtTime(talking ? 0.35 : 1, this.context.currentTime, 0.08);
+    if (!this.context || !this.duck || !this.muffle) return;
+    const now = this.context.currentTime;
+    this.duck.gain.setTargetAtTime(talking ? 0.3 : 1, now, 0.08);
+    this.muffle.frequency.setTargetAtTime(talking ? 700 : OPEN_HZ, now, 0.08);
   });
   private duck: GainNode | null = null;
+  /** Passa-baixa aberto; fecha enquanto o engenheiro fala. */
+  private muffle: BiquadFilterNode | null = null;
   private level = DEFAULT_LEVEL;
 
   private context: AudioContext | null = null;
@@ -259,8 +266,13 @@ export class EngineAudio {
     const driveBus = this.context.createGain();
     driveBus.gain.value = this.quiet ? 0 : 1;
     const duck = this.context.createGain();
-    driveBus.connect(duck).connect(master);
+    const muffle = this.context.createBiquadFilter();
+    muffle.type = 'lowpass';
+    muffle.frequency.value = OPEN_HZ;
+    muffle.Q.value = 0;
+    driveBus.connect(duck).connect(muffle).connect(master);
     this.duck = duck;
+    this.muffle = muffle;
     this.driveBus = driveBus;
     this.music.attach(this.context, master);
     this.menuSounds.attach(this.context, master);
