@@ -1,3 +1,10 @@
+## [0.73.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no controle de verdade pendente**
+
+- Pausa entre marchas, a pedido do Asafe, para controle com botão de marcha que falha e pula uma. Fica em Configurações > Controles e aparece com um controle conectado.
+- Opções: não, 0,1, 0,3, 0,5 e 0,7 segundo. Depois de uma troca, outro aperto do mesmo botão só vale passado esse tempo. Subir e descer contam separados.
+- A escolha fica guardada para cada modelo de controle. Começa desligada.
+
 ## [0.72.1] — 2026-12-27
 **Status: implementada e verificada no navegador do computador, em telas do tamanho do iPhone — teste do Asafe no iPhone pendente**
 

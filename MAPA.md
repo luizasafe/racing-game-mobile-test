@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.72.1). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.73.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -91,7 +91,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Toque (botões e volante na tela): `src/input/TouchControls.ts`, `SteeringWheel.ts`.
 - Freio que vira ré com o carro parado, para todos os controles: `src/input/BrakeReverse.ts`.
 - Inclinação do celular: `src/input/TiltSteering.ts`.
-- Controle de videogame: `src/input/GamepadControls.ts`. Com mais de um conectado, `pickPad` escolhe o último mexido; é o único lugar que lê os controles.
+- Controle de videogame: `src/input/GamepadControls.ts`. Com mais de um conectado, `pickPad` escolhe o último mexido; é o único lugar que lê os controles. Pausa entre marchas, para botão que falha, guardada por modelo de controle: `src/input/ShiftPause.ts`.
 - Que tecla e botão fazem cada ação (padrão e escolha do jogador): `src/input/bindings.ts`. Uma ação nova entra em `KEY_ACTIONS` e nos padrões; a tela para trocar é `src/ui/BindingsPanel.ts` (página `bindings` do `SettingsMenu`).
 - Teclado e mouse no computador (teclas, direção pelo mouse, olhar em volta): `src/input/KeyboardMouseControls.ts` e `.css`; o que cada tecla faz no jogo é ligado em `main.ts` (`keyboard`).
 - Controle nos menus (marca, direções, A e B): `src/input/MenuNavigator.ts` e `.css`. Qual tela está por cima e o que o B faz em cada uma: `menuScreen` em `main.ts`. Tela nova entra lá.
@@ -122,7 +122,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
 - Carreira: `racing-lab-career-v1` (`CareerProgress.ts`).
 - Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`).
-- Controle de videogame: `racing-lab-gamepad` (`GamepadControls.ts`).
+- Controle de videogame: `racing-lab-gamepad` (`GamepadControls.ts`); pausa entre marchas: `racing-lab-shift-pause` (`ShiftPause.ts`).
 - Teclas e botões trocados: `racing-lab-bindings-v1` (`bindings.ts`).
 - Direção pelo mouse: `racing-lab-mouse-steering` (`KeyboardMouseControls.ts`).
 - Marcha automática ou manual e volante ou toque na tela: `TouchControls.ts` (chaves `MODE_KEY` e `STEERING_KEY`).

@@ -2,6 +2,7 @@ import type { DrivingInput } from '../physics/VehicleBody';
 import { switchWords } from '../ui/switchWords';
 import type { Direction } from './MenuNavigator';
 import type { Bindings, PadAction } from './bindings';
+import { ShiftPause } from './ShiftPause';
 
 const STORAGE_KEY = 'racing-lab-gamepad';
 /** Folga do analógico, que raramente volta exatamente ao centro. */
@@ -47,6 +48,8 @@ export interface GamepadActions {
  */
 export class GamepadControls {
   readonly element = document.createElement('div');
+  /** Tempo mínimo entre duas trocas, para botão que falha. */
+  readonly shiftPause = new ShiftPause();
   private readonly toggleButton: HTMLButtonElement;
   private readonly status: HTMLElement;
   private enabled = true;
@@ -115,6 +118,7 @@ export class GamepadControls {
     const pad = this.pickPad();
     this.setActive(this.enabled && pad !== null);
     this.describe(pad);
+    this.shiftPause.use(this.enabled ? pad?.id ?? null : null);
     if (!pad || !this.enabled) {
       this.pressed = [];
       this.lookBack = false;
@@ -143,7 +147,11 @@ export class GamepadControls {
     };
     const confirm = tapped(BUTTON.confirm), cancel = tapped(BUTTON.cancel), menu = tapped(BUTTON.menu);
     const camera = chose('camera'), reset = chose('reset'), flashback = chose('flashback');
-    const gearDown = chose('shiftDown'), gearUp = chose('shiftUp');
+    const shifted = (action: PadAction) => {
+      const index = this.bindings.button(action);
+      return this.shiftPause.accepts(index, chose(action), down[index] ?? false);
+    };
+    const gearDown = shifted('shiftDown'), gearUp = shifted('shiftUp');
     const previousTab = tapped(BUTTON.previousTab), nextTab = tapped(BUTTON.nextTab);
     this.pressed = down;
     this.lookBack = down[this.bindings.button('lookBack')] ?? false;
