@@ -1,3 +1,10 @@
+## [0.69.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Cada GT3 tem o próprio ronco, a pedido do Asafe. O primeiro GT3 continua igual; o Velkaro GT tem um V8 de plano achatado, mais agudo e rápido; o Lacerta GT tem um V8 mais grave, com estouro maior ao tirar o pé.
+- Vale para o seu carro e para o adversário quando você escolhe um desses carros.
+- A física, o carro e a pista não mudaram.
+
 ## [0.68.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
