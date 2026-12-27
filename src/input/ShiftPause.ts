@@ -11,9 +11,10 @@ const OPTIONS = [0, 0.1, 0.3, 0.5, 0.7];
 const SETTLE_SECONDS = 0.1;
 
 export class ShiftPause {
-  /** A linha das configurações; só aparece com um controle conectado. */
+  /** A linha das configurações; sem controle, só avisa como fazê-lo aparecer. */
   readonly element = document.createElement('div');
   private readonly buttons: HTMLButtonElement[];
+  private readonly note = document.createElement('p');
   private saved: Record<string, number> = {};
   private pad: string | null = null;
   private seconds = 0;
@@ -33,17 +34,14 @@ export class ShiftPause {
       choices.append(button);
       return button;
     });
-    const note = document.createElement('p');
-    note.textContent = 'Para botão de marcha que falha e pula uma: outro aperto dele só vale depois desse tempo. Fica guardado para este controle.';
-    this.element.append(settingsRow('Pausa entre marchas', choices), note);
-    this.element.hidden = true;
+    this.element.append(settingsRow('Pausa entre marchas', choices), this.note);
+    this.show(0);
   }
 
   /** O controle que comanda, ou `null` sem nenhum. */
   use(pad: string | null) {
     if (pad === this.pad) return;
     this.pad = pad;
-    this.element.hidden = pad === null;
     this.last.clear();
     const seconds = pad === null ? 0 : this.saved[pad];
     this.show(OPTIONS.includes(seconds) ? seconds : 0);
@@ -69,6 +67,12 @@ export class ShiftPause {
 
   private show(seconds: number) {
     this.seconds = seconds;
-    this.buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(OPTIONS[i] === seconds)));
+    const waiting = this.pad === null;
+    this.buttons.forEach((button, i) => {
+      button.disabled = waiting;
+      button.setAttribute('aria-pressed', String(!waiting && OPTIONS[i] === seconds));
+    });
+    this.note.textContent = waiting ? 'Conecte o controle e aperte qualquer botão dele para escolher.'
+      : 'Para botão de marcha que falha e pula uma: outro aperto dele só vale depois desse tempo. Fica guardado para este controle.';
   }
 }

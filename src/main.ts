@@ -59,8 +59,9 @@ import { BrakeReverse } from './input/BrakeReverse';
 import { LapPanel } from './ui/LapPanel';
 import { DriveHud } from './ui/DriveHud';
 import { LayoutEditor } from './ui/LayoutEditor';
-import { Bindings } from './input/bindings';
+import { Bindings, type Device } from './input/bindings';
 import { BindingsPanel } from './ui/BindingsPanel';
+import { ControlSettings } from './ui/ControlSettings';
 import { TimingTower, type TowerCar } from './ui/TimingTower';
 import { setupFullscreen } from './ui/fullscreen';
 import { CarColour } from './ui/CarColour';
@@ -372,7 +373,11 @@ async function startGame() {
     menuOpen = open;
     sceneElement.classList.toggle('is-menu-open', open);
     refreshPause();
-    if (open) telemetrySummary.textContent = recorder.getSummary();
+    if (open) {
+      telemetrySummary.textContent = recorder.getSummary();
+      // Controles abre no aparelho que está no comando.
+      controlSettings.show(gamepad.active ? 'gamepad' : IS_COMPUTER ? 'keyboard' : 'phone');
+    }
     controls.releaseAll();
     if (!open) refreshUpdateNotice();
   }, () => raceStart.inMenu);
@@ -841,6 +846,10 @@ async function startGame() {
     },
     shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
     tab: (step) => {
+      if (menuOpen) {
+        if (controlSettings.step(step)) engineAudio.menuSounds.tab();
+        return;
+      }
       if (!careerPanel?.isOpen || menuScreen()?.root !== inScene('.career') || !careerPanel.stepTab(step)) return;
       menuNavigator.reset();
       engineAudio.menuSounds.tab();
@@ -889,7 +898,25 @@ async function startGame() {
       controls.stop();
     },
   });
-  menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual', manualSwitch), gamepad.shiftPause.element] : []), ...(IS_COMPUTER ? [keyboard.element] : []));
+  const controlSettings = new ControlSettings(IS_COMPUTER);
+  menu.add('controls', controlSettings.element);
+  controlSettings.add('phone', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
+  controlSettings.add('gamepad', gamepad.element, bindingsRow('Botões do controle', 'gamepad'), gamepad.shiftPause.element);
+  controlSettings.add('mouse', keyboard.element);
+  controlSettings.add('keyboard', bindingsRow('Teclas', 'keyboard'));
+  if (manualSwitch) controlSettings.share(['gamepad', 'keyboard'], settingsRow('Marcha manual', manualSwitch));
+  /** Linha que abre a tela de trocar botões e teclas. */
+  function bindingsRow(label: string, device?: Device) {
+    const configure = document.createElement('button');
+    configure.type = 'button';
+    configure.textContent = 'CONFIGURAR';
+    configure.dataset.id = 'bindings';
+    configure.addEventListener('click', () => {
+      if (device) bindingsPanel.show(device);
+      menu.openBindings();
+    });
+    return settingsRow(label, configure);
+  }
   menu.addAction('REINICIAR', () => { menu.toggle(); askRestart(); });
   if (rival) {
     if (online) {
@@ -931,17 +958,8 @@ async function startGame() {
   });
   menu.add('view', settingsRow('Layout da tela', editLayout));
   menu.setBindings(bindingsPanel.element);
-  // Fica em Controles e também ao lado do layout.
-  for (const category of ['controls', 'view'] as const) {
-    const configure = document.createElement('button');
-    configure.type = 'button';
-    configure.textContent = 'CONFIGURAR';
-    configure.dataset.id = 'bindings';
-    configure.addEventListener('click', () => menu.openBindings());
-    const row = settingsRow('Botões e teclas', configure);
-    menu.add(category, row);
-    if (category === 'controls') row.parentElement!.prepend(row);
-  }
+  // Fica em Controles, por aparelho, e também ao lado do layout.
+  menu.add('view', bindingsRow('Botões e teclas'));
   const metric = (key: string) => diagnosticsPanel.querySelector<HTMLElement>(`[data-m="${key}"]`);
   let frames = 0, last = performance.now(), total = 0, lastFrame = last;
   let currentSpeedKmh = 0;
