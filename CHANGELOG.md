@@ -1,3 +1,11 @@
+## [0.69.1] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Os sons do Velkaro GT e do Lacerta GT ficaram mais diferentes entre si e do primeiro GT3, a pedido do Asafe, que achou parecidos demais.
+- Velkaro GT: motor de V8 de plano reto, mais agudo, regular e com mais chiado de escapamento.
+- Lacerta GT: motor de seis cilindros opostos, com um latido mais grave e áspero.
+- O primeiro GT3 continua igual. A física, o carro e a pista não mudaram.
+
 ## [0.69.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

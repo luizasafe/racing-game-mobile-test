@@ -53,28 +53,30 @@ const NOVICE_ENGINES: Record<string, EngineProfile> = {
     noise: [0.3, 0.5], irregular: [0.4, 0.2], pitch: 1, seed: 53, turbo: true },
 };
 
-// Os outros dois GT3 têm o mesmo número de cilindros, mas ronco próprio.
-// Velkaro: V8 de plano achatado (explosões alternadas entre as bancadas), mais agudo e rápido.
+// Os outros dois GT3 têm motores de outro tipo, como nos carros de verdade:
+// Velkaro: V8 de plano reto (virabrequim de 90 graus, explosões em intervalo igual, entre as bancadas).
+// Ronco agudo, regular e com muito chiado de escapamento, como um Ferrari ou um McLaren de pista.
 const VELKARO_ENGINE: EngineProfile = {
   id: 'velkaro',
   firing: [0, 1, 0, 1, 0, 1, 0, 1],
-  levels: [1, 0.94, 1.03, 0.97, 1, 0.95, 1.04, 0.98],
-  pipes: [[110, 240, 540, 1150, 2350], [118, 252, 566, 1260, 2560]],
-  noise: [0.34, 0.6],
-  irregular: [0.22, 0.1],
-  pitch: 1.06,
+  levels: [1, 0.98, 1.01, 0.99, 1, 0.98, 1.02, 0.99],
+  pipes: [[140, 300, 680, 1400, 2800], [148, 315, 700, 1440, 2880]],
+  noise: [0.42, 0.75],
+  irregular: [0.1, 0.06],
+  pitch: 1.1,
   seed: 61,
 };
 
-// Lacerta: V8 com escapamento mais grave e pancada maior ao tirar o pé.
+// Lacerta: seis cilindros opostos, como o Porsche 911 GT3: duas bancadas deitadas, uma de cada lado.
+// Explosões em intervalo igual de 120 graus, com um latido grave e áspero, mais lento que o V8.
 const LACERTA_ENGINE: EngineProfile = {
   id: 'lacerta',
-  firing: [0, 1, 1, 0, 1, 0, 0, 1],
-  levels: [1, 0.92, 1.05, 0.88, 1, 0.94, 1.03, 0.9],
-  pipes: [[70, 165, 380, 900, 1900], [78, 180, 410, 960, 2000]],
-  noise: [0.38, 0.62],
-  irregular: [0.3, 0.12],
-  pitch: 0.9,
+  firing: [0, 1, 0, 1, 0, 1],
+  levels: [1, 0.92, 1.04, 0.9, 1.02, 0.94],
+  pipes: [[80, 180, 440, 1000, 2050], [88, 195, 470, 1050, 2150]],
+  noise: [0.45, 0.7],
+  irregular: [0.28, 0.14],
+  pitch: 0.92,
   seed: 73,
 };
 
