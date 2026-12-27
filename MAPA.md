@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.69.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.69.1). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -64,7 +64,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Som
 - Ligação ao jogo: `src/audio/EngineAudio.ts` (lê o estado do carro, não muda a física).
 - Motor e síntese: `src/audio/engineSynth.ts`, `Gt3Sound.ts`. Marchas: `src/audio/gearbox.ts`.
-- Motores dos Novatos: `engineFor` e `NOVICE_ENGINES` em `engineSynth.ts` (perfil por carro: cilindros, escapamento, ruído, turbo). Motores dos GT3: `GT3_ENGINES` no mesmo arquivo (`gt3` = V8 cruzado, `velkaro` = V8 de plano achatado, `lacerta` = V8 mais grave); o id do perfil também é a chave do cache de laços. Troca ao escolher o carro: `EngineAudio.setCarEngine`, chamado em `useCar` (`main.ts`).
+- Motores dos Novatos: `engineFor` e `NOVICE_ENGINES` em `engineSynth.ts` (perfil por carro: cilindros, escapamento, ruído, turbo). Motores dos GT3: `GT3_ENGINES` no mesmo arquivo (`gt3` = V8 de virabrequim cruzado, `velkaro` = V8 de plano reto, `lacerta` = seis cilindros opostos); o id do perfil também é a chave do cache de laços. Troca ao escolher o carro: `EngineAudio.setCarEngine`, chamado em `useCar` (`main.ts`).
 - Chuva: `src/audio/RainSound.ts`.
 - Música dos menus (loop, some ao largar): `src/audio/LobbyMusic.ts`; arquivo `public/audio/lobby-carefree-vibes.mp3`; ligada em `EngineAudio.music`, controlada em `main.ts` (`engineAudio.setMenu`). Nos menus, o motor e a chuva passam pelo `driveBus` calado (`EngineAudio.ts`). Crédito e licença: `licenses/MUSIC.txt`.
 
