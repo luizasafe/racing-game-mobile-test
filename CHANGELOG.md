@@ -1,3 +1,10 @@
+## [0.77.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador, em tela do tamanho do iPhone 14 — teste do Asafe no iPhone pendente**
+
+- Página de créditos, a pedido do Asafe, escondida no fim das Configurações. Tocar em um nome mostra o que a pessoa ou ferramenta faz e fez.
+- Colaboradores: Asafe, Claude, ChatGPT, ElevenLabs (voz do engenheiro ainda em amostra, fora do jogo) e Erick Terrinha.
+- Os créditos de dados da pista, relevo, música e fonte também estão lá. Os que já existiam continuam onde estavam.
+
 ## [0.76.0] — 2026-12-27
 **Status: implementada e verificada com controle simulado — teste do Asafe no controle de verdade pendente**
 

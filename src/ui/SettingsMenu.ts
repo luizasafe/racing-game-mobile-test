@@ -1,4 +1,5 @@
 import './SettingsMenu.css';
+import { creditsList } from './Credits';
 import { icon } from './icons';
 import { switchWords } from './switchWords';
 
@@ -16,7 +17,7 @@ const CATEGORIES = [
   ['car', 'Carro'],
 ] as const;
 export type SettingsCategory = typeof CATEGORIES[number][0];
-type Page = 'pause' | 'settings' | 'bindings' | SettingsCategory;
+type Page = 'pause' | 'settings' | 'bindings' | 'credits' | SettingsCategory;
 
 /** Um número do quadro da corrida na pausa. */
 export interface PauseStat {
@@ -76,7 +77,7 @@ export class SettingsMenu {
     });
 
     const body = this.overlay.querySelector('.settings-body')!;
-    for (const id of ['pause', 'settings', 'bindings', ...CATEGORIES.map(([category]) => category)] as const) {
+    for (const id of ['pause', 'settings', 'bindings', 'credits', ...CATEGORIES.map(([category]) => category)] as const) {
       const page = document.createElement('div');
       page.className = 'settings-page';
       page.dataset.page = id;
@@ -92,6 +93,14 @@ export class SettingsMenu {
       button.dataset.category = id;
       this.pages.get('settings')!.append(button);
     }
+
+    const credits = document.createElement('button');
+    credits.type = 'button';
+    credits.className = 'settings-credits';
+    credits.textContent = 'Créditos';
+    credits.addEventListener('click', () => this.show('credits'));
+    this.pages.get('settings')!.append(credits);
+    this.pages.get('credits')!.append(creditsList());
 
     this.summaryBox.className = 'pause-summary';
     this.overlay.append(this.summaryBox);
@@ -173,7 +182,7 @@ export class SettingsMenu {
     this.summaryBox.hidden = page !== 'pause' || !this.summaryBox.childElementCount;
     this.overlay.querySelector('.settings-header strong')!.textContent = page === 'pause'
       ? 'PAUSA'
-      : page === 'settings' ? 'CONFIGURAÇÕES' : page === 'bindings' ? 'BOTÕES E TECLAS' : CATEGORIES.find(([id]) => id === page)![1].toUpperCase();
+      : page === 'settings' ? 'CONFIGURAÇÕES' : page === 'bindings' ? 'BOTÕES E TECLAS' : page === 'credits' ? 'CRÉDITOS' : CATEGORIES.find(([id]) => id === page)![1].toUpperCase();
     this.overlay.querySelector('.settings-panel')!.setAttribute('data-page', page);
     // No menu de abertura não há corrida pausada.
     this.overlay.querySelector<HTMLElement>('.settings-header span')!.hidden = this.settingsOnly;
@@ -182,7 +191,7 @@ export class SettingsMenu {
     this.closeButton.hidden = page === 'pause';
     this.closeButton.setAttribute('aria-label', this.settingsOnly ? 'Fechar' : 'Retomar');
     // De volta à lista, a categoria em que o jogador estava fica acesa.
-    if (page !== 'pause' && page !== 'settings' && page !== 'bindings') this.last = page;
+    if (page !== 'pause' && page !== 'settings' && page !== 'bindings' && page !== 'credits') this.last = page;
     for (const button of this.overlay.querySelectorAll<HTMLElement>('.settings-category')) button.toggleAttribute('data-last', button.dataset.category === this.last);
     this.overlay.querySelector('.settings-body')!.scrollTop = 0;
   }

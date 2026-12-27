@@ -52,6 +52,8 @@ As entregas e mudanças relevantes estão documentadas no [CHANGELOG.md](./CHANG
 
 ## Créditos
 
+Os colaboradores aparecem no jogo, no fim das Configurações.
+
 - Traçado de Interlagos derivado de [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database), sob [LGPL-3.0](./licenses/LGPL-3.0.txt), com dados © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Os dados foram reamostrados e suavizados.
 - Altitudes derivadas do Copernicus DEM GLO-30, © DLR e.V. 2010-2014 e © Airbus Defence and Space GmbH 2014-2018, fornecido no âmbito do COPERNICUS pela União Europeia e ESA; todos os direitos reservados. Suavizadas e reamostradas.
 - Prédios e lago derivados de [Overture Maps](https://overturemaps.org/), que inclui dados © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Simplificados. O arquivo `src/tracks/interlagosData.ts` fica sob ODbL na parte derivada desses dados.
