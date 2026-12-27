@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.76.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.77.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -13,6 +13,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Abertura, troca de carro e tela inicial: `src/main.ts` (lê `?carro=antigo` para o carro clássico).
 - Configuração da corrida (voltas, chuva, dificuldade): `src/ui/RaceSetup.ts` e `RaceSetup.css`.
 - Menu de pausa (engrenagem ou Start): `src/ui/SettingsMenu.ts`. Primeira tela: retomar, configurações, amigos e voltar ao menu. As categorias das configurações estão em `CATEGORIES`; o que entra em cada uma é montado em `src/main.ts` (`menu.add` e `menu.addAction`). Controles é dividida por aparelho (controle, mouse, teclado, celular) em `src/ui/ControlSettings.ts`.
+- Créditos (colaboradores, dados, música e fonte): `src/ui/Credits.ts` e `.css`, página `credits` do `SettingsMenu`, pelo link discreto no fim das Configurações. Colaborador novo entra em `PEOPLE`.
 - Pergunta "Tem certeza?" antes de reiniciar: `src/ui/RestartConfirm.ts` e `.css`. Abre por `askRestart` em `main.ts`, usado por REINICIAR (menu de pausa) e pelo Select do controle; NÃO vem marcado.
 - Editar layout (arrastar e redimensionar o que está na tela): `src/ui/LayoutEditor.ts` e `.css`, aberto em Configurações > Tela e câmera. Um botão ou painel novo na pista entra em `PIECES` para poder ser movido.
 - Opções de gráficos e do lobby: `src/ui/GraphicsOptions.ts`. Cor do carro: `src/ui/CarColour.ts` (carro com cor própria entra em `SIGNATURE`).

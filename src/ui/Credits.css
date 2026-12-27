@@ -1,0 +1,12 @@
+.credits { display: flex; flex-direction: column; align-items: flex-start; }
+.credits h3 { margin: 10px 0 2px; color: var(--dim); font: 600 12px/1 var(--display); text-transform: uppercase; }
+.credits h3:first-child { margin-top: 0; }
+.settings-panel .credits .credits-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; white-space: normal; font-size: 24px; }
+.settings-panel .credits .credits-name[aria-expanded="true"] { color: #fff; }
+.credits-name span { color: var(--dim); font: 600 13px/1.2 var(--display); text-transform: none; }
+.credits p { margin: 0 0 8px; color: #e4e8ef; font: 600 15px/1.35 var(--display); overflow-wrap: anywhere; }
+.credits p[hidden] { display: none; }
+
+/* A entrada, discreta de propósito, no fim da lista de categorias. */
+.settings-panel .settings-credits { align-self: flex-start; min-height: 44px; margin-top: 10px; font-size: 14px; opacity: .55; }
+.settings-panel .settings-credits:is(:focus-visible, .pad-focus) { opacity: 1; }
