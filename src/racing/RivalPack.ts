@@ -68,6 +68,9 @@ export const PILOT_NAMES = PILOTS.map(({ name }) => name);
 /** Cor de cada piloto, para as listas. */
 export const pilotColour = (pilot: string) => PILOTS.find(({ name }) => name === pilot)?.team.base;
 
+/** Número do carro de cada piloto, para as listas. */
+export const pilotNumber = (pilot: string) => PILOTS.find(({ name }) => name === pilot)?.team.number;
+
 /** Vagas do grid: a primeira fica a `FIRST` metros da linha; duas faixas, uma vaga a cada `STEP`. */
 const FIRST = -14, STEP = 8, LANE = 2.9;
 /** No grid os rápidos ficam na frente, com este tanto de sorteio nas vagas. */

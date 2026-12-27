@@ -16,7 +16,7 @@ const MENU_STICK = 0.55;
 const REPEAT_AFTER_MS = 420;
 const REPEAT_EVERY_MS = 130;
 /** Os botões que os menus usam, fixos. O resto o jogador escolhe (bindings.ts). */
-const BUTTON = { confirm: 0, cancel: 1, menu: 9, up: 12, down: 13, left: 14, right: 15 };
+const BUTTON = { confirm: 0, cancel: 1, menu: 9, up: 12, down: 13, left: 14, right: 15, previousTab: 4, nextTab: 5 };
 
 export interface GamepadActions {
   /** A no Xbox, ✕ no PlayStation. */
@@ -35,6 +35,8 @@ export interface GamepadActions {
   menu(): void;
   /** LB/L1 e RB/R1: -1 ou 1. */
   shift(step: -1 | 1): void;
+  /** Os mesmos botões, fixos, para trocar de aba nos menus que têm abas. */
+  tab(step: -1 | 1): void;
   /** O controle passou a comandar, ou deixou de comandar. */
   activeChanged(active: boolean): void;
 }
@@ -53,6 +55,7 @@ export class GamepadControls {
   /** O controle que comanda, quando há mais de um conectado. */
   private current: number | null = null;
   private connected = 0;
+  private isXbox = false;
   /** Como cada controle estava no quadro anterior, para notar o que foi mexido. */
   private seen = new Map<number, { down: boolean[]; pushed: boolean[] }>();
   private held: Direction | null = null;
@@ -102,6 +105,11 @@ export class GamepadControls {
     return this.isActive;
   }
 
+  /** O controle que comanda é de Xbox: os botões de cima se chamam LB e RB. */
+  get xbox() {
+    return this.isXbox;
+  }
+
   /** Chamado a cada quadro; sem controle no comando, devolve `undefined`. */
   poll(): DrivingInput | undefined {
     const pad = this.pickPad();
@@ -136,6 +144,7 @@ export class GamepadControls {
     const confirm = tapped(BUTTON.confirm), cancel = tapped(BUTTON.cancel), menu = tapped(BUTTON.menu);
     const camera = chose('camera'), reset = chose('reset'), flashback = chose('flashback');
     const gearDown = chose('shiftDown'), gearUp = chose('shiftUp');
+    const previousTab = tapped(BUTTON.previousTab), nextTab = tapped(BUTTON.nextTab);
     this.pressed = down;
     this.lookBack = down[this.bindings.button('lookBack')] ?? false;
     this.look.x = pad.axes[2] ?? 0;
@@ -148,6 +157,8 @@ export class GamepadControls {
     if (menu) this.actions.menu();
     if (gearDown) this.actions.shift(-1);
     if (gearUp) this.actions.shift(1);
+    if (previousTab) this.actions.tab(-1);
+    if (nextTab) this.actions.tab(1);
     this.navigate(down, pad.axes[0] ?? 0, pad.axes[1] ?? 0);
     if (Math.abs(this.look.y) > 0.3) this.actions.scroll(this.look.y);
 
@@ -198,6 +209,7 @@ export class GamepadControls {
       this.pressed = before.get(chosen.index)?.down ?? [];
     }
     this.current = chosen?.index ?? null;
+    this.isXbox = /xbox|xinput|045e/i.test(chosen?.id ?? '');
     this.connected = pads.length;
     return chosen;
   }

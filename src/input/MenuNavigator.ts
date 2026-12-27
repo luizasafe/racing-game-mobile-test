@@ -49,6 +49,12 @@ export class MenuNavigator {
     this.mark(again ?? primary ?? items[changed ? 0 : Math.max(0, Math.min(this.last.index, items.length - 1))] ?? null, items);
   }
 
+  /** A tela mudou por inteiro (outra aba): volta a marcar o botão principal. */
+  reset() {
+    this.clear();
+    this.screen = null;
+  }
+
   move(screen: MenuScreen, direction: Direction) {
     this.sync(screen);
     const from = this.current;
