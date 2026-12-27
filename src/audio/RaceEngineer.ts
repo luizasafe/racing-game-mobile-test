@@ -89,6 +89,8 @@ export class RaceEngineer {
     this.reportedPlace = this.sessionBest = this.previousLap = this.lapNews = null;
     this.lap = 0;
     this.nearAt = -Infinity;
+    // As falas são baixadas já no grid, para a primeira não atrasar e cair em uma curva.
+    if (this.on) this.fetchData().catch(() => {});
   }
 
   /** Cala na hora (pausa, flashback, menu). */
@@ -186,17 +188,22 @@ export class RaceEngineer {
     return `${name}${this.turn++ % count}`;
   }
 
+  private fetchData() {
+    this.data ??= fetch(VOICE_URL).then((response) => {
+      if (!response.ok) throw new Error(`Engenheiro: HTTP ${response.status}`);
+      return response.arrayBuffer();
+    });
+    this.data.catch(() => { this.data = null; });
+    return this.data;
+  }
+
   private load(context: AudioContext, key: string) {
     let buffer = this.decoded.get(key);
     if (!buffer) {
-      this.data ??= fetch(VOICE_URL).then((response) => {
-        if (!response.ok) throw new Error(`Engenheiro: HTTP ${response.status}`);
-        return response.arrayBuffer();
-      });
       const [start, length] = CLIPS[key];
       // decodeAudioData toma o trecho para si, por isso cada fala vai em uma cópia.
-      buffer = this.data.then((data) => context.decodeAudioData(data.slice(start, start + length)));
-      buffer.catch(() => { this.data = null; this.decoded.delete(key); });
+      buffer = this.fetchData().then((data) => context.decodeAudioData(data.slice(start, start + length)));
+      buffer.catch(() => { this.decoded.delete(key); });
       this.decoded.set(key, buffer);
     }
     return buffer;
