@@ -5,6 +5,7 @@ import { type EngineProfile, GT3_ENGINE, engineFor } from './engineSynth';
 import { IDLE_RPM, Gearbox } from './gearbox';
 import { RainSound } from './RainSound';
 import { LobbyMusic } from './LobbyMusic';
+import { MenuSounds } from './MenuSounds';
 
 // Liga o som ao jogo. Lê apenas o estado que o veículo expõe e o acelerador; não altera a física.
 // Com motor simulado (GT3), usa a rotação, a marcha, o acelerador e o escorregamento reais.
@@ -34,6 +35,8 @@ export class EngineAudio {
   readonly volumeControl = document.createElement('div');
   /** Música dos menus. Usa o mesmo volume geral do som. */
   readonly music = new LobbyMusic();
+  /** Sons curtos dos menus (passar, trocar de aba, confirmar). Volume próprio. */
+  readonly menuSounds = new MenuSounds();
   private level = DEFAULT_LEVEL;
 
   private context: AudioContext | null = null;
@@ -252,6 +255,7 @@ export class EngineAudio {
     driveBus.connect(master);
     this.driveBus = driveBus;
     this.music.attach(this.context, master);
+    this.menuSounds.attach(this.context, master);
     this.sound = new Gt3Sound(this.context, driveBus, { engine: this.engine, pitch: this.engine.pitch });
     this.rivalSound = new Gt3Sound(this.context, driveBus, { engine: this.engine, pitch: RIVAL_PITCH * this.engine.pitch, volume: 0 });
     this.rainSound = new RainSound(this.context, driveBus);

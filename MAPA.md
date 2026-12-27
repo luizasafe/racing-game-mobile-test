@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.70.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.71.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -66,6 +66,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Motor e síntese: `src/audio/engineSynth.ts`, `Gt3Sound.ts`. Marchas: `src/audio/gearbox.ts`.
 - Motores dos Novatos: `engineFor` e `NOVICE_ENGINES` em `engineSynth.ts` (perfil por carro: cilindros, escapamento, ruído, turbo). Motores dos GT3: `GT3_ENGINES` no mesmo arquivo (`gt3` = V8 de virabrequim cruzado, `velkaro` = V8 de plano reto, `lacerta` = seis cilindros opostos); o id do perfil também é a chave do cache de laços. Troca ao escolher o carro: `EngineAudio.setCarEngine`, chamado em `useCar` (`main.ts`).
 - Chuva: `src/audio/RainSound.ts`.
+- Sons dos menus (passar, trocar de aba, confirmar; sintetizados, sem arquivo): `src/audio/MenuSounds.ts`. Ligados em `main.ts` (`menuSounds.listen`, com a tela aberta); o controle chama `move` e `tab` em `navigate` e `tab`; o volume tem linha em Configurações > Som. Só tocam dentro das telas dos menus e, no iPhone, só no toque (o passar é do mouse).
 - Música dos menus (loop, some ao largar): `src/audio/LobbyMusic.ts`; arquivo `public/audio/lobby-carefree-vibes.mp3`; ligada em `EngineAudio.music`, controlada em `main.ts` (`engineAudio.setMenu`). Nos menus, o motor e a chuva passam pelo `driveBus` calado (`EngineAudio.ts`). Crédito e licença: `licenses/MUSIC.txt`.
 
 ## Gráficos
@@ -107,7 +108,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Setores: `src/racing/SectorClock.ts` (inícios em `SECTOR_STARTS`).
 
 ## Dados salvos no aparelho (localStorage)
-- Volume: `racing-lab-volume` (`EngineAudio.ts`).
+- Volume: `racing-lab-volume` (`EngineAudio.ts`). Volume dos menus: `racing-lab-menu-sound-volume` (`MenuSounds.ts`).
 - Gráficos: `racing-lab-graphics-level` (`GraphicsOptions.ts`).
 - Resolução escolhida: `racing-lab-resolution` (`GraphicsOptions.ts`).
 - Lobby (desempenho ou qualidade): `racing-lab-lobby` (`GraphicsOptions.ts`). Carro da corrida rápida: `racing-lab-race-car` (`GarageScreen.ts`).
