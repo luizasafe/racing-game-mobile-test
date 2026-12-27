@@ -805,7 +805,7 @@ async function startGame() {
     if (online?.panel.open) return { root: online.panel.element, primary: '.start-race, [data-key="1"]', back: () => online.panel.back() };
     if (qualifyingPanel.open) return { root: inScene('.quali-card'), primary: '[data-race]' };
     if (resultPanel.isOpen) return { root: inScene('.race-result'), primary: '.setup-go', back: () => inScene('.race-result .setup-back').click() };
-    if (careerPanel?.isOpen) return { root: inScene('.career'), primary: inScene('.career .setup-go') ? '.setup-go' : '.career-tabs [aria-pressed="true"], .career-category', back: () => inScene('.career [data-do="back"]').click() };
+    if (careerPanel?.isOpen) return { root: inScene('.career'), primary: '.setup-go', back: () => inScene('.career [data-do="back"]').click() };
     if (raceSetup.isOpen) return { root: inScene('.race-setup:not(.career, .race-result)'), primary: '.setup-go', back: () => inScene('.race-setup:not(.career, .race-result) .setup-back').click() };
     if (garage.isOpen) return { root: garage.element, primary: '.lobby-go', back: () => leaveGarage() };
     if (raceStart.inMenu) return { root: inScene('.start-menu'), primary: '.start-race' };

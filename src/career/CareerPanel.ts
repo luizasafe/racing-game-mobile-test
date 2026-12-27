@@ -49,6 +49,8 @@ export class CareerPanel {
   private readonly card: HTMLElement;
   private category: Category | null = null;
   private tab: Tab = 'events';
+  /** A última aba de corrida: CONTINUAR, na garagem e nas melhorias, volta para ela. */
+  private raceTab: 'events' | 'season' = 'events';
   private chosen: CareerEvent | null = null;
   /** Apertou RECOMEÇAR uma vez; o segundo toque apaga o campeonato em andamento. */
   private sure = false;
@@ -103,7 +105,7 @@ export class CareerPanel {
   confirm() {
     if (!this.category) this.press('category', this.progress.category);
     else if (this.tab === 'season') this.press(this.race ? 'race' : this.progress.isSeasonOpen(this.category) ? 'new' : 'tab', 'events');
-    else if (this.tab !== 'events') this.press('tab', 'events');
+    else if (this.tab !== 'events') this.press('tab', this.raceTab);
     else this.press('race', '');
   }
 
@@ -162,6 +164,7 @@ export class CareerPanel {
   private draw() {
     const { category } = this;
     const before = this.card.querySelector('.career-body')?.scrollTop ?? 0, sameList = this.card.dataset.tab === this.tab;
+    if (this.tab === 'events' || this.tab === 'season') this.raceTab = this.tab;
     this.overlay.classList.toggle('is-season', !!category && this.tab === 'season');
     this.card.innerHTML = category ? this.categoryScreen(category) : this.categoriesScreen();
     this.card.querySelector('[data-colours]')?.append(this.colours);
@@ -180,8 +183,15 @@ export class CareerPanel {
         ${EMBLEMS[category.id]}<span><strong>${category.name}</strong><small>${category.about}</small></span>
         ${this.progress.seasonOf(category).titles ? TROPHY : ''}<em>${this.doneCount(category)}/${category.events.length}</em></button>`).join('');
     const future = FUTURE_CATEGORIES.map((name) => `<div class="career-future"><strong>${name}</strong><small>Em breve</small></div>`).join('');
+    const last = CATEGORIES.find(({ id }) => id === this.progress.category)!;
     return `<h2>Carreira</h2><div class="career-body">${open}<div class="career-futures">${future}</div></div>
-      <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button></div>`;
+      <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
+        <button type="button" class="setup-go" data-do="category" data-id="${last.id}">CONTINUAR · ${last.name}</button></div>`;
+  }
+
+  /** Toda tela da carreira tem um botão para seguir em frente; onde não se larga, ele leva às corridas. */
+  private continueButton(tab: Tab) {
+    return `<button type="button" class="setup-go" data-do="tab" data-id="${tab}">CONTINUAR</button>`;
   }
 
   private categoryScreen(category: Category) {
@@ -194,7 +204,7 @@ export class CareerPanel {
       ${this.tab === 'garage' ? '<div class="career-colours"><span>Cor</span><div data-colours></div></div>' : ''}
       <div class="career-body">${body}</div>
       <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
-        ${this.tab === 'events' ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : ''}</div>`;
+        ${this.tab === 'events' ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : this.continueButton(this.raceTab)}</div>`;
   }
 
   private seasonScreen(category: Category, tabs: string) {
@@ -227,7 +237,7 @@ export class CareerPanel {
     }).join('');
     const head = `<tr><th scope="col">Pos</th><th scope="col">Carro</th><th scope="col">Piloto</th>${races.map((race, i) => `<th scope="col" class="round" title="${race.name}">${i + 1}ª</th>`).join('')}<th scope="col">Pts</th><th scope="col" class="gap">Dif.</th></tr>`;
     const fresh = !next ? '<button type="button" class="setup-go" data-do="new">NOVO CAMPEONATO</button>'
-      : `${open ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : ''}
+      : `${open ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : this.continueButton('events')}
         ${rounds.length ? `<button type="button" data-do="new">${this.sure ? 'APAGAR OS PONTOS?' : 'RECOMEÇAR'}</button>` : ''}`;
     return `<h2>${category.name}</h2><div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>
       <div class="career-body season"><div>${next ? '' : end}${list}<p class="career-hint">${note}</p></div>
