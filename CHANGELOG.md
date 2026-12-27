@@ -7,6 +7,13 @@
 - Os recordes de setor ficam guardados no aparelho, separados por carro (os GT3 dividem os mesmos) e entre seco e chuva, como o recorde de volta. Volta com flashback não vale recorde.
 - A física, os carros e a pista não mudaram.
 
+## [0.73.1] — 2026-12-27
+**Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no controle de verdade pendente**
+
+- Configurações > Controles separada por aparelho, a pedido do Asafe: Controle, Mouse, Teclado e Celular. Abre no que está sendo usado, e L1/R1 trocam de aba. No celular aparecem só Controle e Celular.
+- Marcha manual fica nas abas Controle e Teclado, porque vale para os dois. A lista de botões e a de teclas também foram cada uma para a sua aba.
+- A opção "Pausa entre marchas" agora aparece sempre, na aba Controle. Antes ela ficava escondida até o jogo reconhecer o controle. Sem controle, a linha avisa para conectar e apertar um botão dele.
+
 ## [0.73.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no controle de verdade pendente**
 

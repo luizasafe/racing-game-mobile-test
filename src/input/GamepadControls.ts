@@ -240,7 +240,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? `${this.connected > 1 ? `${this.connected} controles conectados: vale o último que você mexer.` : 'Conectado.'} O analógico esquerdo vira e o direito move a câmera. Veja e troque os botões em "Botões e teclas".`
+        ? `${this.connected > 1 ? `${this.connected} controles conectados: vale o último que você mexer.` : 'Conectado.'} O analógico esquerdo vira e o direito move a câmera. Veja e troque os botões em "Botões do controle".`
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.status.textContent !== status) this.status.textContent = status;
   }

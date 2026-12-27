@@ -12,6 +12,8 @@ export class BindingsPanel {
   private readonly lists = new Map<Device, HTMLElement>();
   private readonly buttons: Array<{ device: Device; action: KeyAction | PadAction; button: HTMLButtonElement }> = [];
   private warning = '';
+  /** Acende o aparelho mostrado; só existe onde dá para escolher. */
+  private label = () => {};
   /** A última tecla escolhida: o soltar dela não pode apertar o botão marcado. */
   private swallow = '';
 
@@ -21,15 +23,9 @@ export class BindingsPanel {
     if (withKeyboard) {
       const which = document.createElement('button');
       which.type = 'button';
-      const label = () => switchWords(which, ['TECLADO', 'CONTROLE'], this.device === 'keyboard');
-      which.addEventListener('click', () => {
-        this.device = this.device === 'keyboard' ? 'gamepad' : 'keyboard';
-        this.pending = null;
-        this.warning = '';
-        label();
-        this.render();
-      });
-      label();
+      this.label = () => switchWords(which, ['TECLADO', 'CONTROLE'], this.device === 'keyboard');
+      which.addEventListener('click', () => this.show(this.device === 'keyboard' ? 'gamepad' : 'keyboard'));
+      this.label();
       this.element.append(settingsRow('Mostrar', which));
     }
     this.element.append(this.note);
@@ -69,6 +65,15 @@ export class BindingsPanel {
       this.swallow = '';
       event.preventDefault();
     }, true);
+    this.render();
+  }
+
+  /** Mostra os botões do controle ou as teclas. */
+  show(device: Device) {
+    this.device = device;
+    this.pending = null;
+    this.warning = '';
+    this.label();
     this.render();
   }
 
