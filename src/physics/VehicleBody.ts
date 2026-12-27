@@ -49,6 +49,8 @@ export interface WheelContact {
   surface: 'road' | 'kerb' | 'grass';
   /** De 0 (rolando) a 1 (arrastando). */
   slide: number;
+  /** Freio além do que o pneu segura (o ABS trabalhando): de 0 a 1. Só o carro do jogador, para a vibração. */
+  lock?: number;
 }
 
 export interface DrivetrainState {
@@ -142,6 +144,8 @@ export async function createSurroundings(track: Track, timestep: number): Promis
 
 /** Grupos de colisão: com tudo, como nasce, ou com nada. */
 const EVERYTHING = 0xffffffff, NOTHING = 0;
+/** Mudança de velocidade em um passo, em m/s, que só uma batida faz. */
+const IMPACT_STEP = 0.35;
 
 /** Partes comuns a qualquer carro: passo fixo, interpolação e reinício. */
 export abstract class VehicleBody {
@@ -163,6 +167,9 @@ export abstract class VehicleBody {
   private currentRotation = { ...this.previousRotation };
   private speed = 0;
   private ghost = false;
+  /** A pancada mais forte desde a última leitura, em m/s. */
+  private struck = 0;
+  private before = { x: 0, z: 0 };
   /** Carros que dividem este mundo e avançam junto, no mesmo passo. */
   private readonly companions: VehicleBody[] = [];
   private command: DrivingInput = { left: false, right: false, accelerate: false, brake: false, reverse: false };
@@ -188,6 +195,13 @@ export abstract class VehicleBody {
     this.previousRotation = { ...this.currentRotation };
   }
 
+  /** A pancada desde a última chamada, em m/s; 0 sem batida. */
+  takeImpact() {
+    const jolt = this.struck;
+    this.struck = 0;
+    return jolt;
+  }
+
   /** Aplica as forças de um passo; o mundo avança em seguida. */
   protected abstract applyForces(input: DrivingInput): void;
 
@@ -205,9 +219,15 @@ export abstract class VehicleBody {
     this.previousPosition = { ...this.currentPosition };
     this.previousRotation = { ...this.currentRotation };
     this.applyForces(this.command);
+    const { x, z } = this.chassis.linvel();
+    this.before = { x, z };
   }
 
   private endStep() {
+    // Pneu nenhum muda a velocidade tão de repente em um passo só: foi muro ou outro carro.
+    const { x, z } = this.chassis.linvel();
+    const jolt = Math.hypot(x - this.before.x, z - this.before.z);
+    if (jolt > IMPACT_STEP) this.struck = Math.max(this.struck, jolt);
     if (this.chassis.translation().y < this.floor) this.reset();
     this.captureCurrent();
   }

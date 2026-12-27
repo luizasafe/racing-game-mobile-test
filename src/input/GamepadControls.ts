@@ -59,6 +59,10 @@ export class GamepadControls {
   private current: number | null = null;
   private connected = 0;
   private isXbox = false;
+  /** O motor de vibração do controle que comanda; `null` se o navegador não deixa. */
+  private motor: GamepadHapticActuator | null = null;
+  /** "Vibração" nas configurações. */
+  private rumbleOn = true;
   /** Como cada controle estava no quadro anterior, para notar o que foi mexido. */
   private seen = new Map<number, { down: boolean[]; pushed: boolean[] }>();
   private held: Direction | null = null;
@@ -111,6 +115,19 @@ export class GamepadControls {
   /** O controle que comanda é de Xbox: os botões de cima se chamam LB e RB. */
   get xbox() {
     return this.isXbox;
+  }
+
+  setRumble(on: boolean) {
+    this.rumbleOn = on;
+    if (!on) void this.motor?.reset?.().catch(() => {});
+  }
+
+  /** Vibra o controle no comando: motor grave (`strong`) e agudo (`weak`), de 0 a 1. */
+  rumble(strong: number, weak: number, ms: number) {
+    if (!this.rumbleOn || !this.isActive) return;
+    void this.motor?.playEffect?.('dual-rumble', {
+      duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak),
+    }).catch(() => {});
   }
 
   /** Chamado a cada quadro; sem controle no comando, devolve `undefined`. */
@@ -218,6 +235,7 @@ export class GamepadControls {
     }
     this.current = chosen?.index ?? null;
     this.isXbox = /xbox|xinput|045e/i.test(chosen?.id ?? '');
+    this.motor = chosen?.vibrationActuator ?? null;
     this.connected = pads.length;
     return chosen;
   }
@@ -240,7 +258,7 @@ export class GamepadControls {
     const status = !this.enabled
       ? 'Os botões da tela continuam valendo.'
       : pad
-        ? `${this.connected > 1 ? `${this.connected} controles conectados: vale o último que você mexer.` : 'Conectado.'} O analógico esquerdo vira e o direito move a câmera. Veja e troque os botões em "Botões do controle".`
+        ? `${this.connected > 1 ? `${this.connected} controles conectados: vale o último que você mexer.` : 'Conectado.'} O analógico esquerdo vira e o direito move a câmera. Veja e troque os botões em "Botões do controle".${this.motor ? '' : ' Aqui o navegador não deixa o controle vibrar.'}`
         : 'Pareie o controle por Bluetooth e aperte um botão dele.';
     if (this.status.textContent !== status) this.status.textContent = status;
   }
