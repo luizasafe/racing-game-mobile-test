@@ -1,3 +1,11 @@
+## [0.72.1] — 2026-12-27
+**Status: implementada e verificada no navegador do computador, em telas do tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Corrigido: na carreira, várias telas só tinham VOLTAR. Com o controle dava para seguir com o botão A/✕, mas no toque só voltando ou trocando de aba. Agora todas têm um botão para seguir em frente.
+- Na lista de categorias, CONTINUAR abre a categoria em que você parou.
+- Na Garagem e nas Melhorias, CONTINUAR volta para as Provas ou para o Campeonato, de onde você veio, para largar.
+- No Campeonato ainda fechado, CONTINUAR leva às Provas.
+
 ## [0.72.0] — 2026-12-27
 **Status: implementada e verificada em simulação e no navegador do computador — teste do Asafe no iPhone pendente**
 
