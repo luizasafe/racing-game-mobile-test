@@ -101,6 +101,8 @@ document.addEventListener('touchstart', (event) => {
   }
   lastTouchStart = now;
 }, { capture: true, passive: false });
+/** Decisões dos rivais por segundo, no mínimo. */
+const RIVAL_RATE = 60;
 const statusElement: HTMLSpanElement = status;
 const fullscreenButton = setupFullscreen();
 const loadedVersion = __APP_VERSION__;
@@ -1052,11 +1054,20 @@ async function startGame() {
     if (running && state) {
       input = trial?.drive(delta, state) ?? input;
       rival?.watch(delta, state);
-      rival?.think(delta, state);
-      pack?.think(delta, state, session.finished);
     }
     online?.sync();
-    if (running) state = vehicle.update(delta, input);
+    if (running) {
+      // Com poucos quadros por segundo os rivais demorariam a corrigir o volante e sairiam da pista:
+      // o quadro longo é repartido, e eles decidem sempre perto de 60 vezes por segundo.
+      const slices = rival?.active || pack?.active ? Math.max(1, Math.ceil(delta * RIVAL_RATE - 0.2)) : 1;
+      for (let i = 0; i < slices; i++) {
+        if (state) {
+          rival?.think(delta / slices, state);
+          pack?.think(delta / slices, state, session.finished);
+        }
+        state = vehicle.update(delta / slices, input);
+      }
+    }
     state = state!;
     if (running) online?.report(state);
     // Pausado: o motor fica em marcha lenta.

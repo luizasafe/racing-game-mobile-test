@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.71.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.72.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -32,7 +32,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Carreira
 - Categorias, carros e provas (dados): `src/career/careerData.ts`. Para um carro ou uma prova nova, comece aqui.
 - Telas (categorias, provas, garagem, melhorias): `src/career/CareerPanel.ts` e `CareerPanel.css`. L1/R1 trocam de aba: `tab` nas ações do controle (`main.ts`) e `stepTab` no painel. A tabela do campeonato é montada em `seasonScreen`.
-- Campeonato GT3: corridas em `championship` (`careerData.ts`), pontos e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada corrida: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
+- Campeonato GT3: corridas em `championship` (`careerData.ts`), pontos e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada prova, das três provas de GT3 à Decisão: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
 - Progresso salvo: `src/career/CareerProgress.ts`. Câmera da garagem: `garageCamera.ts`.
 - Ligação com a corrida e troca de carro: `src/main.ts` (`useCar`, `openCareer`, `careerResult`).
 
@@ -57,7 +57,8 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## Adversário
 - Carro e piloto do adversário: `src/racing/Rival.ts` e `RivalDriver.ts`.
-- Grid de dez carros da carreira GT3 (nomes, cores, números, níveis, vagas): `src/racing/RivalPack.ts`. Velocidade de quem anda fora do traçado: `laneSpeeds.ts`. Ajustes do piloto no pelotão: `PACK` em `RivalDriver.ts`.
+- Grid de dez carros da carreira GT3 (nomes, cores, números, níveis, vagas): `src/racing/RivalPack.ts`. Velocidade de quem anda fora do traçado: `laneSpeeds.ts`. Ajustes do piloto no pelotão: `PACK` em `RivalDriver.ts`; ultrapassagem, defesa, pressão e distância atrás de outro carro: `DUEL`, no mesmo arquivo, conforme o `craft` (0 a 1) do piloto. O quanto o grid evolui em cada prova (ritmo e `craft`): `FIELD_STEPS` em `RivalPack.ts`; cada prova aponta a etapa em `step` (`careerData.ts`).
+- Os rivais decidem perto de 60 vezes por segundo mesmo com poucos quadros: `RIVAL_RATE`, em `main.ts`.
 - Ritmo de especialista (referência de velocidade): `src/racing/expertPace.ts`.
 - Níveis de dificuldade e adaptativo: `src/racing/SectorProfile.ts` e `Difficulty.ts`.
 
