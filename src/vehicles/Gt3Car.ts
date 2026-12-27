@@ -8,7 +8,8 @@ import { ANISOTROPY } from '../graphics/quality';
 import { NOT_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
 import { DRIVER_EYE, Gt3Cockpit } from './Gt3Cockpit';
 import { createVelkaroGlass, createVelkaroLivery } from './velkaroLivery';
-import { velkaroShapes } from './velkaroShape';
+import { createLacertaGlass, createLacertaLivery, lacertaTeam } from './lacertaLivery';
+import { bodyShapes } from './bodyFile';
 import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM, type Team } from './gt3Livery';
 
 const MAX_STEER = 0.42;
@@ -50,14 +51,14 @@ function teamSpots(colours: THREE.BufferAttribute) {
 }
 
 type Shapes = Record<'shell' | 'windows' | 'carbon' | 'black' | 'grilles' | 'painted' | 'pods' | 'headlights' | 'tailLights' | 'tyre' | 'metal' | 'caliper', THREE.BufferGeometry>;
-/** Uma carroceria por GT3; rodas e interior são os mesmos. */
+/** Uma carroceria por GT3; pneus, freios e interior são os mesmos. */
 const shapes: Partial<Record<Gt3Id, Shapes>> = {};
 function modelShapes(model: Gt3Id): Shapes {
   const built = shapes[model];
   if (built) return built;
-  if (model === 'velkaro') {
-    const { tyre, metal, caliper } = modelShapes('gt3');
-    return (shapes.velkaro = { ...velkaroShapes()!, tyre, metal, caliper });
+  if (model !== 'gt3') {
+    const { tyre, metal, caliper } = modelShapes('gt3'), { rim, ...body } = bodyShapes(model)!;
+    return (shapes[model] = { ...body, tyre, metal: rim ?? metal, caliper });
   }
   const { shell, windows } = buildShell(), { tyre, metal, caliper } = wheelGeometries(TEAM);
   return (shapes.gt3 = {
@@ -105,17 +106,23 @@ export class Gt3Car implements CarVisual {
   private readonly glass: THREE.MeshStandardMaterial;
   private readonly drawLivery: (team: Team) => { paint: THREE.Texture; glass: THREE.Texture };
   private team: Team;
+  private readonly model: Gt3Id;
+  /** No Lacerta, que tem o teto mais baixo, a lataria vista de dentro é a do primeiro GT3. */
+  private inner: { object: THREE.Object3D; paint: THREE.MeshPhysicalMaterial } | null = null;
   /** Como cada material e sombra eram antes de o carro virar fantasma. */
   private solidLook: { materials: { material: THREE.Material; transparent: boolean }[]; casters: THREE.Object3D[] } | null = null;
 
   constructor(renderer: THREE.WebGLRenderer, envMap: THREE.Texture, { team = TEAM, cockpit = true, detail = cockpit ? 1 : 0.5, model: wanted = 'gt3' }: { team?: Team; cockpit?: boolean; detail?: number; model?: Gt3Id } = {}) {
-    // Sem o arquivo do Velkaro (falha de rede), o carro aparece com a carroceria de sempre.
-    const model = wanted === 'velkaro' && !velkaroShapes() ? 'gt3' : wanted;
+    // Sem o arquivo do modelo (falha de rede), o carro aparece com a carroceria de sempre.
+    const model = this.model = wanted !== 'gt3' && !bodyShapes(wanted) ? 'gt3' : wanted;
+    team = this.ownTeam(team);
     const anisotropy = Math.min(ANISOTROPY, renderer.capabilities.getMaxAnisotropy());
     const shape = carShapes(model), textures = sharedTextures(anisotropy);
     const glossy = { envMap, metalness: 0.2, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true };
     this.team = team;
-    this.drawLivery = model === 'velkaro'
+    this.drawLivery = model === 'lacerta'
+      ? (colours) => ({ paint: createLacertaLivery(anisotropy, colours, detail), glass: createLacertaGlass(anisotropy, colours) })
+      : model === 'velkaro'
       ? (colours) => ({ paint: createVelkaroLivery(anisotropy, colours, detail), glass: createVelkaroGlass(anisotropy, colours) })
       : (colours) => ({ paint: createLiveryTexture(anisotropy, colours, detail), glass: createGlassTexture(anisotropy, colours, detail) });
     const livery = this.drawLivery(team);
@@ -155,9 +162,23 @@ export class Gt3Car implements CarVisual {
     const painted = add(shape.painted, plainPaint, true);
     this.outside = [add(shape.pods, plainPaint, true)];
     // No Velkaro, as molduras dos vidros e a tomada de ar do teto cruzariam o para-brisa do interior.
-    if (model === 'velkaro') this.outside.push(painted);
-    add(shape.headlights, lamp);
-    add(shape.tailLights, this.brakeLight);
+    if (model !== 'gt3') this.outside.push(painted);
+    const lights = [add(shape.headlights, lamp), add(shape.tailLights, this.brakeLight)];
+    if (cockpit && model === 'lacerta') {
+      this.outside.push(...lights, ...this.object.children.filter((part) => part instanceof THREE.Mesh && !this.outside.includes(part)) as THREE.Mesh[]);
+      const { shell, carbon: wingParts } = modelShapes('gt3');
+      const inside = new THREE.MeshPhysicalMaterial({ ...glossy, color: team.base, shadowSide: THREE.DoubleSide }), object = new THREE.Group();
+      for (const [geometry, material] of [[shell, inside], [wingParts, carbon]] as const) {
+        const part = new THREE.Mesh(geometry, material);
+        part.castShadow = true;
+        part.layers.set(NOT_IN_MIRRORS);
+        part.layers.enable(OWN_BODY);
+        object.add(part);
+      }
+      object.visible = false;
+      this.object.add(object);
+      this.inner = { object, paint: inside };
+    }
 
     // As quatro rodas saem em uma chamada por material; as pinças de freio não giram.
     const { tyre, metal, caliper } = shape;
@@ -186,12 +207,18 @@ export class Gt3Car implements CarVisual {
     if (this.cockpit) this.cockpit.object.visible = input.cockpit !== undefined;
     // De dentro, os retrovisores são os do interior, com a imagem de trás.
     for (const part of this.outside) part.visible = input.cockpit === undefined;
+    if (this.inner) this.inner.object.visible = input.cockpit !== undefined;
     if (input.cockpit) this.cockpit?.update(deltaSeconds, this.steering / MAX_STEER, input.speedKmh, input.cockpit);
     this.brakeLight.emissiveIntensity = input.braking ? 3.2 : Gt3Car.lightsOn ? 1.5 : 0.55;
   }
 
+  private ownTeam(team: Team) {
+    return this.model === 'lacerta' ? lacertaTeam(team) : team;
+  }
+
   /** Troca a cor e o número do carro. */
-  repaint(team: Team) {
+  repaint(wanted: Team) {
+    const team = this.ownTeam(wanted);
     if (team === this.team) return;
     this.team = team;
     const livery = this.drawLivery(team);
@@ -200,6 +227,7 @@ export class Gt3Car implements CarVisual {
     this.paint.map = livery.paint;
     this.glass.map = livery.glass;
     this.cockpit?.repaint(team);
+    this.inner?.paint.color.set(team.base);
     this.tintParts();
   }
 

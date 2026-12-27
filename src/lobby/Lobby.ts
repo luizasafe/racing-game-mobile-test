@@ -70,7 +70,6 @@ export class Lobby {
   private floors: Partial<Record<LobbyQuality, THREE.Mesh>> = {};
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
-  private team: Team;
   private quality: LobbyQuality = 'fast';
 
   // O que está na tela, sempre a caminho do que os menus pediram.
@@ -91,8 +90,7 @@ export class Lobby {
   private slowMs = 0;
   private slowFrames = 0;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly ids: readonly CarId[], team: Team) {
-    this.team = team;
+  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly ids: readonly CarId[], private readonly teamOf: (car: CarId) => Team) {
     this.scene.background = new THREE.Color(0);
   }
 
@@ -131,9 +129,8 @@ export class Lobby {
     if (this.ready) this.useFloor(quality);
   }
 
-  repaint(team: Team) {
-    this.team = team;
-    for (const { visual } of this.cars) visual.repaint(team);
+  repaint() {
+    for (const { id, visual } of this.cars) visual.repaint(this.teamOf(id));
   }
 
   /** Fração da tela escolhida nas opções; `null` deixa o lobby se ajustar. */
@@ -237,8 +234,8 @@ export class Lobby {
     if (known) return known;
     const reflections = this.environment!;
     const visual: CarVisual = isGt3(id)
-      ? new Gt3Car(this.renderer, reflections, { team: this.team, cockpit: false, detail: 1, model: id })
-      : new HatchCar(id, reflections, this.team, { cockpit: false });
+      ? new Gt3Car(this.renderer, reflections, { team: this.teamOf(id), cockpit: false, detail: 1, model: id })
+      : new HatchCar(id, reflections, this.teamOf(id), { cockpit: false });
     visual.update(1, { speedKmh: 0, steering: 0, braking: false });
     const materials = new Set<THREE.MeshStandardMaterial>();
     visual.object.traverse((part) => {
