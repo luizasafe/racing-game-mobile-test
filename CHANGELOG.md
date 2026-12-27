@@ -1,3 +1,10 @@
+## [0.83.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- A pedido do Asafe, que achava a voz do engenheiro baixa mesmo em 100%: escala nova em "Volume do engenheiro", de 5 em 5%. O antigo 100% agora é 25%, o padrão.
+- Acima de 25% a voz sobe um pouco mais e o carro e a chuva baixam mais enquanto ele fala (de 55% no padrão até 15% em 100%).
+- As falas foram regravadas no arquivo com os picos segurados, para terem mais volume sem filtro nenhum (sem gastar crédito do ElevenLabs).
+
 ## [0.82.0] — 2026-12-27
 **Status: implementada e conferida por transcrição automática e no navegador do computador — teste do Asafe no iPhone pendente**
 
