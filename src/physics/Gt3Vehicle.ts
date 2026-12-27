@@ -56,12 +56,6 @@ const REVERSE_ACCELERATION = 5200 / 1365;
  */
 const LUGGING = { from: 0.85, left: 0.2 };
 
-/**
- * Vibração do ABS: só com o pedal quase no fundo (`pedal`) e o freio dianteiro
- * pedindo bem mais do que o pneu segura (`excess`, pedido dividido pelo limite).
- */
-const LOCKING = { pedal: [0.7, 0.95], excess: [1.15, 2], from: 30 / 3.6 };
-
 /** Soma a ajuda de direção ao volante do piloto. */
 function helpSteering(wheel: number, help: number) {
   const { alone, together, against } = STEERING_HELP;
@@ -332,7 +326,6 @@ export class Gt3Vehicle extends VehicleBody {
       this.wheelTravel[index] = compression - staticCompression;
       const footprint = this.wheels[index];
       footprint.grounded = false;
-      footprint.lock = 0;
       if (!hit || compression <= 0) return;
 
       const contact = ray.pointAt(hit.timeOfImpact);
@@ -394,8 +387,6 @@ export class Gt3Vehicle extends VehicleBody {
       const drift = Math.abs(slip) / tyre.peakSlip;
       const sideways = speed > 4 ? ramp(drift, spec.front ? (flatOut ? SLIDING.turning : SLIDING.front) : SLIDING.rear) : 0;
       footprint.slide = Math.max(sideways, lockedStop);
-      footprint.lock = spec.front && speed > LOCKING.from && forwardSpeed > 0
-        ? ramp(this.brakePedal, LOCKING.pedal) * ramp(brakeForce / Math.max(reserve, 1), LOCKING.excess) : 0;
       chassis.addForceAtPoint({
         x: normal.x * load + wheelForward.x * longitudinal + wheelRight.x * lateral,
         y: normal.y * load + wheelForward.y * longitudinal + wheelRight.y * lateral,

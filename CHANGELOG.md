@@ -1,3 +1,11 @@
+## [0.76.0] — 2026-12-27
+**Status: implementada e verificada com controle simulado — teste do Asafe no controle de verdade pendente**
+
+- A pedido do Asafe, frear já não faz o controle vibrar: ele só treme quando o pneu derrapa de verdade, o momento em que sai fumaça (na chuva, sem fumaça, vale o mesmo escorregão).
+- Terra e grama agora também vibram.
+- A vibração vai para o lado em que a coisa acontece: zebra, terra, derrapagem e batida de lado. O controle tem um motor pesado à esquerda e um leve à direita, então os dois lados são diferentes entre si, não espelhados.
+- A física não mudou. Desligar continua em Configurações > Controles > Controle.
+
 ## [0.75.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no controle de verdade pendente**
 

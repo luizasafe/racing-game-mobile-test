@@ -49,8 +49,6 @@ export interface WheelContact {
   surface: 'road' | 'kerb' | 'grass';
   /** De 0 (rolando) a 1 (arrastando). */
   slide: number;
-  /** Freio além do que o pneu segura (o ABS trabalhando): de 0 a 1. Só o carro do jogador, para a vibração. */
-  lock?: number;
 }
 
 export interface DrivetrainState {
@@ -169,6 +167,8 @@ export abstract class VehicleBody {
   private ghost = false;
   /** A pancada mais forte desde a última leitura, em m/s. */
   private struck = 0;
+  /** De que lado veio: -1 esquerda, 1 direita, 0 de frente ou de trás. */
+  private struckSide = 0;
   private before = { x: 0, z: 0 };
   /** Carros que dividem este mundo e avançam junto, no mesmo passo. */
   private readonly companions: VehicleBody[] = [];
@@ -195,11 +195,11 @@ export abstract class VehicleBody {
     this.previousRotation = { ...this.currentRotation };
   }
 
-  /** A pancada desde a última chamada, em m/s; 0 sem batida. */
+  /** A pancada desde a última chamada (`force` em m/s, 0 sem batida) e o lado dela. */
   takeImpact() {
-    const jolt = this.struck;
+    const hit = { force: this.struck, side: this.struckSide };
     this.struck = 0;
-    return jolt;
+    return hit;
   }
 
   /** Aplica as forças de um passo; o mundo avança em seguida. */
@@ -227,7 +227,13 @@ export abstract class VehicleBody {
     // Pneu nenhum muda a velocidade tão de repente em um passo só: foi muro ou outro carro.
     const { x, z } = this.chassis.linvel();
     const jolt = Math.hypot(x - this.before.x, z - this.before.z);
-    if (jolt > IMPACT_STEP) this.struck = Math.max(this.struck, jolt);
+    if (jolt > IMPACT_STEP && jolt > this.struck) {
+      this.struck = jolt;
+      // Empurrado para a esquerda: a pancada veio da direita.
+      const right = rotateVector(this.chassis.rotation(), { x: 1, y: 0, z: 0 });
+      const across = ((x - this.before.x) * right.x + (z - this.before.z) * right.z) / jolt;
+      this.struckSide = Math.abs(across) > 0.5 ? -Math.sign(across) : 0;
+    }
     if (this.chassis.translation().y < this.floor) this.reset();
     this.captureCurrent();
   }
