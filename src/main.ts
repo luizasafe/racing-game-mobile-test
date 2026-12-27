@@ -399,6 +399,7 @@ async function startGame() {
     settingsRow('Volume da música', engineAudio.music.volumeControl),
     settingsRow('Volume dos menus', engineAudio.menuSounds.volumeControl),
     settingsRow('Engenheiro de rádio', savedSwitch('racing-lab-engineer', (on) => engineAudio.engineer.setOn(on), { initial: true, labels: ['LIGADO', 'DESLIGADO'] })),
+    settingsRow('Volume do engenheiro', engineAudio.engineer.volumeControl),
     engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
   if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));

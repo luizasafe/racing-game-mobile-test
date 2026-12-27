@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.78.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.79.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -67,7 +67,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Ligação ao jogo: `src/audio/EngineAudio.ts` (lê o estado do carro, não muda a física).
 - Motor e síntese: `src/audio/engineSynth.ts`, `Gt3Sound.ts`. Marchas: `src/audio/gearbox.ts`.
 - Motores dos Novatos: `engineFor` e `NOVICE_ENGINES` em `engineSynth.ts` (perfil por carro: cilindros, escapamento, ruído, turbo). Motores dos GT3: `GT3_ENGINES` no mesmo arquivo (`gt3` = V8 de virabrequim cruzado, `velkaro` = V8 de plano reto, `lacerta` = seis cilindros opostos); o id do perfil também é a chave do cache de laços. Troca ao escolher o carro: `EngineAudio.setCarEngine`, chamado em `useCar` (`main.ts`).
-- Engenheiro de rádio (o que fala, quando e onde pode começar: `ZONES`): `src/audio/RaceEngineer.ts`; alimentado em `main.ts` (`engineAudio.engineer.update`). Falas em `src/audio/engineer/voice.bin` (um MP3 atrás do outro) com o índice `voice.json`, gerados fora do jogo pelo `pack.py` em `audio/engenheiro/fonte`, na pasta do projeto.
+- Engenheiro de rádio (o que fala, quando e onde pode começar: `ZONES`; volume, limitador e fala de amostra também): `src/audio/RaceEngineer.ts`; alimentado em `main.ts` (`engineAudio.engineer.update`). Falas em `src/audio/engineer/voice.bin` (um MP3 atrás do outro) com o índice `voice.json`, gerados fora do jogo pelo `pack.py` em `audio/engenheiro/fonte`, na pasta do projeto.
 - Chuva: `src/audio/RainSound.ts`.
 - Sons dos menus (passar, trocar de aba, confirmar; sintetizados, sem arquivo): `src/audio/MenuSounds.ts`. Ligados em `main.ts` (`menuSounds.listen`, com a tela aberta); o controle chama `move` e `tab` em `navigate` e `tab`; o volume tem linha em Configurações > Som. Só tocam dentro das telas dos menus e, no iPhone, só no toque (o passar é do mouse).
 - Música dos menus (loop, some ao largar): `src/audio/LobbyMusic.ts`; arquivo `public/audio/lobby-carefree-vibes.mp3`; ligada em `EngineAudio.music`, controlada em `main.ts` (`engineAudio.setMenu`). Nos menus, o motor e a chuva passam pelo `driveBus` calado (`EngineAudio.ts`). Crédito e licença: `licenses/MUSIC.txt`.
@@ -125,7 +125,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
 - Carreira: `racing-lab-career-v1` (`CareerProgress.ts`).
 - Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`).
-- Engenheiro de rádio ligado ou não: `racing-lab-engineer`.
+- Engenheiro de rádio ligado ou não: `racing-lab-engineer`; volume da voz: `racing-lab-engineer-volume`.
 - Controle de videogame: `racing-lab-gamepad` (`GamepadControls.ts`); vibração: `racing-lab-rumble`; pausa entre marchas: `racing-lab-shift-pause` (`ShiftPause.ts`).
 - Teclas e botões trocados: `racing-lab-bindings-v1` (`bindings.ts`).
 - Direção pelo mouse: `racing-lab-mouse-steering` (`KeyboardMouseControls.ts`).

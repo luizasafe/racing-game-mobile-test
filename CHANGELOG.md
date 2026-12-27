@@ -1,3 +1,11 @@
+## [0.79.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- A pedido do Asafe, que achou a voz do engenheiro muito longe: volume próprio em Configurações > Som ("Volume do engenheiro", começa em 80%). Ao mexer, ele fala uma frase de amostra.
+- No padrão, a voz ficou mais forte, com um pouco mais de corpo e clareza, e um limitador impede que estoure no volume alto.
+- Carro e chuva baixam mais enquanto ele fala (para 35% em vez de 55%).
+- Também a pedido do Asafe: ele não comenta mais cada ultrapassagem. Só fala de posição quando ela vem depois de pelo menos 30 s sem outra do mesmo tipo (ganha ou perdida), ou quando é a liderança.
+
 ## [0.78.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente (ninguém ouviu ainda as falas dentro do jogo)**
 
