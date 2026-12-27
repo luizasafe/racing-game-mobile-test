@@ -1,3 +1,9 @@
+## [0.84.0] — 2026-12-27
+**Status: implementada e conferida por transcrição automática — teste do Asafe no iPhone pendente**
+
+- Voz do engenheiro mais clara: o Asafe escolheu, entre três amostras, o Joel com os agudos realçados. A voz gravada é grave e quase não tem agudos, que é o que dá nitidez no alto-falante do celular.
+- Mesmas gravações, sem filtro de rádio e sem gastar crédito do ElevenLabs.
+
 ## [0.83.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
