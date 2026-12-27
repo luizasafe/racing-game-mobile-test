@@ -1,3 +1,9 @@
+## [0.86.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
+
+- A pedido do Asafe, que achou o degrau mais baixo alto demais: "Volume do engenheiro" voltou a ser de 0 a 100% em degraus de 10%, com a parte baixa bem mais suave. Continua separado do volume geral.
+- Começa em 20%. O 100% é o mesmo máximo de antes.
+
 ## [0.85.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
 

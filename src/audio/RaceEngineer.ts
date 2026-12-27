@@ -18,17 +18,16 @@ const MIN_KMH = 90;
 /** Uma ultrapassagem (ou posição perdida) só é novidade depois deste tempo sem outra, em segundos. */
 const PLACE_QUIET = 30;
 
-// Volume da voz, de 0 a 20 (5% por degrau). Pedido do Asafe: o que era 100% na 0.82.0 é agora 25%,
-// o padrão. Até ali só a voz muda. Acima, a voz ainda sobe um pouco (o limitador segura) e, como o
-// som digital já está perto do teto, o resto vem de o carro e a chuva baixarem mais enquanto ele fala.
-const VOLUME_KEY = 'racing-lab-engineer-voice-volume';
-const DEFAULT_LEVEL = 5;
-const MAX_LEVEL = 20;
-/** Quanto do caminho entre 25% e 100%, de 0 a 1. */
-const extra = (level: number) => Math.max(0, level - DEFAULT_LEVEL) / (MAX_LEVEL - DEFAULT_LEVEL);
-const gainForLevel = (level: number) => level <= DEFAULT_LEVEL ? (level / DEFAULT_LEVEL) * 1.4 : 1.4 * 2 ** extra(level);
-/** Volume do carro e da chuva durante a fala. */
-const duckForLevel = (level: number) => 0.55 - 0.4 * extra(level);
+// Volume da voz, de 0 a 10 (10% por degrau), separado do volume geral. A curva é ao quadrado, para
+// os degraus baixos serem bem suaves; 100% é o teto. Acima de metade do teto o carro e a chuva
+// também baixam mais enquanto ele fala.
+const VOLUME_KEY = 'racing-lab-engineer-level';
+const DEFAULT_LEVEL = 2;
+const MAX_LEVEL = 10;
+const MAX_GAIN = 2.8;
+const gainForLevel = (level: number) => (level / MAX_LEVEL) ** 2 * MAX_GAIN;
+/** Volume do carro e da chuva durante a fala: 55%, caindo até 15% perto do teto. */
+const duckForLevel = (level: number) => 0.55 - 0.4 * Math.max(0, Math.log2(gainForLevel(level) / (MAX_GAIN / 2)));
 /** O limitador recebe o sinal dividido por isto: a curva só cobre de -1 a 1. */
 const HEADROOM = 4;
 
@@ -277,7 +276,7 @@ export class RaceEngineer {
   }
 
   private refreshLevel() {
-    this.volumeControl.querySelector('output')!.textContent = `${this.level * 5}%`;
+    this.volumeControl.querySelector('output')!.textContent = `${this.level * 10}%`;
   }
 
   private playSample() {
