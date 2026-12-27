@@ -1,5 +1,5 @@
 /* Quem está à frente e atrás, embaixo da posição. */
-.timing-tower { width: max-content; margin: .7em 0 0; padding: 0; font: italic 700 1.7em/1.25 var(--display); list-style: none; }
+.timing-tower { width: max-content; margin: .45em 0 0; padding: 0; font: italic 700 1.6em/1.15 var(--display); list-style: none; }
 .timing-tower.is-duel { font-size: 2em; }
 .lap-display .timing-tower[hidden], .timing-tower li[hidden], .timing-tower.is-duel :is(.me, b) { display: none; }
 .timing-tower li { display: grid; grid-template-columns: 1.1em .2em minmax(5.4em, auto) auto; align-items: center; gap: .4em; }
