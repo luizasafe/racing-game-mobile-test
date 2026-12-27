@@ -56,6 +56,7 @@ import { Lobby, type LobbyView } from './lobby/Lobby';
 import { GARAGE_CARS, GARAGE_IDS, GarageScreen } from './lobby/GarageScreen';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakeReverse } from './input/BrakeReverse';
+import { Rumble } from './input/Rumble';
 import { LapPanel } from './ui/LapPanel';
 import { DriveHud } from './ui/DriveHud';
 import { LayoutEditor } from './ui/LayoutEditor';
@@ -887,6 +888,12 @@ async function startGame() {
       controls.stop();
     },
   });
+  const rumble = new Rumble((strong, weak, ms) => gamepad.rumble(strong, weak, ms));
+  const rumbleSwitch = savedSwitch('racing-lab-rumble', (on) => {
+    gamepad.setRumble(on);
+    // Uma amostra, para sentir que ligou.
+    if (on) gamepad.rumble(0.6, 0.6, 200);
+  }, { initial: true });
   const keyboard = new KeyboardMouseControls(sceneElement, bindings, {
     camera: () => cameraSwitch.toggle(),
     flashback: () => { if (flashbackAllowed() && !flashback.active) flashback.open(); },
@@ -912,7 +919,7 @@ async function startGame() {
   const controlSettings = new ControlSettings(IS_COMPUTER);
   menu.add('controls', controlSettings.element);
   controlSettings.add('phone', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element);
-  controlSettings.add('gamepad', gamepad.element, bindingsRow('Botões do controle', 'gamepad'), gamepad.shiftPause.element);
+  controlSettings.add('gamepad', gamepad.element, settingsRow('Vibração', rumbleSwitch), bindingsRow('Botões do controle', 'gamepad'), gamepad.shiftPause.element);
   controlSettings.add('mouse', keyboard.element);
   controlSettings.add('keyboard', bindingsRow('Teclas', 'keyboard'));
   if (manualSwitch) controlSettings.share(['gamepad', 'keyboard'], settingsRow('Marcha manual', manualSwitch));
@@ -1098,6 +1105,9 @@ async function startGame() {
       }
     }
     state = state!;
+    // Só treme quando é o jogador que está guiando.
+    const impact = vehicle.takeImpact();
+    if (running && !flashback.active && !stopped && !trial?.driving) rumble.update(delta, state.speedKmh, state.wheels, impact);
     if (running) online?.report(state);
     // Pausado: o motor fica em marcha lenta.
     engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);

@@ -1,3 +1,11 @@
+## [0.75.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no controle de verdade pendente**
+
+- Vibração no controle, a pedido do Asafe: tremor ritmado nas zebras, pancada nas batidas (muro ou carro, mais forte quanto mais forte o choque) e pulso quando o freio passa do que o pneu dianteiro segura, o momento em que a roda travaria e o ABS trabalha.
+- Vem ligada. Liga e desliga em Configurações > Controles > Controle.
+- Funciona no computador com Chrome ou Edge (no Safari do Mac também, pela tabela de suporte). No iPhone e no iPad o navegador não deixa o controle vibrar, e no Firefox também não.
+- A física, os carros e a pista não mudaram.
+
 ## [0.74.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador, em tela do tamanho do iPhone 14 — teste do Asafe no iPhone pendente**
 
