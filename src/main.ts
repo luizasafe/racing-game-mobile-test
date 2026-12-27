@@ -889,7 +889,7 @@ async function startGame() {
       controls.stop();
     },
   });
-  menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual', manualSwitch)] : []), ...(IS_COMPUTER ? [keyboard.element] : []));
+  menu.add('controls', settingsRow('Direção', controls.wheelButton), settingsRow('Acelerador', controls.toggleButton), tiltSteering.element, gamepad.element, ...(manualSwitch ? [settingsRow('Marcha manual', manualSwitch), gamepad.shiftPause.element] : []), ...(IS_COMPUTER ? [keyboard.element] : []));
   menu.addAction('REINICIAR', () => { menu.toggle(); askRestart(); });
   if (rival) {
     if (online) {
