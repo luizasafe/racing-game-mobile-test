@@ -24,7 +24,7 @@ import { TyreMarks } from './effects/TyreMarks';
 import { TyreSmoke } from './effects/TyreSmoke';
 import { Gt3Car } from './vehicles/Gt3Car';
 import { HatchCar } from './vehicles/HatchCar';
-import { loadVelkaro } from './vehicles/velkaroShape';
+import { loadBodies } from './vehicles/bodyFile';
 import type { CarVisual } from './vehicles/CarVisual';
 import { CATEGORIES, type CareerEvent, type Category } from './career/careerData';
 import { CareerProgress } from './career/CareerProgress';
@@ -163,18 +163,19 @@ async function startGame() {
   let car = carVisual.object;
   scene.add(car);
   const carColour = new CarColour();
+  /** A sala online é criada mais abaixo; até lá, só vale a cor escolhida. */
+  let onlineReady = false;
 
   statusElement.textContent = 'Preparando física Rapier…';
   const classicCar = new URLSearchParams(window.location.search).get('carro') === 'antigo';
   // O fundo dos menus. Enquanto ele carrega, ou se falhar, vale a vista antiga, com a pista.
-  const lobby = classicCar ? null : new Lobby(renderer, GARAGE_IDS, CAR_COLOURS[carColour.value ?? 'laranja'].team);
+  const lobby = classicCar ? null : new Lobby(renderer, GARAGE_IDS, teamOf);
   lobby?.setQuality(graphics.lobby);
   if (lobby) lobby.resolution = graphics.resolution;
   let lobbyShown = false;
-  // Se o modelo não chegar, o Velkaro aparece com a carroceria do outro GT3.
-  const velkaro = loadVelkaro().catch((error: unknown) => console.warn(error));
+  const bodies = loadBodies();
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
-  await velkaro;
+  await bodies;
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
   const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
@@ -406,6 +407,7 @@ async function startGame() {
   const garage = new GarageScreen(sceneElement, carColour.createPicker(), () => leaveGarage());
   function leaveGarage() {
     travel(() => {
+      online?.wishColour(carColour.of(gt3Choice()));
       garage.close();
       raceStart.row.select(0);
       raceStart.row.measure();
@@ -530,8 +532,8 @@ async function startGame() {
     car.visible = false;
     // O GT3 já nasce no mapa; os outros são feitos quando aparecem.
     carVisual = carVisuals.get(id) ?? (isGt3(id)
-      ? new Gt3Car(renderer, atmosphere.reflections, { team: CAR_COLOURS[ownColour()].team, model: id })
-      : new HatchCar(id as HatchId, atmosphere.reflections, CAR_COLOURS[ownColour()].team));
+      ? new Gt3Car(renderer, atmosphere.reflections, { team: teamOf(id), model: id })
+      : new HatchCar(id as HatchId, atmosphere.reflections, teamOf(id)));
     carVisuals.set(id, carVisual);
     car = carVisual.object;
     car.visible = true;
@@ -539,6 +541,7 @@ async function startGame() {
     cockpitCamera.eye = carVisual.eye;
     driveHud.setRedline(CARS[id].spec.engine.redline);
     lapTimer.useRecord(recordKey(wet));
+    carColour.car = id;
     repaintCars();
   }
   // Carreira: categorias, garagem e provas, com o progresso guardado no aparelho.
@@ -718,22 +721,32 @@ async function startGame() {
     },
     panelToggled: () => { controls.releaseAll(); refreshPause(); },
   }) : null;
+  onlineReady = true;
   /** Cor do carro deste jogador: na sala, a que coube a ele; fora dela, a que escolheu. */
-  function ownColour() {
-    return online?.colour ?? carColour.value ?? 'laranja';
+  function ownColour(id: CarId = carColour.car) {
+    return (onlineReady ? online?.colour : undefined) ?? carColour.of(id) ?? 'laranja';
+  }
+  function teamOf(id: CarId) {
+    return CAR_COLOURS[ownColour(id)].team;
+  }
+  /** Os botões de cor e o painel da corrida passam a valer para este carro. */
+  function paintFor(id: CarId) {
+    if (carColour.car === id) return;
+    carColour.car = id;
+    repaintCars();
   }
   /** O adversário do jogo é azul, a menos que o jogador seja. */
   function rivalTeam() {
     return CAR_COLOURS[ownColour() === 'azul' ? 'laranja' : 'azul'].team;
   }
   function repaintCars() {
-    for (const visual of carVisuals.values()) visual.repaint(CAR_COLOURS[ownColour()].team);
+    for (const [id, visual] of carVisuals) visual.repaint(teamOf(id));
     rival?.repaint(rivalTeam());
-    lobby?.repaint(CAR_COLOURS[ownColour()].team);
+    lobby?.repaint();
     carColour.show(ownColour(), online?.takenColours ?? []);
   }
   carColour.onChange = () => {
-    online?.wishColour(carColour.value);
+    online?.wishColour(carColour.of(gt3Choice()));
     repaintCars();
   };
   carColour.onChange();
@@ -1134,7 +1147,8 @@ async function startGame() {
     renderer.info.reset();
     if (raceStart.inMenu && !classicCar) {
       const view = lobbyView();
-      raceStart.showCar(isGt3(view.car) ? `${view.car === 'gt3' ? 'GT3' : 'Velkaro'} #${CAR_COLOURS[ownColour()].team.number}` : GARAGE_CARS.find(({ id }) => id === view.car)!.name);
+      paintFor(view.car);
+      raceStart.showCar(view.car === 'gt3' || view.car === 'velkaro' ? `${view.car === 'gt3' ? 'GT3' : 'Velkaro'} #${teamOf(view.car).number}` : GARAGE_CARS.find(({ id }) => id === view.car)!.name);
       if (inLobby) lobby!.render(delta, view);
     }
     if (lobbyShown && !inLobby) {

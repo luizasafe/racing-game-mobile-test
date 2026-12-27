@@ -31,7 +31,8 @@ const HIDE_MS = 1500;
 const GHOST = { hidden: 2.5, full: 8, opacity: 0.5 };
 
 /** O modelo viaja junto com o freio, para as versões anteriores do jogo continuarem lendo a mensagem. */
-const BRAKE_CODE: Record<Gt3Id, [free: number, braking: number]> = { gt3: [0, 1], velkaro: [-1, 2] };
+const BRAKE_CODE: Record<Gt3Id, [free: number, braking: number]> = { gt3: [0, 1], velkaro: [-1, 2], lacerta: [-2, 3] };
+const modelOf = (braking: number) => (Object.keys(BRAKE_CODE) as Gt3Id[]).find((id) => BRAKE_CODE[id].includes(braking)) ?? 'gt3';
 
 export function pack({ slot, run, time, state, motion, braking, total, model }: CarReport) {
   const { position: p, rotation: q, drivetrain } = state, { velocity: v, spin: w } = motion;
@@ -117,7 +118,7 @@ export class FriendCar {
       velocity: { x: vx, y: vy, z: vz }, spin: { x: wx, y: wy, z: wz },
       steering, braking: braking > 0, drivetrain: { rpm, gear, throttle, tyreSlip }, wheelTravel,
     });
-    this.useModel(BRAKE_CODE.velkaro.includes(braking) ? 'velkaro' : 'gt3');
+    this.useModel(modelOf(braking));
     this.total = total;
     this.lastNews = performance.now();
     if (!this.vehicle.present) this.vehicle.setPresent(true);

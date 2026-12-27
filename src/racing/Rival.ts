@@ -31,7 +31,7 @@ const JOIN_AHEAD = 45;
 const DRAW_DISTANCE = 450;
 const NOTICE_SECONDS = 7;
 /** Quanto a volta dele demora com cada carro, em relação ao GT3 (voltas simuladas no difícil, no seco). */
-const LAP_FACTOR: Record<CarId, number> = { gt3: 1, velkaro: 1, trovao: 1.31, solenne: 1.34, bravor: 1.28, agata: 1.28, faisca: 1.36 };
+const LAP_FACTOR: Record<CarId, number> = { gt3: 1, velkaro: 1, lacerta: 1, trovao: 1.31, solenne: 1.34, bravor: 1.28, agata: 1.28, faisca: 1.36 };
 const WAITING: DrivingInput = { left: false, right: false, accelerate: false, brake: true, reverse: false };
 
 /** Rodas para fora: o centro do carro passou da borda por mais que isto, em metros. */

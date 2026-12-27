@@ -68,6 +68,7 @@ export const CATEGORIES: Category[] = [
     cars: [
       { id: 'gt3', name: 'GT3 Racing Lab', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Corrida de verdade, com aerodinâmica e tração traseira.' },
       { id: 'velkaro', name: 'Velkaro GT3', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'A mesma mecânica do GT3 Racing Lab, com outra carroceria.' },
+      { id: 'lacerta', name: 'Lacerta GT', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Facetado, em verde-ácido e carbono, com a mesma mecânica do GT3 Racing Lab.' },
     ],
     events: [
       { id: 'gt3-1', name: 'Sprint de Abertura', about: '10 carros', rain: false, laps: 3 },

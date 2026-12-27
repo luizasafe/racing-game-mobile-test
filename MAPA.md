@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.67.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.68.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -15,7 +15,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Menu de pausa (engrenagem ou Start): `src/ui/SettingsMenu.ts`. Primeira tela: retomar, configurações, amigos e voltar ao menu. As categorias das configurações estão em `CATEGORIES`; o que entra em cada uma é montado em `src/main.ts` (`menu.add` e `menu.addAction`).
 - Pergunta "Tem certeza?" antes de reiniciar: `src/ui/RestartConfirm.ts` e `.css`. Abre por `askRestart` em `main.ts`, usado por REINICIAR (menu de pausa) e pelo Select do controle; NÃO vem marcado.
 - Editar layout (arrastar e redimensionar o que está na tela): `src/ui/LayoutEditor.ts` e `.css`, aberto em Configurações > Tela e câmera. Um botão ou painel novo na pista entra em `PIECES` para poder ser movido.
-- Opções de gráficos e do lobby: `src/ui/GraphicsOptions.ts`. Cor do carro: `src/ui/CarColour.ts`.
+- Opções de gráficos e do lobby: `src/ui/GraphicsOptions.ts`. Cor do carro: `src/ui/CarColour.ts` (carro com cor própria entra em `SIGNATURE`).
 - Dificuldade: `src/racing/Difficulty.ts` (`DifficultyPicker`).
 - Tela de instalação (no celular): `src/ui/InstallGate.ts`.
 - Modo tomada de tempo, painel: `src/ui/TimeTrialPanel.ts`. Classificação, painel: `src/ui/QualifyingPanel.ts`.
@@ -50,7 +50,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - O que todo modelo oferece ao jogo: `src/vehicles/CarVisual.ts`.
 - Hatches de Novatos: `src/vehicles/HatchCar.ts` (materiais, rodas, interior) e `hatchShape.ts` (medidas, estilo e peças; cada carro é uma entrada de `HATCHES`).
 - GT3, forma e partes: `src/vehicles/Gt3Car.ts`, `carShape.ts`, `carParts.ts`, `carWheels.ts`, `bodyLoft.ts`.
-- Velkaro GT3 (segundo GT3): é o mesmo `Gt3Car.ts` com `model: 'velkaro'`, e usa as rodas, o interior e a física do outro. Formas em `src/vehicles/assets/velkaro.bin`, lidas por `velkaroShape.ts`; pintura em `velkaroLivery.ts`. O arquivo é gerado fora do jogo pelo script `carro/velkaro/build.py`, na pasta do projeto. Teste se um carro é GT3 com `isGt3` (`carSpecs.ts`).
+- GT3 com carroceria em arquivo (Velkaro e Lacerta): é o mesmo `Gt3Car.ts` com `model`, e usa o interior e a física do primeiro. Formas em `src/vehicles/assets/*.bin`, lidas por `bodyFile.ts` (carro novo entra em `FILES`); pintura em `velkaroLivery.ts` e `lacertaLivery.ts`. Os arquivos são gerados fora do jogo pelos scripts `carro/velkaro/build.py` e `carro/lacerta/build.py`, na pasta do projeto. O Lacerta tem roda própria (`rim`) e, por dentro, mostra a lataria do primeiro GT3 (`inner`), porque o teto dele é mais baixo. Teste se um carro é GT3 com `isGt3` (`carSpecs.ts`). O código de cada modelo na corrida online é `BRAKE_CODE` (`FriendCar.ts`).
 - Pintura e cores: `src/vehicles/gt3Livery.ts`, `carColours.ts`.
 - Interior e painel: `src/vehicles/Gt3Cockpit.ts`, `cockpitDisplay.ts`, `cockpitTextures.ts`, `facePanel.ts`.
 - Espelhos: `src/vehicles/CockpitMirrors.ts`.
@@ -111,7 +111,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Gráficos: `racing-lab-graphics-level` (`GraphicsOptions.ts`).
 - Resolução escolhida: `racing-lab-resolution` (`GraphicsOptions.ts`).
 - Lobby (desempenho ou qualidade): `racing-lab-lobby` (`GraphicsOptions.ts`). Carro da corrida rápida: `racing-lab-race-car` (`GarageScreen.ts`).
-- Cor do carro: `racing-lab-car-colour` (`CarColour.ts`).
+- Cor do carro: `racing-lab-car-colour` (`CarColour.ts`); a do Lacerta, `racing-lab-car-colour-lacerta`.
 - Câmera: `racing-lab-camera` (`CameraSwitch.ts`).
 - FPS: `racing-lab-fps-mode` (`FpsDisplay.ts`).
 - Linha de frenagem: `racing-lab-braking-line` (`BrakingGuide.ts`).

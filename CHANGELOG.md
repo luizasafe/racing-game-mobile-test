@@ -1,3 +1,12 @@
+## [0.68.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Carro novo, a pedido do Asafe: o Lacerta GT, o verde facetado da imagem de conceitos. Está na garagem, depois do Velkaro, com a mesma física e o mesmo som do GT3.
+- Em relação à prévia: rodas em estrela, linhas das portas, do capô e da tampa do motor, faróis mais limpos, vidros com o interior insinuado e rodapé escuro no para-choque.
+- Ele nasce em verde-ácido e guarda a cor dele à parte: mudar a cor do Lacerta não muda a dos outros carros. As outras cinco cores também valem.
+- Vale em Correr, Volta rápida, Amigos e na garagem da carreira GT3. O adversário da corrida rápida usa o mesmo carro.
+- Por dentro, o interior e o capô visto do volante são os do primeiro GT3.
+
 ## [0.67.0] — 2026-12-26
 **Status: implementada e verificada em simulação e no navegador do computador — teste do Asafe no iPhone pendente**
 

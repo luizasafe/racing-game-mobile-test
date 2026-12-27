@@ -1,13 +1,19 @@
 import './CarColour.css';
+import type { CarId } from '../physics/carSpecs';
 import { CAR_COLOURS, COLOUR_IDS, isColour, type ColourId } from '../vehicles/carColours';
 
 // A cor do carro do jogador, guardada no aparelho. O número vem junto com a cor.
 
 const STORAGE_KEY = 'racing-lab-car-colour';
+/** Carros com cor própria: começam nela e guardam a deles à parte dos outros. */
+const SIGNATURE: Partial<Record<CarId, ColourId>> = { lacerta: 'verde' };
 
 export class CarColour {
-  /** Cor escolhida; `null` enquanto o jogador não escolhe nenhuma. */
-  value: ColourId | null = null;
+  /** Carro que os botões de cor pintam agora. */
+  car: CarId = 'gt3';
+  /** Cor escolhida para os carros comuns; `null` enquanto o jogador não escolhe nenhuma. */
+  private value: ColourId | null = null;
+  private readonly own: Partial<Record<CarId, ColourId>> = { ...SIGNATURE };
   onChange: () => void = () => {};
   private readonly pickers: HTMLElement[] = [];
 
@@ -15,7 +21,16 @@ export class CarColour {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (isColour(saved)) this.value = saved;
+      for (const id of Object.keys(SIGNATURE) as CarId[]) {
+        const colour = localStorage.getItem(`${STORAGE_KEY}-${id}`);
+        if (isColour(colour)) this.own[id] = colour;
+      }
     } catch { /* armazenamento bloqueado */ }
+  }
+
+  /** Cor escolhida para um carro; `null` se nenhuma. */
+  of(car: CarId) {
+    return this.own[car] ?? this.value;
   }
 
   /** Uma fileira de cores; pode haver mais de uma na tela, sempre iguais. */
@@ -47,8 +62,10 @@ export class CarColour {
   }
 
   private choose(id: ColourId) {
-    this.value = id;
-    try { localStorage.setItem(STORAGE_KEY, id); } catch { /* sem salvar */ }
+    const own = this.car in SIGNATURE;
+    if (own) this.own[this.car] = id;
+    else this.value = id;
+    try { localStorage.setItem(own ? `${STORAGE_KEY}-${this.car}` : STORAGE_KEY, id); } catch { /* sem salvar */ }
     this.onChange();
   }
 }
