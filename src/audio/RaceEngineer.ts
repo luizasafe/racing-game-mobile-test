@@ -126,19 +126,19 @@ export class RaceEngineer {
     this.context = context;
     this.output = context.createGain();
     this.output.gain.value = gainForLevel(this.level) / HEADROOM;
-    // Um pouco mais de corpo e de clareza, para a voz soar perto.
+    // Menos grave embolado e mais clareza, para a voz soar perto e nítida.
     const body = context.createBiquadFilter(), presence = context.createBiquadFilter(), limiter = context.createWaveShaper();
     body.type = presence.type = 'peaking';
-    body.frequency.value = 500;
-    body.gain.value = 3;
-    presence.frequency.value = 2200;
-    presence.gain.value = 3;
+    body.frequency.value = 450;
+    body.gain.value = -2;
+    presence.frequency.value = 2800;
+    presence.gain.value = 4;
     limiter.curve = softLimit();
     this.output.connect(body).connect(presence).connect(limiter).connect(destination);
     // Um eco curto e discreto, de capacete: a voz ressoa sem perder a clareza.
     const room = context.createConvolver(), wet = context.createGain();
     room.buffer = echo(context);
-    wet.gain.value = 0.22;
+    wet.gain.value = 0.07;
     limiter.connect(room).connect(wet).connect(destination);
   }
 
@@ -390,7 +390,7 @@ export class RaceEngineer {
     band.type = 'bandpass';
     band.frequency.value = 1800;
     band.Q.value = 0.6;
-    gain.gain.value = 0.012;
+    gain.gain.value = 0.005;
     source.connect(band).connect(gain).connect(output);
     source.start(from);
     source.stop(to);

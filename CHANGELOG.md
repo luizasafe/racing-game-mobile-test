@@ -1,3 +1,9 @@
+## [0.81.0] — 2026-12-27
+**Status: implementada e conferida por transcrição automática e no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Voz do engenheiro mais nítida, a pedido do Asafe: filtro de rádio com banda mais larga (mais agudos), menos compressão e distorção, menos grave embolado, chiado mais baixo e eco bem menor.
+- As falas são as mesmas gravações, só filtradas de novo (nenhum crédito do ElevenLabs gasto).
+
 ## [0.80.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
