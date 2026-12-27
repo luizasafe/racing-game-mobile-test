@@ -53,9 +53,40 @@ const NOVICE_ENGINES: Record<string, EngineProfile> = {
     noise: [0.3, 0.5], irregular: [0.4, 0.2], pitch: 1, seed: 53, turbo: true },
 };
 
-/** Motor do carro pelo id (gt3 ou um dos Novatos). */
+// Os outros dois GT3 têm o mesmo número de cilindros, mas ronco próprio.
+// Velkaro: V8 de plano achatado (explosões alternadas entre as bancadas), mais agudo e rápido.
+const VELKARO_ENGINE: EngineProfile = {
+  id: 'velkaro',
+  firing: [0, 1, 0, 1, 0, 1, 0, 1],
+  levels: [1, 0.94, 1.03, 0.97, 1, 0.95, 1.04, 0.98],
+  pipes: [[110, 240, 540, 1150, 2350], [118, 252, 566, 1260, 2560]],
+  noise: [0.34, 0.6],
+  irregular: [0.22, 0.1],
+  pitch: 1.06,
+  seed: 61,
+};
+
+// Lacerta: V8 com escapamento mais grave e pancada maior ao tirar o pé.
+const LACERTA_ENGINE: EngineProfile = {
+  id: 'lacerta',
+  firing: [0, 1, 1, 0, 1, 0, 0, 1],
+  levels: [1, 0.92, 1.05, 0.88, 1, 0.94, 1.03, 0.9],
+  pipes: [[70, 165, 380, 900, 1900], [78, 180, 410, 960, 2000]],
+  noise: [0.38, 0.62],
+  irregular: [0.3, 0.12],
+  pitch: 0.9,
+  seed: 73,
+};
+
+const GT3_ENGINES: Record<string, EngineProfile> = {
+  gt3: GT3_ENGINE,
+  velkaro: VELKARO_ENGINE,
+  lacerta: LACERTA_ENGINE,
+};
+
+/** Motor do carro pelo id (um dos três GT3 ou um dos Novatos). */
 export function engineFor(carId: string): EngineProfile {
-  return NOVICE_ENGINES[carId] ?? GT3_ENGINE;
+  return NOVICE_ENGINES[carId] ?? GT3_ENGINES[carId] ?? GT3_ENGINE;
 }
 
 // Ressonâncias: peso com e sem acelerador.
