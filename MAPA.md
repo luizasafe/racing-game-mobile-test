@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.75.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.76.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -92,7 +92,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Freio que vira ré com o carro parado, para todos os controles: `src/input/BrakeReverse.ts`.
 - Inclinação do celular: `src/input/TiltSteering.ts`.
 - Controle de videogame: `src/input/GamepadControls.ts`. Com mais de um conectado, `pickPad` escolhe o último mexido; é o único lugar que lê os controles. Pausa entre marchas, para botão que falha, guardada por modelo de controle: `src/input/ShiftPause.ts`.
-- Vibração do controle (zebra, batida, roda travando): `src/input/Rumble.ts` decide quando e quão forte; quem manda para o controle é `rumble` em `GamepadControls.ts`. A batida vem de `takeImpact` (`VehicleBody.ts`) e o travamento de `lock` em cada roda (`LOCKING`, em `Gt3Vehicle.ts`). Liga e desliga em Configurações > Controles > Controle.
+- Vibração do controle (derrapagem, zebra, terra e batida, cada uma do lado em que acontece): `src/input/Rumble.ts` decide quando e quão forte; quem manda para o controle é `rumble` em `GamepadControls.ts`. A batida e o lado dela vêm de `takeImpact` (`VehicleBody.ts`); a derrapagem é o `slide` de cada roda, o mesmo da fumaça. Liga e desliga em Configurações > Controles > Controle.
 - Que tecla e botão fazem cada ação (padrão e escolha do jogador): `src/input/bindings.ts`. Uma ação nova entra em `KEY_ACTIONS` e nos padrões; a tela para trocar é `src/ui/BindingsPanel.ts` (página `bindings` do `SettingsMenu`).
 - Teclado e mouse no computador (teclas, direção pelo mouse, olhar em volta): `src/input/KeyboardMouseControls.ts` e `.css`; o que cada tecla faz no jogo é ligado em `main.ts` (`keyboard`).
 - Controle nos menus (marca, direções, A e B): `src/input/MenuNavigator.ts` e `.css`. Qual tela está por cima e o que o B faz em cada uma: `menuScreen` em `main.ts`. Tela nova entra lá.
