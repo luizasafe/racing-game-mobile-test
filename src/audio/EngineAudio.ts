@@ -40,7 +40,7 @@ export class EngineAudio {
   readonly menuSounds = new MenuSounds();
   /** Engenheiro de rádio. Enquanto ele fala, carro e chuva baixam um pouco. */
   readonly engineer = new RaceEngineer((talking) => {
-    if (this.duck && this.context) this.duck.gain.setTargetAtTime(talking ? 0.55 : 1, this.context.currentTime, 0.08);
+    if (this.duck && this.context) this.duck.gain.setTargetAtTime(talking ? 0.35 : 1, this.context.currentTime, 0.08);
   });
   private duck: GainNode | null = null;
   private level = DEFAULT_LEVEL;

@@ -16,6 +16,26 @@ const PAUSE = 14;
 const NEAR_AGAIN = 75;
 /** Abaixo disto o carro está rodando ou saindo do lugar: não é hora. */
 const MIN_KMH = 90;
+/** Uma ultrapassagem (ou posição perdida) só é novidade depois deste tempo sem outra, em segundos. */
+const PLACE_QUIET = 30;
+
+// Volume da voz, de 0 a 10. O nível 8 (padrão) já é mais alto que o da 0.78.0, que soava longe.
+const VOLUME_KEY = 'racing-lab-engineer-volume';
+const DEFAULT_LEVEL = 8;
+const gainForLevel = (level: number) => (level / DEFAULT_LEVEL) ** 2 * 2.2;
+/** O limitador recebe o sinal dividido por isto: a curva só cobre de -1 a 1. */
+const HEADROOM = 4;
+
+/** Deixa passar até 0,6 e arredonda o resto: a voz sobe sem estourar. */
+function softLimit() {
+  const curve = new Float32Array(2049);
+  for (let i = 0; i < curve.length; i++) {
+    const value = (i / 1024 - 1) * HEADROOM;
+    const loud = Math.abs(value);
+    curve[i] = loud <= 0.6 ? value : Math.sign(value) * (0.6 + 0.38 * Math.tanh((loud - 0.6) / 0.38));
+  }
+  return curve;
+}
 
 export interface EngineerState {
   /** Volta em andamento; 0 antes de cruzar a linha. */
@@ -39,6 +59,12 @@ export interface EngineerState {
 }
 
 export class RaceEngineer {
+  /** Linha do menu: diminuir, nível atual e aumentar. */
+  readonly volumeControl = document.createElement('div');
+  private level = DEFAULT_LEVEL;
+  /** Fala de amostra ao mexer no volume (a corrida está parada nessa hora). */
+  private sample: AudioBufferSourceNode | null = null;
+  private sampleRequest = 0;
   private context: AudioContext | null = null;
   private output: GainNode | null = null;
   private on = true;
@@ -57,6 +83,12 @@ export class RaceEngineer {
   private zone = -1;
   private zoneDone = false;
   private reportedPlace: number | null = null;
+  private seenPlace: number | null = null;
+  /** Quando foi a última posição ganha e a última perdida. */
+  private gainedAt = 0;
+  private lostAt = 0;
+  /** A posição mudou de um jeito que vale falar. */
+  private placeNews = false;
   private lap = 0;
   private sessionBest: number | null = null;
   private previousLap: number | null = null;
@@ -66,27 +98,54 @@ export class RaceEngineer {
   private turn = 0;
 
   /** `talking` avisa quando ele começa e para, para o motor baixar um pouco. */
-  constructor(private readonly talking: (on: boolean) => void) {}
+  constructor(private readonly talking: (on: boolean) => void) {
+    try {
+      const saved = localStorage.getItem(VOLUME_KEY);
+      if (saved !== null && Number.isFinite(Number(saved))) this.level = Math.min(10, Math.max(0, Math.round(Number(saved))));
+    } catch { /* armazenamento bloqueado: usa o padrão */ }
+    this.volumeControl.className = 'volume-control';
+    this.volumeControl.innerHTML = `<button type="button" aria-label="Diminuir o volume do engenheiro">−</button>
+      <output aria-live="polite"></output>
+      <button type="button" aria-label="Aumentar o volume do engenheiro">+</button>`;
+    const [down, up] = this.volumeControl.querySelectorAll('button');
+    down.addEventListener('click', () => this.changeLevel(-1));
+    up.addEventListener('click', () => this.changeLevel(1));
+    this.refreshLevel();
+  }
 
   attach(context: AudioContext, destination: AudioNode) {
     this.context = context;
     this.output = context.createGain();
-    this.output.gain.value = 1.5;
-    this.output.connect(destination);
+    this.output.gain.value = gainForLevel(this.level) / HEADROOM;
+    // Um pouco mais de corpo e de clareza, para a voz soar perto.
+    const body = context.createBiquadFilter(), presence = context.createBiquadFilter(), limiter = context.createWaveShaper();
+    body.type = presence.type = 'peaking';
+    body.frequency.value = 500;
+    body.gain.value = 3;
+    presence.frequency.value = 2200;
+    presence.gain.value = 3;
+    limiter.curve = softLimit();
+    this.output.connect(body).connect(presence).connect(limiter).connect(destination);
   }
 
   setOn(on: boolean) {
     this.on = on;
-    if (!on) this.silence();
+    if (!on) {
+      this.silence();
+      this.stopSample();
+    }
   }
 
   /** De volta ao grid. */
   reset() {
     this.silence();
+    this.stopSample();
     this.clock = this.quietUntil = 0;
     this.greeted = this.finished = this.lastCallSaid = this.zoneDone = false;
     this.zone = -1;
-    this.reportedPlace = this.sessionBest = this.previousLap = this.lapNews = null;
+    this.reportedPlace = this.seenPlace = this.sessionBest = this.previousLap = this.lapNews = null;
+    this.gainedAt = this.lostAt = 0;
+    this.placeNews = false;
     this.lap = 0;
     this.nearAt = -Infinity;
     // As falas são baixadas já no grid, para a primeira não atrasar e cair em uma curva.
@@ -110,6 +169,7 @@ export class RaceEngineer {
     if (!this.on) return;
     this.clock += delta;
     this.followLaps(state);
+    this.followPlace(state.place);
 
     if (state.finished) {
       if (!this.finished && this.greeted) this.say(this.finish(state.place));
@@ -149,10 +209,26 @@ export class RaceEngineer {
     }
   }
 
+  /**
+   * Ganhar ou perder uma posição atrás da outra não é assunto: só a primeira depois de um tempo
+   * sem nenhuma. A liderança, ganha ou perdida, sempre é.
+   */
+  private followPlace(place: number | null) {
+    const before = this.seenPlace;
+    this.seenPlace = place;
+    if (place === null || before === null || place === before) return;
+    const gained = place < before;
+    const since = this.clock - (gained ? this.gainedAt : this.lostAt);
+    if (gained) this.gainedAt = this.clock;
+    else this.lostAt = this.clock;
+    if (since >= PLACE_QUIET || place === 1 || before === 1) this.placeNews = true;
+  }
+
   private choose({ lap, laps, place, ahead, behind }: EngineerState): string[] | null {
     if (!this.greeted) {
       this.greeted = true;
       this.reportedPlace = place;
+      this.placeNews = false;
       return [this.pick('radio', 3)];
     }
     if (laps > 1 && lap >= laps && !this.lastCallSaid) {
@@ -160,12 +236,14 @@ export class RaceEngineer {
       this.lapNews = null;
       return [this.pick('last', 2)];
     }
-    if (place !== null && this.reportedPlace !== null && place !== this.reportedPlace) {
-      const key = `${place < this.reportedPlace ? 'gain' : 'lost'}${place}`;
-      this.reportedPlace = place;
+    // Posições trocadas sem importância não são ditas, mas passam a ser a referência.
+    const reported = this.reportedPlace, news = this.placeNews;
+    this.reportedPlace = place;
+    this.placeNews = false;
+    if (news && place !== null && reported !== null && place !== reported) {
+      const key = `${place < reported ? 'gain' : 'lost'}${place}`;
       if (key in CLIPS) return [key];
     }
-    this.reportedPlace = place;
     if (this.lapNews) {
       const news = this.lapNews;
       this.lapNews = null;
@@ -181,6 +259,40 @@ export class RaceEngineer {
 
   private finish(place: number | null) {
     return [place === 1 ? this.pick('win', 2) : place !== null && `finish${place}` in CLIPS ? `finish${place}` : 'flag'];
+  }
+
+  private changeLevel(step: number) {
+    this.level = Math.min(10, Math.max(0, this.level + step));
+    try { localStorage.setItem(VOLUME_KEY, String(this.level)); } catch { /* vale só nesta visita */ }
+    if (this.output && this.context) {
+      this.output.gain.setTargetAtTime(gainForLevel(this.level) / HEADROOM, this.context.currentTime, 0.02);
+    }
+    this.refreshLevel();
+    this.playSample();
+  }
+
+  private refreshLevel() {
+    this.volumeControl.querySelector('output')!.textContent = `${this.level * 10}%`;
+  }
+
+  private playSample() {
+    this.stopSample();
+    const context = this.context, output = this.output;
+    if (!this.on || !context || !output || this.speaking) return;
+    const request = this.sampleRequest;
+    this.load(context, 'radio1').then((buffer) => {
+      if (request !== this.sampleRequest) return;
+      this.sample = context.createBufferSource();
+      this.sample.buffer = buffer;
+      this.sample.connect(output);
+      this.sample.start();
+    }).catch(() => {});
+  }
+
+  private stopSample() {
+    this.sampleRequest++;
+    try { this.sample?.stop(); } catch { /* já tinha parado */ }
+    this.sample = null;
   }
 
   /** Alterna entre as variações de uma fala. */
