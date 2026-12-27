@@ -1,0 +1,3 @@
+.control-tabs { display: flex; flex-wrap: wrap; gap: 0 22px; margin-bottom: 4px; }
+.control-page { display: flex; flex-direction: column; gap: 4px; }
+.control-page[hidden] { display: none; }
