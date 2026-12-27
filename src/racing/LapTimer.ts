@@ -5,6 +5,22 @@ export interface TrackGate {
   tangentZ: number;
 }
 
+/** Setor terminado há menos que isto a mais que na volta anterior: mesmo ritmo. */
+const SAME_PACE_MS = 100;
+
+/**
+ * Cor do setor: roxo bateu o seu recorde nele; verde repetiu ou melhorou a última volta;
+ * amarelo ficou mais lento que a última volta; `first` não tem com o que comparar.
+ */
+export type SectorMark = 'purple' | 'green' | 'yellow' | 'first';
+
+export interface SectorSplit {
+  ms: number;
+  mark: SectorMark;
+}
+
+export type LapSectors = readonly (SectorSplit | null)[];
+
 export interface LapSnapshot {
   /** 0 enquanto o carro ainda não cruzou a linha de largada. */
   lap: number;
@@ -13,6 +29,10 @@ export interface LapSnapshot {
   bestLapMs: number | null;
   checkpoint: number;
   checkpointCount: number;
+  /** Setores já terminados da volta atual; nulo nos que faltam. */
+  sectors: LapSectors;
+  /** Os da última volta completa. */
+  lastSectors: LapSectors;
 }
 
 export class LapTimer {
@@ -27,6 +47,12 @@ export class LapTimer {
   private rewound = false;
   /** O mesmo, para a última volta completa. */
   lastLapRewound = false;
+  /** Setores da volta atual e da anterior. São trocados inteiros, nunca alterados. */
+  private sectors: LapSectors;
+  private lastSectors: LapSectors;
+  private bestSectors: (number | null)[] = [];
+  /** Tempo da volta no fim do setor anterior. */
+  private splitMs = 0;
 
   constructor(
     private readonly finish: TrackGate,
@@ -34,7 +60,12 @@ export class LapTimer {
     private readonly halfWidth: number,
     private storageKey: string,
   ) {
+    this.sectors = this.lastSectors = this.noSectors();
     this.useRecord(storageKey);
+  }
+
+  private noSectors(): LapSectors {
+    return Array<null>(this.checkpoints.length + 1).fill(null);
   }
 
   /** Cada pista guarda o próprio recorde, um no seco e outro na chuva. */
@@ -46,6 +77,42 @@ export class LapTimer {
       if (Number.isFinite(stored) && stored > 0) this.bestLapMs = stored;
     } catch {
       // Armazenamento indisponível: o cronômetro continua funcionando em memória.
+    }
+    let saved: unknown = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(`${this.storageKey}-sectors`) ?? 'null');
+    } catch {
+      // Sem os setores guardados, eles são aprendidos de novo.
+    }
+    this.bestSectors = Array.from({ length: this.checkpoints.length + 1 }, (_, i) => {
+      const ms: unknown = Array.isArray(saved) ? saved[i] : null;
+      return typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? ms : null;
+    });
+  }
+
+  /** Recordes de setor medidos em outro lugar (o adversário adaptativo já guardava os do GT3). */
+  seedSectors(times: readonly (number | null)[]) {
+    this.bestSectors = this.bestSectors.map((best, i) => {
+      const other = times[i] ?? null;
+      return other !== null && (best === null || other < best) ? other : best;
+    });
+  }
+
+  private finishSector(index: number) {
+    const ms = this.elapsedMs - this.splitMs;
+    this.splitMs = this.elapsedMs;
+    const best = this.bestSectors[index], last = this.lastSectors[index]?.ms;
+    // Como no recorde da volta: com flashback, não vale.
+    const record = !this.rewound && (best === null || ms < best);
+    const mark: SectorMark = record && best !== null ? 'purple'
+      : last === undefined ? 'first' : ms <= last + SAME_PACE_MS ? 'green' : 'yellow';
+    this.sectors = this.sectors.map((split, i) => (i === index ? { ms, mark } : split));
+    if (!record) return;
+    this.bestSectors[index] = ms;
+    try {
+      localStorage.setItem(`${this.storageKey}-sectors`, JSON.stringify(this.bestSectors));
+    } catch {
+      // Falha de persistência não deve interromper a corrida.
     }
   }
 
@@ -77,9 +144,14 @@ export class LapTimer {
         }
       } else if (this.checkpoint < this.checkpoints.length) {
         if (this.crossedGate(this.previous, position, this.checkpoints[this.checkpoint])) {
+          this.finishSector(this.checkpoint);
           this.checkpoint++;
         }
       } else if (this.crossedGate(this.previous, position, this.finish)) {
+        this.finishSector(this.checkpoints.length);
+        this.lastSectors = this.sectors;
+        this.sectors = this.noSectors();
+        this.splitMs = 0;
         this.lastLapMs = this.elapsedMs;
         this.lastLapRewound = this.rewound;
         this.rewound = false;
@@ -107,13 +179,15 @@ export class LapTimer {
     this.lap = 0;
     this.checkpoint = 0;
     this.lastLapMs = null;
+    this.sectors = this.lastSectors = this.noSectors();
+    this.splitMs = 0;
     this.rewound = this.lastLapRewound = false;
   }
 
   /** Guarda a volta em andamento, para o flashback. O recorde já marcado fica. */
   remember(): () => void {
-    const { previous, elapsedMs, running, lap, checkpoint, lastLapMs, rewound, lastLapRewound } = this;
-    return () => { Object.assign(this, { previous, elapsedMs, running, lap, checkpoint, lastLapMs, rewound, lastLapRewound }); };
+    const { previous, elapsedMs, running, lap, checkpoint, lastLapMs, rewound, lastLapRewound, sectors, lastSectors, splitMs } = this;
+    return () => { Object.assign(this, { previous, elapsedMs, running, lap, checkpoint, lastLapMs, rewound, lastLapRewound, sectors, lastSectors, splitMs }); };
   }
 
   /** A volta em andamento passou por um flashback. */
@@ -129,6 +203,8 @@ export class LapTimer {
       bestLapMs: this.bestLapMs,
       checkpoint: this.checkpoint,
       checkpointCount: this.checkpoints.length,
+      sectors: this.sectors,
+      lastSectors: this.lastSectors,
     };
   }
 }

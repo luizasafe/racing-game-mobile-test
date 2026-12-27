@@ -1,8 +1,8 @@
 import './LapPanel.css';
-import { formatLapTime } from '../racing/LapTimer';
+import { formatLapTime, type LapSectors } from '../racing/LapTimer';
 
-// No alto à esquerda da corrida: posição, tempo da volta, volta atual e a tabela de quem
-// está perto. Os outros tempos aparecem por uns segundos ao cruzar a linha.
+// No alto à esquerda da corrida: posição, tempo da volta, volta atual, os três setores,
+// última e melhor volta e a tabela de quem está perto.
 
 const SHOW_SECONDS = 6;
 
@@ -18,11 +18,16 @@ export interface LapPanelState {
   lastLapMs: number | null;
   bestLapMs: number | null;
   totalMs: number;
+  sectors: LapSectors;
+  lastSectors: LapSectors;
+  /** Setores já passados na volta: o índice do que está em andamento. */
+  checkpoint: number;
 }
 
 export class LapPanel {
   readonly element = document.createElement('div');
-  private readonly parts: Record<'place' | 'position' | 'field' | 'time' | 'lap' | 'times' | 'last' | 'best' | 'total', HTMLElement>;
+  private readonly parts: Record<'place' | 'position' | 'field' | 'time' | 'lap' | 'last' | 'best' | 'total', HTMLElement>;
+  private readonly sectorCells: HTMLElement[];
   private lastLap = 0;
   private showUntil = 0;
 
@@ -32,21 +37,23 @@ export class LapPanel {
         <div class="lap-place" data-place hidden><b data-position></b><i data-field></i></div>
         <div class="lap-now"><strong data-time></strong><span data-lap></span></div>
       </div>
-      <dl class="lap-times" data-times hidden>
-        <div><dt>Última</dt><dd data-last></dd></div>
-        <div><dt>Melhor</dt><dd data-best></dd></div>
+      <ol class="lap-sectors">${[1, 2, 3].map((n) => `<li>S${n}</li>`).join('')}</ol>
+      <dl class="lap-times">
+        <div><dt>Últ</dt><dd data-last></dd></div>
+        <div><dt>Mel</dt><dd data-best></dd></div>
         <div><dt>Total</dt><dd data-total></dd></div>
       </dl>`;
     const part = (name: string) => this.element.querySelector<HTMLElement>(`[data-${name}]`)!;
     this.parts = {
       place: part('place'), position: part('position'), field: part('field'), time: part('time'), lap: part('lap'),
-      times: part('times'), last: part('last'), best: part('best'), total: part('total'),
+      last: part('last'), best: part('best'), total: part('total'),
     };
-    this.parts.times.before(...rows);
+    this.sectorCells = [...this.element.querySelectorAll<HTMLElement>('.lap-sectors li')];
+    this.element.append(...rows);
     parent.append(this.element);
   }
 
-  update({ lap, laps, position, field, elapsedMs, lastLapMs, bestLapMs, totalMs }: LapPanelState) {
+  update({ lap, laps, position, field, elapsedMs, lastLapMs, bestLapMs, totalMs, sectors, lastSectors, checkpoint }: LapPanelState) {
     const { parts } = this, now = performance.now();
     if (lap > this.lastLap && lastLapMs !== null) this.showUntil = now + SHOW_SECONDS * 1000;
     // De volta ao grid ou no flashback: o aviso da volta desfeita sai.
@@ -60,16 +67,25 @@ export class LapPanel {
     write(parts.time, formatLapTime(elapsedMs));
     write(parts.lap, laps ? `Volta ${Math.min(Math.max(lap, 1), laps)}/${laps}` : lap ? `Volta ${lap}` : 'Volta —');
     const crossed = now < this.showUntil;
-    // Sem número de voltas a graça é bater o próprio tempo: a melhor fica sempre à vista.
-    const best = bestLapMs !== null && (crossed || !laps);
-    parts.times.hidden = !crossed && !best;
-    parts.last.parentElement!.hidden = !crossed;
-    parts.best.parentElement!.hidden = !best;
+    // Ao cruzar a linha, os três setores da volta que acabou ficam mais um pouco.
+    const shown = crossed ? lastSectors : sectors;
+    this.sectorCells.forEach((cell, i) => {
+      const split = shown[i];
+      const state = split ? split.mark : !crossed && lap > 0 && i === checkpoint ? 'now' : '';
+      if (cell.className !== state) cell.className = state;
+      write(cell, split ? formatSector(split.ms) : `S${i + 1}`);
+    });
     parts.total.parentElement!.hidden = !crossed || !laps;
-    write(parts.last, formatLapTime(lastLapMs));
-    write(parts.best, formatLapTime(bestLapMs));
+    // Uma linha só: sem o zero à esquerda, as duas voltas cabem lado a lado.
+    write(parts.last, formatLapTime(lastLapMs).replace(/^0/, ''));
+    write(parts.best, formatLapTime(bestLapMs).replace(/^0/, ''));
     write(parts.total, formatLapTime(totalMs));
   }
+}
+
+/** Segundos; acima de um minuto, com o minuto na frente. */
+function formatSector(ms: number) {
+  return ms < 60000 ? (Math.floor(ms) / 1000).toFixed(3) : formatLapTime(ms).slice(1, -2);
 }
 
 function write(element: HTMLElement, text: string) {

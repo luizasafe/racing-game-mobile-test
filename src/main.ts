@@ -207,7 +207,7 @@ async function startGame() {
     atmosphere.setRain(wet);
     ground.setWet(wet);
     fallingRain.visible = tyreMarks.wet = tyreSmoke.wet = Gt3Car.lightsOn = engineAudio.wet = wet;
-    lapTimer.useRecord(recordKey(wet));
+    useRecords();
   }
   function lineUp() {
     setWeather(careerRace ? careerRace.event.rain : online?.connected && signal ? signal.wet : rainChoice?.() === 'rain');
@@ -236,6 +236,7 @@ async function startGame() {
     odometer.reset();
     tower.reset();
     lapTimer.resetRun();
+    seedSectors();
     recorder.restart();
     controls.releaseAll();
     controls.stop();
@@ -252,6 +253,16 @@ async function startGame() {
   const carId = (): CarId => (vehicle instanceof Gt3Vehicle ? vehicle.car.spec.id : 'gt3');
   const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
+  /** Recordes do carro e do tempo (seco ou chuva) de agora. */
+  function useRecords() {
+    lapTimer.useRecord(recordKey(wet));
+    seedSectors();
+  }
+  function seedSectors() {
+    if (!rival || !isGt3(carId())) return;
+    rival.profile.wet = wet;
+    lapTimer.seedSectors(rival.profile.bests);
+  }
   const tower = new TimingTower(track.nodes.length * track.spacing);
   const lapPanel = new LapPanel(sceneElement, ...(rival ? [rival.noticeRow] : []), tower.element);
   let lastLapUiUpdate = 0;
@@ -548,7 +559,7 @@ async function startGame() {
     scene.add(car);
     cockpitCamera.eye = carVisual.eye;
     driveHud.setRedline(CARS[id].spec.engine.redline);
-    lapTimer.useRecord(recordKey(wet));
+    useRecords();
     carColour.car = id;
     repaintCars();
   }

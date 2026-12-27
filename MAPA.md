@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.73.1). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.74.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -24,7 +24,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Fluxo da corrida
 - Escolha no `RaceSetup` → classificação opcional (`src/racing/Qualifying.ts`) → luzes de largada (`src/ui/RaceStart.ts`).
 - Corrida com voltas e posições: `src/racing/RaceSession.ts`. Resultado: `src/ui/RaceResultPanel.ts`.
-- Cronômetro de voltas e setores: `src/racing/LapTimer.ts`, `SectorClock.ts`, `SectorProfile.ts`.
+- Cronômetro de voltas e setores: `src/racing/LapTimer.ts` (também os tempos, as cores e os recordes de setor mostrados na tela), `SectorClock.ts`, `SectorProfile.ts` (setores do adversário adaptativo).
 - Posição na pista (metros desde a linha): `src/racing/trackPosition.ts`.
 - Tomada de tempo sozinho ou com um amigo como fantasma: `src/racing/TimeTrial.ts`, `trialHistory.ts`.
 - Flashback (voltar até 10 s, 3 usos): `src/racing/Flashback.ts` (pontos guardados e fases) e `src/ui/FlashbackPanel.ts` (botão, barra e contagem). O que volta é juntado em `takeMoment` (`main.ts`): cada parte com estado de corrida tem um `remember()`. Campo novo que muda durante a corrida precisa entrar no `remember()` da classe dele. Onde vale: `flashbackAllowed` (`main.ts`).
@@ -78,7 +78,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Efeitos: chuva `src/effects/Rain.ts`; marcas de pneu `TyreMarks.ts`; fumaça `TyreSmoke.ts`.
 
 ## HUD
-- Velocidade, giro, marcha e mapa: `src/ui/DriveHud.ts` e `DriveHud.css`. Posição, volta e tempos: `src/ui/LapPanel.ts` e `.css`. Botões do alto à direita: `src/style.css`.
+- Velocidade, giro, marcha e mapa: `src/ui/DriveHud.ts` e `DriveHud.css`. Posição, volta, setores S1/S2/S3 e última e melhor volta: `src/ui/LapPanel.ts` e `.css`. Botões do alto à direita: `src/style.css`.
 - Tabela de tempos ao vivo (quem está à frente e atrás), dentro do painel de voltas: `src/ui/TimingTower.ts` e `TimingTower.css`; a conta dos segundos é `src/racing/gapClock.ts`. Os carros são juntados em `towerCars` (`main.ts`).
 - FPS e quadro: `src/diagnostics/FpsDisplay.ts`, `FrameBudget.ts`.
 - Gravação de telemetria: `src/diagnostics/TelemetryRecorder.ts`.
@@ -118,7 +118,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - FPS: `racing-lab-fps-mode` (`FpsDisplay.ts`).
 - Linha de frenagem: `racing-lab-braking-line` (`BrakingGuide.ts`).
 - Dificuldade: `racing-lab-difficulty` (`Difficulty.ts`).
-- Melhor volta: `LapTimer.ts` (chave própria, definida no construtor).
+- Melhor volta: `LapTimer.ts` (chave própria, definida no construtor). Recorde de cada setor: a mesma chave com `-sectors` no fim.
 - Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
 - Carreira: `racing-lab-career-v1` (`CareerProgress.ts`).
 - Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`).

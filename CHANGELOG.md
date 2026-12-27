@@ -1,3 +1,12 @@
+## [0.74.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador, em tela do tamanho do iPhone 14 — teste do Asafe no iPhone pendente**
+
+- A volta agora é dividida em três setores, como na Fórmula 1, a pedido do Asafe. O painel no alto à esquerda ganhou uma faixa com S1, S2 e S3.
+- Roxo: o seu melhor tempo naquele setor em todas as voltas. Verde: igual (até 0,1 s a mais) ou melhor que na volta anterior. Amarelo: mais lento que na volta anterior. Sem cor: ainda não há com o que comparar.
+- A última volta e a melhor volta ficam sempre à vista, logo abaixo dos setores.
+- Os recordes de setor ficam guardados no aparelho, separados por carro (os GT3 dividem os mesmos) e entre seco e chuva, como o recorde de volta. Volta com flashback não vale recorde.
+- A física, os carros e a pista não mudaram.
+
 ## [0.73.1] — 2026-12-27
 **Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no controle de verdade pendente**
 
