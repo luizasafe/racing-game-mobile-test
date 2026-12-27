@@ -44,3 +44,19 @@
 }
 .word-switch .is-on { --line-at: -8px; }
 :is(.lobby-go, .menu-primary, .setup-go, .start-race):active::after { height: 5px; background: #fff; }
+
+/* Controle ou teclado: o traço acompanha o botão marcado. O principal só fica aceso quando é ele.
+   O que está escolhido (aba, prova, chave) continua aceso, porque é o que vale. */
+body:has(.pad-focus, button:focus-visible) :is(.lobby-go, .menu-primary, .setup-go, .start-card .start-race, .quali-card [data-race], .flashback-box .main, .layout-toolbar [data-done], .install-now, .settings-category[data-last]):not(.pad-focus, :focus-visible)::after { display: none; }
+:is(.settings-panel, .setup-card, .start-card, .quali-card, .flashback-box, .layout-toolbar, .install-gate) button:not([data-colour], [aria-pressed], .word-switch, .settings-back, .settings-close, .settings-credits):is(.pad-focus, :focus-visible)::after {
+  position: absolute;
+  right: 0;
+  bottom: var(--line-at, 5px);
+  left: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--light);
+  box-shadow: var(--glow);
+  content: "";
+  pointer-events: none;
+}

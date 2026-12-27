@@ -1,10 +1,10 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.81.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.81.1). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
-- Visual do jogo (cores, fonte, luz e margens do recorte do iPhone: `--side-left` e `--side-right`): `src/ui/theme.css`. Botões de texto e o traço de luz de todas as telas: `src/ui/light.css`. Chave de duas palavras: `src/ui/switchWords.ts`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
+- Visual do jogo (cores, fonte, luz e margens do recorte do iPhone: `--side-left` e `--side-right`): `src/ui/theme.css`. Botões de texto e o traço de luz de todas as telas: `src/ui/light.css` (no fim: com controle ou teclado o traço acompanha o botão marcado; botão principal novo entra nessa regra). Chave de duas palavras: `src/ui/switchWords.ts`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
 - Menu inicial: `src/ui/RaceStart.ts` e `.css`; a fila de modos (arrasto, toque, setas) é `src/ui/ModeRow.ts`. Modo novo entra na lista `modes` de `RaceStart.ts`. Quadro da corrida na pausa: `menu.summary` em `main.ts`.
 - Lobby, a garagem ao fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, qualidade), `room.ts` (paredes, chão e luz já calculada), `trackLight.ts` (luminária com o traçado), `moods.ts` (céu e luz de cada modo, na ordem dos modos do menu). O que ele mostra em cada tela: `lobbyView` em `main.ts`. Imagens em `src/lobby/assets`; a luz (`light-*.webp`, uma por fonte) é calculada no Blender, então mudar a sala ou a luminária pede calcular de novo.
 - Transição de tela inteira: `src/ui/ScreenTransition.ts` e `.css`; para usar em uma tela nova, chame `travel` em `main.ts`.
