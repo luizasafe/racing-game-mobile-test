@@ -1,3 +1,11 @@
+## [0.71.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no iPhone e no controle de verdade pendente**
+
+- Sons nos menus, a pedido do Asafe: três sons curtos e discretos. Um para passar por uma opção (mouse ou controle), um para trocar de aba ou seção e um para confirmar uma ação.
+- Volume próprio dos sons dos menus, em Configurações > Som. Segue a chave SOM.
+- No iPhone os sons tocam só no toque. Fora dos menus e na pista, nada muda.
+- A física, os carros e a pista não mudaram.
+
 ## [0.70.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no iPhone e no controle de verdade pendente**
 

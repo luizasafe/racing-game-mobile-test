@@ -55,16 +55,17 @@ export class MenuNavigator {
     this.screen = null;
   }
 
-  move(screen: MenuScreen, direction: Direction) {
+  /** Anda para o botão vizinho; `true` quando a marca saiu de um botão. */
+  move(screen: MenuScreen, direction: Direction): boolean {
     this.sync(screen);
     const from = this.current;
-    if (!from) return;
+    if (!from) return false;
     // A barra deslizante anda com os lados.
     if (from instanceof HTMLInputElement && from.type === 'range' && (direction === 'left' || direction === 'right')) {
       if (direction === 'left') from.stepDown(); else from.stepUp();
       from.dispatchEvent(new Event('input', { bubbles: true }));
       from.dispatchEvent(new Event('change', { bubbles: true }));
-      return;
+      return true;
     }
     const items = focusable(screen.root);
     const a = from.getBoundingClientRect();
@@ -84,7 +85,9 @@ export class MenuNavigator {
       const score = along + aside * SIDEWAYS + off * 0.2;
       if (score < bestScore) { best = item; bestScore = score; }
     }
-    if (best) this.mark(best, items);
+    if (!best) return false;
+    this.mark(best, items);
+    return true;
   }
 
   press(screen: MenuScreen) {

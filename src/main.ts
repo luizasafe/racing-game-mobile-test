@@ -376,7 +376,8 @@ async function startGame() {
   }, () => raceStart.inMenu);
   menu.add('sound', settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl),
     settingsRow('Música', savedSwitch('racing-lab-music', (on) => engineAudio.music.setOn(on), { initial: true })),
-    settingsRow('Volume da música', engineAudio.music.volumeControl), engineAudio.music.credit);
+    settingsRow('Volume da música', engineAudio.music.volumeControl),
+    settingsRow('Volume dos menus', engineAudio.menuSounds.volumeControl), engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
   if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));
   if (!classicCar) menu.add('car', settingsRow('Cor do carro', carColour.createPicker()));
@@ -791,6 +792,8 @@ async function startGame() {
   }
   // O controle nos menus: a tela que está por cima é a que recebe os botões.
   const menuNavigator = new MenuNavigator();
+  // Sons dos menus: passar, trocar de aba e confirmar; só dentro das telas dos menus.
+  engineAudio.menuSounds.listen(() => menuScreen()?.root ?? null);
   const inScene = (selector: string) => sceneElement.querySelector<HTMLElement>(selector)!;
   function menuScreen(): MenuScreen | null {
     if (flashback.active) return null;
@@ -824,8 +827,11 @@ async function startGame() {
       if (!screen) return;
       // Com o botão principal marcado, os lados andam pelos modos ou pelos carros.
       const step = direction === 'left' ? -1 : direction === 'right' ? 1 : 0;
-      if (step && screen.root.querySelector('.lobby-go.pad-focus')) return garage.isOpen ? garage.step(step) : raceStart.row.step(step);
-      menuNavigator.move(screen, direction);
+      if (step && screen.root.querySelector('.lobby-go.pad-focus')) {
+        engineAudio.menuSounds.move();
+        return garage.isOpen ? garage.step(step) : raceStart.row.step(step);
+      }
+      if (menuNavigator.move(screen, direction)) engineAudio.menuSounds.move();
     },
     scroll: (amount) => {
       const screen = menuScreen();
@@ -835,6 +841,7 @@ async function startGame() {
     tab: (step) => {
       if (!careerPanel?.isOpen || menuScreen()?.root !== inScene('.career') || !careerPanel.stepTab(step)) return;
       menuNavigator.reset();
+      engineAudio.menuSounds.tab();
     },
     camera: () => { if (!paused && !menuScreen()) cameraSwitch.toggle(); },
     flashback: () => { if (!paused && !menuScreen() && flashbackAllowed()) flashback.open(); },
