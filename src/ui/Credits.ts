@@ -21,8 +21,8 @@ const PEOPLE: { name: string; role: string; text: string }[] = [
   },
   {
     name: 'ElevenLabs',
-    role: 'Voz do engenheiro (em amostra)',
-    text: 'Fez amostras de voz para um engenheiro de corrida. Por enquanto é só amostra: ainda não está no jogo.',
+    role: 'Voz do engenheiro de rádio',
+    text: 'Gerou as falas do engenheiro que acompanha a corrida, com a voz Joel. elevenlabs.io',
   },
   {
     name: 'Erick Terrinha',

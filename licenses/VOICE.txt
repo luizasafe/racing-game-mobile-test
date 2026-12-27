@@ -1,0 +1,4 @@
+Voz do engenheiro de rádio (src/audio/engineer/voice.bin): falas geradas com ElevenLabs
+(elevenlabs.io), voz "Joel - Mature", modelo eleven_multilingual_v2, no plano gratuito.
+O plano gratuito permite apenas uso não comercial e exige o crédito a elevenlabs.io.
+Antes de qualquer uso comercial do jogo, gerar as falas de novo em um plano pago.

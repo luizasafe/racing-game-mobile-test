@@ -22,6 +22,9 @@ export class TimingTower {
   private readonly clocks = new Map<string | number, GapClock>();
   private readonly rows: { item: HTMLLIElement; place: HTMLElement; name: HTMLElement; gap: HTMLElement }[];
   private now = 0;
+  /** Segundos para o carro logo à frente e logo atrás do jogador; `null` sem carro ou com volta de diferença. */
+  ahead: number | null = null;
+  behind: number | null = null;
 
   constructor(private readonly trackLength: number) {
     this.element.className = 'timing-tower';
@@ -38,6 +41,7 @@ export class TimingTower {
   reset() {
     this.clocks.clear();
     this.now = 0;
+    this.ahead = this.behind = null;
     this.element.hidden = true;
   }
 
@@ -57,12 +61,14 @@ export class TimingTower {
   }
 
   hide() {
+    this.ahead = this.behind = null;
     this.element.hidden = true;
   }
 
   /** `running` falso é o grid: a ordem aparece, ainda sem tempos. */
   update(player: Omit<TowerCar, 'id' | 'name'>, others: readonly TowerCar[], running: boolean) {
     this.element.hidden = others.length === 0;
+    this.ahead = this.behind = null;
     if (!others.length) return;
     // Com um adversário só, a posição grande já diz quem está na frente.
     this.element.classList.toggle('is-duel', others.length === 1);
@@ -76,6 +82,10 @@ export class TimingTower {
       }
     }
     const own = cars.indexOf(me);
+    if (running) {
+      this.ahead = own > 0 ? this.seconds(cars[own - 1], me) : null;
+      this.behind = own < cars.length - 1 ? this.seconds(me, cars[own + 1]) : null;
+    }
     const first = Math.max(0, Math.min(own - 2, cars.length - ROWS));
     this.rows.forEach(({ item, place, name, gap }, i) => {
       const car = cars[first + i];
@@ -91,13 +101,20 @@ export class TimingTower {
   }
 
   private gap(leader: TowerCar, chaser: TowerCar) {
+    const seconds = this.seconds(leader, chaser);
+    return seconds === null ? `${Math.floor((leader.meters - chaser.meters) / this.trackLength)} V`
+      : seconds.toFixed(1).replace('.', ',');
+  }
+
+  /** `null` com uma volta ou mais de diferença. */
+  private seconds(leader: TowerCar, chaser: TowerCar): number | null {
     const metres = leader.meters - chaser.meters;
-    if (metres >= this.trackLength) return `${Math.floor(metres / this.trackLength)} V`;
+    if (metres >= this.trackLength) return null;
     // Perto da largada o da frente ainda não passou por ali depois das luzes: estima.
     const seconds = this.clocks.get(leader.id)?.since(this.now, chaser.meters)
       ?? metres / Math.max(chaser.speedKmh / 3.6, 20);
     // No flashback os carros aparecem entre dois instantes, e um empate daria um tempo negativo.
-    return Math.max(0, seconds).toFixed(1).replace('.', ',');
+    return Math.max(0, seconds);
   }
 }
 

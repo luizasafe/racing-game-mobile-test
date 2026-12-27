@@ -234,6 +234,7 @@ async function startGame() {
     if (trial?.active) trial.place();
     session.reset(online?.connected ? signal?.laps ?? 0 : careerRace ? careerRace.event.laps : qualifying.active || trial?.active ? 0 : chosenLaps());
     flashback.reset();
+    engineAudio.engineer.reset();
     odometer.reset();
     tower.reset();
     lapTimer.resetRun();
@@ -396,7 +397,9 @@ async function startGame() {
   menu.add('sound', settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl),
     settingsRow('Música', savedSwitch('racing-lab-music', (on) => engineAudio.music.setOn(on), { initial: true })),
     settingsRow('Volume da música', engineAudio.music.volumeControl),
-    settingsRow('Volume dos menus', engineAudio.menuSounds.volumeControl), engineAudio.music.credit);
+    settingsRow('Volume dos menus', engineAudio.menuSounds.volumeControl),
+    settingsRow('Engenheiro de rádio', savedSwitch('racing-lab-engineer', (on) => engineAudio.engineer.setOn(on), { initial: true, labels: ['LIGADO', 'DESLIGADO'] })),
+    engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
   if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));
   if (!classicCar) menu.add('car', settingsRow('Cor do carro', carColour.createPicker()));
@@ -1134,6 +1137,16 @@ async function startGame() {
     }
     if (running) trial?.update(delta, lapState, meters, state.speedKmh);
     if (running && !raceStart.held) tower.tick(delta);
+    // O engenheiro de rádio fica calado na classificação, na tomada de tempo, nos menus e com o jogo parado.
+    if (!running || flashback.active || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
+      engineAudio.engineer.silence();
+    } else if (!raceStart.held) {
+      engineAudio.engineer.update(delta, {
+        lap: lapState.lap, laps: session.totalLaps, lastLapMs: lapState.lastLapMs, rewound: lapTimer.lastLapRewound,
+        meters, trackLength: track.nodes.length * track.spacing, place: session.place, ahead: tower.ahead, behind: tower.behind,
+        speedKmh: state.speedKmh, braking: input.brake || (input.assist?.brake ?? 0) > 0.1, finished: session.finished,
+      });
+    }
     const canRewind = flashbackAllowed();
     if (running && canRewind) flashback.record(delta, takeMoment);
     flashbackPanel.update(canRewind);
