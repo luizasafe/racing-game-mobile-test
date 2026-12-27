@@ -3,7 +3,8 @@ import { formatLapTime } from '../racing/LapTimer';
 import type { CarId } from '../physics/carSpecs';
 import { CATEGORIES, FUTURE_CATEGORIES, type CareerEvent, type Category, type CategoryId } from './careerData';
 import type { CareerProgress } from './CareerProgress';
-import { pilotColour } from '../racing/RivalPack';
+import { pilotColour, pilotNumber } from '../racing/RivalPack';
+import type { Team } from '../vehicles/gt3Livery';
 import { PLAYER, POINTS } from './championship';
 
 // As telas da carreira, à esquerda, com o carro da categoria à mostra ao lado:
@@ -32,12 +33,15 @@ const TROPHY = `<svg class="trophy" viewBox="0 0 96 112" aria-hidden="true">
 
 const TABS = [['events', 'Provas'], ['season', 'Campeonato'], ['garage', 'Garagem'], ['upgrades', 'Melhorias']] as const;
 type Tab = (typeof TABS)[number][0];
+const tabsOf = (category: Category) => TABS.filter(([id]) => id !== 'season' || category.championship);
 
 export interface CareerActions {
   race(category: Category, event: CareerEvent): void;
   /** O carro escolhido aparece na pista, ao lado do menu. */
   preview(car: CarId): void;
   back(): void;
+  /** Cor e número do carro do jogador, para a classificação. */
+  team(car: CarId): Team;
 }
 
 export class CareerPanel {
@@ -84,6 +88,15 @@ export class CareerPanel {
     if (!this.isOpen) return;
     this.overlay.hidden = true;
     this.parent.classList.remove('is-race-setup');
+  }
+
+  /** L1/R1 no controle: aba ao lado, dando a volta. `false` fora de uma categoria. */
+  stepTab(step: -1 | 1) {
+    if (!this.category) return false;
+    const tabs = tabsOf(this.category);
+    const index = tabs.findIndex(([id]) => id === this.tab);
+    this.press('tab', tabs[(index + step + tabs.length) % tabs.length]![0]);
+    return true;
   }
 
   /** O botão principal da tela, para quem usa o controle. */
@@ -172,7 +185,8 @@ export class CareerPanel {
   }
 
   private categoryScreen(category: Category) {
-    const tabs = TABS.filter(([id]) => id !== 'season' || category.championship).map(([id, label]) => `<button type="button" data-do="tab" data-id="${id}" aria-pressed="${id === this.tab}">${label}</button>`).join('');
+    // Os nomes dos botões de cima do controle só aparecem com ele no comando.
+    const tabs = `<i class="pad-hint is-left" aria-hidden="true"></i>${tabsOf(category).map(([id, label]) => `<button type="button" data-do="tab" data-id="${id}" aria-pressed="${id === this.tab}">${label}</button>`).join('')}<i class="pad-hint is-right" aria-hidden="true"></i>`;
     if (this.tab === 'season') return this.seasonScreen(category, tabs);
     const body = this.tab === 'events' ? this.eventList(category) : this.tab === 'garage' ? this.garage(category)
       : `<div class="career-note"><strong>Em breve</strong><p>Aqui você vai poder melhorar motor, freios e pneus do seu carro. Por enquanto, ele corre como saiu da oficina.</p></div>`;
@@ -191,20 +205,34 @@ export class CareerPanel {
       const finish = (rounds[i]?.indexOf(PLAYER) ?? -1) + 1;
       const state = finish ? `${finish}º · +${POINTS[finish - 1]}` : open && race === next ? 'Próxima' : '';
       return `<div class="season-race${open && race === next ? ' is-next' : ''}"><b>${i + 1}</b><span><strong>${race.name}</strong>
-        <small>${race.laps} voltas · ${race.rain ? 'Chuva' : 'Seco'} · ${race.about}</small></span><em>${state}</em></div>`;
+        <small>${race.laps} voltas · ${race.rain ? 'Chuva' : 'Seco'}</small></span><em>${state}</em></div>`;
     }).join('');
     const won = titles === 1 ? 'Você já tem 1 troféu.' : titles ? `Você já tem ${titles} troféus.` : 'O campeão leva o troféu.';
     const end = place === 1 ? `<div class="season-end">${TROPHY}<span><strong>Campeão!</strong><small>${name} · ${standings[0].points} pontos</small></span></div>`
       : `<div class="season-end"><span><strong>Fim: ${place}º lugar</strong><small>O título ficou com ${standings[0].name}.</small></span></div>`;
     const note = !open ? `Conclua a prova ${category.events[category.events.length - 1].name} para abrir.` : `Saia quando quiser: fica guardado. ${won}`;
-    const rows = standings.map(({ name: who, points }, i) => `<li class="${who === PLAYER ? 'is-you' : ''}"><b>${i + 1}</b>
-      <i style="background:${pilotColour(who) ?? 'var(--light)'}"></i><span>${who}</span><em>${points}</em></li>`).join('');
+    // Só há pódio e diferença depois da primeira corrida.
+    const started = rounds.length > 0, leader = standings[0].points;
+    const mine = this.actions.team(progress.carOf(category).id);
+    const rows = standings.map(({ name: who, points }, i) => {
+      const you = who === PLAYER, medal = started && i < 3 ? ` is-p${i + 1}` : '';
+      const results = races.map((_, r) => {
+        const finish = (rounds[r]?.indexOf(who) ?? -1) + 1;
+        return `<td class="round${finish && finish <= 3 ? ` is-p${finish}` : ''}">${finish || '–'}</td>`;
+      }).join('');
+      return `<tr class="${you ? 'is-you' : ''}"><td class="pos${medal}">${i + 1}</td>
+        <td class="number"><i style="background:${you ? mine.base : pilotColour(who)}"></i>${you ? mine.number : pilotNumber(who)}</td>
+        <th scope="row">${who}</th>${results}<td class="points">${points}</td>
+        <td class="gap">${!started ? '–' : i === 0 ? 'Líder' : points === leader ? '0' : `−${leader - points}`}</td></tr>`;
+    }).join('');
+    const head = `<tr><th scope="col">Pos</th><th scope="col">Carro</th><th scope="col">Piloto</th>${races.map((race, i) => `<th scope="col" class="round" title="${race.name}">${i + 1}ª</th>`).join('')}<th scope="col">Pts</th><th scope="col" class="gap">Dif.</th></tr>`;
     const fresh = !next ? '<button type="button" class="setup-go" data-do="new">NOVO CAMPEONATO</button>'
       : `${open ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : ''}
         ${rounds.length ? `<button type="button" data-do="new">${this.sure ? 'APAGAR OS PONTOS?' : 'RECOMEÇAR'}</button>` : ''}`;
     return `<h2>${category.name}</h2><div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>
       <div class="career-body season"><div>${next ? '' : end}${list}<p class="career-hint">${note}</p></div>
-        <section aria-label="Classificação"><h3>Classificação<small>${rounds.length ? `${rounds.length} de ${races.length} corridas` : 'Pontos'}</small></h3><ol>${rows}</ol></section></div>
+        <section aria-label="Classificação"><h3>Classificação<small>${rounds.length} de ${races.length} corridas</small></h3>
+          <table class="standings"><thead>${head}</thead><tbody>${rows}</tbody></table></section></div>
       <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>${fresh}</div>`;
   }
 

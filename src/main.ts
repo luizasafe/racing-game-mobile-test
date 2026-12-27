@@ -549,6 +549,7 @@ async function startGame() {
   if (rival) {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
       preview: (id) => { useCar(id); lineUp(); },
+      team: (id) => teamOf(id),
       race: (category, event) => {
         travel(() => {
           careerRace = { category, event };
@@ -799,7 +800,7 @@ async function startGame() {
     if (online?.panel.open) return { root: online.panel.element, primary: '.start-race, [data-key="1"]', back: () => online.panel.back() };
     if (qualifyingPanel.open) return { root: inScene('.quali-card'), primary: '[data-race]' };
     if (resultPanel.isOpen) return { root: inScene('.race-result'), primary: '.setup-go', back: () => inScene('.race-result .setup-back').click() };
-    if (careerPanel?.isOpen) return { root: inScene('.career'), primary: '.setup-go, .career-category', back: () => inScene('.career [data-do="back"]').click() };
+    if (careerPanel?.isOpen) return { root: inScene('.career'), primary: inScene('.career .setup-go') ? '.setup-go' : '.career-tabs [aria-pressed="true"], .career-category', back: () => inScene('.career [data-do="back"]').click() };
     if (raceSetup.isOpen) return { root: inScene('.race-setup:not(.career, .race-result)'), primary: '.setup-go', back: () => inScene('.race-setup:not(.career, .race-result) .setup-back').click() };
     if (garage.isOpen) return { root: garage.element, primary: '.lobby-go', back: () => leaveGarage() };
     if (raceStart.inMenu) return { root: inScene('.start-menu'), primary: '.start-race' };
@@ -831,6 +832,10 @@ async function startGame() {
       if (screen) menuNavigator.scroll(screen, amount * 14);
     },
     shift: (step) => { if (!paused && !raceStart.held) gearbox?.shift(step); },
+    tab: (step) => {
+      if (!careerPanel?.isOpen || menuScreen()?.root !== inScene('.career') || !careerPanel.stepTab(step)) return;
+      menuNavigator.reset();
+    },
     camera: () => { if (!paused && !menuScreen()) cameraSwitch.toggle(); },
     flashback: () => { if (!paused && !menuScreen() && flashbackAllowed()) flashback.open(); },
     cancel: () => {
@@ -1017,7 +1022,10 @@ async function startGame() {
     budget.begin(performance.now() - lastFrame);
     const delta = Math.min(clock.getDelta(), .1);
     const padInput = gamepad.poll();
-    if (gamepad.active) menuNavigator.sync(menuScreen());
+    if (gamepad.active) {
+      sceneElement.classList.toggle('is-xbox-pad', gamepad.xbox);
+      menuNavigator.sync(menuScreen());
+    }
     if (flashback.active && gearbox) {
       const tilt = padInput?.steering ?? 0;
       flashback.update(delta, keyboard.sideways || (padInput ? Number(padInput.right) - Number(padInput.left) || (Math.abs(tilt) > 0.2 ? Math.sign(tilt) : 0) : 0));

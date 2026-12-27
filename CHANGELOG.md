@@ -1,3 +1,10 @@
+## [0.70.0] — 2026-12-27
+**Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no iPhone e no controle de verdade pendente**
+
+- Carreira: L1/R1 (LB/RB no Xbox) trocam de aba entre Provas, Campeonato, Garagem e Melhorias, a pedido do Asafe. Com o controle no comando, os nomes dos botões aparecem ao lado das abas.
+- Campeonato: a classificação virou uma tabela como a da TV, com posição, número do carro, piloto, chegada em cada corrida, pontos e diferença para o líder. Os três primeiros em ouro, prata e bronze, e a sua linha destacada.
+- A física, os carros e a pista não mudaram.
+
 ## [0.69.1] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 
