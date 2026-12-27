@@ -1,7 +1,7 @@
 import VOICE_URL from './engineer/voice.bin?url';
 import INDEX from './engineer/voice.json';
 
-// O engenheiro de rádio. As falas são gravadas (voz Joel, ElevenLabs) e tocam sem efeito: voice.bin é um MP3 atrás do outro, e voice.json diz onde cada um começa. Os arquivos são
+// O engenheiro de rádio. As falas são gravadas (voz Joel, ElevenLabs) e têm só os agudos realçados: voice.bin é um MP3 atrás do outro, e voice.json diz onde cada um começa. Os arquivos são
 // gerados fora do jogo (audio/engenheiro/fonte, na pasta do projeto).
 // Ele só começa uma fala em reta, sem o jogador frear, e a primeira é na Reta Oposta da volta 1.
 
