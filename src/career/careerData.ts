@@ -15,7 +15,7 @@ export interface CareerEvent {
   about: string;
   rain: boolean;
   laps: number;
-  /** Só no campeonato: quanto o grid anda mais forte que nas provas (`FIELD_STEPS` em `RivalPack.ts`). */
+  /** O quanto o grid de dez carros já evoluiu: índice de `FIELD_STEPS` em `RivalPack.ts`. */
   step?: number;
 }
 
@@ -72,17 +72,17 @@ export const CATEGORIES: Category[] = [
     ],
     events: [
       { id: 'gt3-1', name: 'Sprint de Abertura', about: '10 carros', rain: false, laps: 3 },
-      { id: 'gt3-2', name: 'Troféu Interlagos', about: '10 carros', rain: false, laps: 5 },
-      { id: 'gt3-3', name: 'Final na Tempestade', about: '10 carros', rain: true, laps: 3 },
+      { id: 'gt3-2', name: 'Troféu Interlagos', about: '10 carros', rain: false, laps: 5, step: 1 },
+      { id: 'gt3-3', name: 'Final na Tempestade', about: '10 carros', rain: true, laps: 3, step: 2 },
     ],
     unlock: 5, against: 'contra nove pilotos de GT3, largando em último',
     championship: {
       name: 'Campeonato GT3',
       races: [
-        { id: 'gt3-c1', name: 'Abertura', about: 'Corrida curta', rain: false, laps: 3, step: 0 },
-        { id: 'gt3-c2', name: 'Longa Distância', about: 'Rivais mais fortes', rain: false, laps: 6, step: 1 },
-        { id: 'gt3-c3', name: 'Sob Chuva', about: 'Mais fortes ainda', rain: true, laps: 4, step: 2 },
-        { id: 'gt3-c4', name: 'Decisão', about: 'Todos no limite', rain: false, laps: 5, step: 3 },
+        { id: 'gt3-c1', name: 'Abertura', about: 'Corrida curta', rain: false, laps: 3, step: 3 },
+        { id: 'gt3-c2', name: 'Longa Distância', about: 'Rivais mais fortes', rain: false, laps: 6, step: 4 },
+        { id: 'gt3-c3', name: 'Sob Chuva', about: 'Mais fortes ainda', rain: true, laps: 4, step: 5 },
+        { id: 'gt3-c4', name: 'Decisão', about: 'Todos no limite', rain: false, laps: 5, step: 6 },
       ],
     },
   },

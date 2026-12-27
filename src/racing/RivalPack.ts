@@ -31,16 +31,20 @@ const upperMedium = (share: number): Ability => ({ skills: between(medium.skills
 const upperHard = (share: number): Ability => ({ skills: between(hard.skills, expert.skills, share), pace: 1, expertise: share });
 
 /**
- * Campeonato: a cada corrida os pilotos tiram parte da diferença, em tempo de volta,
- * para o muito difícil. É a parte que sobra em cada passo; 1 é o ritmo das provas.
+ * O grid evolui a cada prova de GT3, da primeira até a Decisão do campeonato. `gap` é a parte
+ * que sobra da diferença, em tempo de volta, para o muito difícil; `craft`, de 0 a 1, é o quanto
+ * eles sabem de ultrapassar, defender e aguentar pressão. O carro é sempre o mesmo.
  */
-const FIELD_STEPS = [1, 0.75, 0.5, 0.3];
+const FIELD_STEPS = [
+  { gap: 1, craft: 0.2 }, { gap: 0.88, craft: 0.35 }, { gap: 0.78, craft: 0.45 },
+  { gap: 0.7, craft: 0.55 }, { gap: 0.5, craft: 0.7 }, { gap: 0.3, craft: 0.85 }, { gap: 0.1, craft: 1 },
+];
 
 /** O mesmo piloto, mais rápido: só a pilotagem melhora, o carro é igual. */
 function improved(ability: Ability, step: number, wet: boolean): Ability {
   if (!step) return ability;
   const best = lapFor(wet, STRENGTH.max), now = lapFor(wet, ability.pace + (ability.expertise ?? 0));
-  const strength = strengthForLap(wet, best + (now - best) * FIELD_STEPS[step]);
+  const strength = strengthForLap(wet, best + (now - best) * FIELD_STEPS[step].gap);
   const skills = strength > 1 ? between(hard.skills, expert.skills, strength - 1)
     : strength > medium.pace ? between(medium.skills, hard.skills, (strength - medium.pace) / (hard.pace - medium.pace))
       : between(easy.skills, medium.skills, Math.max(0, (strength - easy.pace) / (medium.pace - easy.pace)));
@@ -73,8 +77,8 @@ export const pilotNumber = (pilot: string) => PILOTS.find(({ name }) => name ===
 
 /** Vagas do grid: a primeira fica a `FIRST` metros da linha; duas faixas, uma vaga a cada `STEP`. */
 const FIRST = -14, STEP = 8, LANE = 2.9;
-/** No grid os rápidos ficam na frente, com este tanto de sorteio nas vagas. */
-const SHUFFLE = 2.5;
+/** No grid os rápidos tendem a ficar na frente; o sorteio nas vagas põe alguns deles atrás, tendo de passar: mais no fim do campeonato. */
+const SHUFFLE = [4, 9];
 const WAITING: DrivingInput = { left: false, right: false, accelerate: false, brake: true, reverse: false };
 /** Só carros a menos que isto contam como tráfego, em metros. */
 const NEARBY = 90;
@@ -97,15 +101,19 @@ interface Entry extends Pilot {
 
 /** Onde cada carro está neste quadro. */
 interface Spot extends Opponent { id: number }
+/** Tempo da média da freada de cada carro, em segundos. */
+const SLOWING_SECONDS = 0.08;
 
 export class RivalPack {
   private readonly entries: Entry[] = [];
   private enabled = false;
   private started = false;
   private playerNode = -1;
+  /** Velocidade e freada de cada carro no quadro anterior, pelo id. */
+  private readonly pedals = new Map<number, { speed: number; slowing: number }>();
   private playerSlot = PILOTS.length;
   private readonly length: number;
-  /** Corrida do campeonato: índice de `FIELD_STEPS`. Vale a partir do próximo `restart`. */
+  /** Etapa da carreira: índice de `FIELD_STEPS`. Vale a partir do próximo `restart`. */
   step = 0;
 
   constructor(
@@ -173,16 +181,18 @@ export class RivalPack {
   restart() {
     this.started = false;
     this.playerNode = -1;
+    this.pedals.clear();
     if (!this.enabled) return;
     this.profile.wet = this.line.grip < 1;
     // Já deixa calculadas as velocidades das faixas, para a largada não engasgar.
     laneSpeed(this.track, this.line, 0, 0);
-    const order = this.entries.map((entry, i) => ({ entry, place: i + Math.random() * SHUFFLE })).sort((a, b) => a.place - b.place);
+    const { craft } = FIELD_STEPS[this.step], shuffle = SHUFFLE[0] + (SHUFFLE[1] - SHUFFLE[0]) * craft;
+    const order = this.entries.map((entry, i) => ({ entry, place: i + Math.random() * shuffle })).sort((a, b) => a.place - b.place);
     order.forEach(({ entry }, slot) => {
       entry.vehicle.setCar(this.player.car);
       entry.vehicle.placeAt(this.slot(slot), 0);
       entry.driver.reset();
-      entry.reaction = 0.08 + Math.random() * 0.25;
+      entry.reaction = 0.08 + Math.random() * (0.4 - 0.25 * FIELD_STEPS[this.step].craft);
       entry.total = FIRST - slot * STEP;
       entry.meters = this.length + entry.total;
       entry.watching = -1;
@@ -205,6 +215,7 @@ export class RivalPack {
       Object.assign(driver, { skills, pace, expertise });
     }
     driver.racer = driver.expertise > 0;
+    driver.craft = FIELD_STEPS[this.step].craft;
   }
 
   /** Decide os comandos de todos; `playerOut` tira o jogador do caminho deles, depois da chegada. */
@@ -223,6 +234,12 @@ export class RivalPack {
       spots.push({ id: entry.id, meters: here.meters, lateral: here.lateral, speed: Math.max(0, state.speedKmh / 3.6) });
       return state;
     });
+    if (delta > 0) for (const spot of spots) {
+      const before = this.pedals.get(spot.id) ?? { speed: spot.speed, slowing: 0 };
+      const slowing = before.slowing + (Math.max(-20, Math.min(20, (before.speed - spot.speed) / delta)) - before.slowing) * Math.min(1, delta / SLOWING_SECONDS);
+      this.pedals.set(spot.id, { speed: spot.speed, slowing });
+      spot.slowing = Math.max(0, slowing);
+    }
     this.entries.forEach((entry, i) => {
       const { driver, vehicle } = entry;
       if (entry.reaction !== null) {
@@ -254,6 +271,7 @@ export class RivalPack {
       { restoreDriver: driver.remember(), progress: { reaction, meters, total, watching } }));
     return () => {
       this.playerNode = playerNode;
+      this.pedals.clear();
       saved.forEach(({ restoreDriver, progress }, i) => {
         restoreDriver();
         Object.assign(this.entries[i], progress);

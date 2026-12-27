@@ -1,3 +1,15 @@
+## [0.72.0] — 2026-12-27
+**Status: implementada e verificada em simulação e no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Os rivais das provas de GT3 e do Campeonato agora disputam posição de verdade, a pedido do Asafe. Antes eles andavam em fila: não conseguiam chegar perto o bastante para passar.
+- Ultrapassagem: pegam o vácuo na reta, saem de trás na hora certa e mergulham por dentro na freada. Se não der, voltam para a linha e tentam de novo.
+- Defesa: com você colado no fim da reta, eles fecham o lado de dentro, uma vez só. Lado a lado, deixam espaço.
+- Reação: percebem o carro da frente freando antes. Os menos experientes erram mais a freada com alguém colado atrás.
+- Eles evoluem a cada prova, da primeira prova de GT3 até a Decisão: ficam mais rápidos, mais ousados e erram menos. Na Decisão, os da frente viram perto de 1:38.
+- O grid ficou mais misturado, então há pilotos rápidos largando do meio para trás.
+- Corrigido: com o jogo abaixo de 60 quadros por segundo, os rivais demoravam a corrigir o volante, rodavam e saíam da pista. Vale também para o adversário da corrida rápida.
+- O carro deles continua igual ao seu. O jeito de disputar do adversário da corrida rápida e dos Novatos e a física não mudaram.
+
 ## [0.71.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe no iPhone e no controle de verdade pendente**
 
