@@ -18,10 +18,17 @@ const MIN_KMH = 90;
 /** Uma ultrapassagem (ou posição perdida) só é novidade depois deste tempo sem outra, em segundos. */
 const PLACE_QUIET = 30;
 
-// Volume da voz, de 0 a 10. No nível 8 (padrão) ela passa sem tocar no limitador.
-const VOLUME_KEY = 'racing-lab-engineer-volume';
-const DEFAULT_LEVEL = 8;
-const gainForLevel = (level: number) => (level / DEFAULT_LEVEL) ** 2 * 1.25;
+// Volume da voz, de 0 a 20 (5% por degrau). Pedido do Asafe: o que era 100% na 0.82.0 é agora 25%,
+// o padrão. Até ali só a voz muda. Acima, a voz ainda sobe um pouco (o limitador segura) e, como o
+// som digital já está perto do teto, o resto vem de o carro e a chuva baixarem mais enquanto ele fala.
+const VOLUME_KEY = 'racing-lab-engineer-loudness';
+const DEFAULT_LEVEL = 5;
+const MAX_LEVEL = 20;
+/** Quanto do caminho entre 25% e 100%, de 0 a 1. */
+const extra = (level: number) => Math.max(0, level - DEFAULT_LEVEL) / (MAX_LEVEL - DEFAULT_LEVEL);
+const gainForLevel = (level: number) => level <= DEFAULT_LEVEL ? (level / DEFAULT_LEVEL) * 1.4 : 1.4 * 2 ** extra(level);
+/** Volume do carro e da chuva durante a fala. */
+const duckForLevel = (level: number) => 0.55 - 0.4 * extra(level);
 /** O limitador recebe o sinal dividido por isto: a curva só cobre de -1 a 1. */
 const HEADROOM = 4;
 
@@ -96,11 +103,16 @@ export class RaceEngineer {
   private nearAt = -Infinity;
   private turn = 0;
 
+  /** Para quanto o motor deve baixar enquanto ele fala. */
+  get duck() {
+    return duckForLevel(this.level);
+  }
+
   /** `talking` avisa quando ele começa e para, para o motor baixar um pouco. */
   constructor(private readonly talking: (on: boolean) => void) {
     try {
       const saved = localStorage.getItem(VOLUME_KEY);
-      if (saved !== null && Number.isFinite(Number(saved))) this.level = Math.min(10, Math.max(0, Math.round(Number(saved))));
+      if (saved !== null && Number.isFinite(Number(saved))) this.level = Math.min(MAX_LEVEL, Math.max(0, Math.round(Number(saved))));
     } catch { /* armazenamento bloqueado: usa o padrão */ }
     this.volumeControl.className = 'volume-control';
     this.volumeControl.innerHTML = `<button type="button" aria-label="Diminuir o volume do engenheiro">−</button>
@@ -255,7 +267,7 @@ export class RaceEngineer {
   }
 
   private changeLevel(step: number) {
-    this.level = Math.min(10, Math.max(0, this.level + step));
+    this.level = Math.min(MAX_LEVEL, Math.max(0, this.level + step));
     try { localStorage.setItem(VOLUME_KEY, String(this.level)); } catch { /* vale só nesta visita */ }
     if (this.output && this.context) {
       this.output.gain.setTargetAtTime(gainForLevel(this.level) / HEADROOM, this.context.currentTime, 0.02);
@@ -265,7 +277,7 @@ export class RaceEngineer {
   }
 
   private refreshLevel() {
-    this.volumeControl.querySelector('output')!.textContent = `${this.level * 10}%`;
+    this.volumeControl.querySelector('output')!.textContent = `${this.level * 5}%`;
   }
 
   private playSample() {
