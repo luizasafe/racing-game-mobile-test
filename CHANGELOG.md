@@ -1,3 +1,10 @@
+## [0.82.0] — 2026-12-27
+**Status: implementada e conferida por transcrição automática e no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Voz do engenheiro sem efeito, a pedido do Asafe: saiu o filtro de rádio, a compressão, a distorção, o eco e o chiado. Ficaram os dois bipes, no começo e no fim.
+- O carro e a chuva voltaram a baixar só um pouco enquanto ele fala (para 55%), sem perder os agudos.
+- Mesmas gravações, sem gastar crédito do ElevenLabs.
+
 ## [0.81.0] — 2026-12-27
 **Status: implementada e conferida por transcrição automática e no navegador do computador — teste do Asafe no iPhone pendente**
 
