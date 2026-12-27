@@ -1,8 +1,14 @@
-## [0.80.1] — 2026-12-27
+## [0.81.1] — 2026-12-27
 **Status: implementada e verificada no navegador do computador com controle simulado — teste do Asafe pendente**
 
 - Corrigido, a partir de uma foto do Asafe: com o controle (ou o teclado) em VOLTAR, o botão principal (CONTINUAR, LARGAR, USAR...) continuava com o traço laranja e parecia selecionado também. Agora o traço acompanha o botão marcado, em todos os menus.
 - O que está escolhido (aba, prova, dificuldade, chaves) continua aceso, porque mostra o que vale. No toque e no mouse, nada mudou.
+
+## [0.81.0] — 2026-12-27
+**Status: implementada e conferida por transcrição automática e no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Voz do engenheiro mais nítida, a pedido do Asafe: filtro de rádio com banda mais larga (mais agudos), menos compressão e distorção, menos grave embolado, chiado mais baixo e eco bem menor.
+- As falas são as mesmas gravações, só filtradas de novo (nenhum crédito do ElevenLabs gasto).
 
 ## [0.80.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
