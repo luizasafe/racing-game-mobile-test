@@ -80,14 +80,16 @@
 /* No celular os dez cabem sem rolar. */
 @media (max-height: 460px) { .standings { font-size: 14.5px; line-height: 15px; } .standings .gap { font-size: 13px; } .season section h3 { font-size: 16px; margin-bottom: 2px; } }
 
-/* Estados bloqueados / Em breve: mais apagados e levemente desfocados */
+/* Estados bloqueados / Em breve: cores mais apagadas e acinzentadas, pouco blur */
 .career-future,
 .career-event:disabled,
 .career-note {
-  opacity: 0.52;
-  filter: grayscale(0.35) blur(0.35px);
+  opacity: 0.48;
+  filter: grayscale(0.65) brightness(0.85);
   pointer-events: none;
 }
-.career-event:disabled em {
-  opacity: 0.8;
+.career-event:disabled em,
+.career-future small,
+.career-note strong {
+  color: #9aa3b2;
 }
