@@ -87,6 +87,19 @@ export class TrackLight {
 
   set glow(value: number) { this.uniforms.glow.value = value; }
 
+  /** Pulse curto de brilho no trecho laranja. */
+  pulse() {
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 700);
+      const boost = Math.sin(t * Math.PI) * 1.8;
+      this.uniforms.glow.value = 1 + boost;
+      if (t < 1) requestAnimationFrame(tick);
+      else this.uniforms.glow.value = 1;
+    };
+    requestAnimationFrame(tick);
+  }
+
   /** Para o reflexo no carro, o tubo tem a força da luz de verdade, que a tela não mostraria. */
   forReflections(on: boolean) {
     this.uniforms.power.value = on ? 5.2 : 1;

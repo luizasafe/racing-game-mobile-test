@@ -37,6 +37,8 @@ const tabsOf = (category: Category) => TABS.filter(([id]) => id !== 'season' || 
 
 export interface CareerActions {
   race(category: Category, event: CareerEvent): void;
+  /** Opcional: pulse no mapa neon ao selecionar prova. */
+  onSelect?(): void;
   /** O carro escolhido aparece na pista, ao lado do menu. */
   preview(car: CarId): void;
   back(): void;
@@ -146,6 +148,7 @@ export class CareerPanel {
       this.draw();
     } else if (action === 'event') {
       this.chosen = this.category!.events.find((event) => event.id === id)!;
+      this.actions.onSelect?.();
       this.draw();
     } else if (action === 'race') {
       if (this.category && this.race) this.actions.race(this.category, this.race);

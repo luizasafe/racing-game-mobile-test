@@ -62,6 +62,7 @@ export class Lobby {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, WIDEST, 0.1, 120);
   private readonly light = new TrackLight();
+  pulseMap() { this.light.pulse(); }
   private readonly cars: ShowCar[] = [];
   private textures: RoomTextures | null = null;
   private moods: Moods | null = null;
