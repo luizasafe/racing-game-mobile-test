@@ -17,7 +17,7 @@
   white-space: nowrap;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.08s ease-out, filter 0.08s ease-out;
+  transition: transform 0.12s ease-out, filter 0.12s ease-out;
 }
 :where(.settings-panel, .setup-card, .start-card, .quali-card, .flashback-box, .layout-toolbar, .install-gate) button:not([data-colour]):active { color: #fff; }
 :is(.settings-panel, .setup-card) button:disabled { opacity: .4; }
@@ -28,8 +28,8 @@
   .layout-toolbar, .install-gate
 ) button:not([data-colour]):is(:active, :focus-visible, .pad-focus),
 .lobby-go:is(:active, :focus-visible, .pad-focus) {
-  transform: scale(0.97);
-  filter: brightness(1.15);
+  transform: scale(0.94);
+  filter: brightness(1.35);
 }
 
 /* O botão principal de cada tela. */
