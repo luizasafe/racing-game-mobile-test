@@ -85,17 +85,23 @@ export class RaceResultPanel {
     this.againButton.textContent = again;
     this.note.textContent = careerNote;
     this.menuButton.textContent = careerNote === null ? 'MENU' : 'CARREIRA';
-    this.table.replaceChildren(...rows.map(([label, value]) => {
+    this.table.replaceChildren(...rows.map(([label, value], i) => {
       const row = document.createElement('div');
       const dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = label;
       row.classList.toggle('is-you', label.endsWith('º Você'));
       dd.textContent = value;
       row.append(dt, dd);
+      row.style.animationDelay = `${0.12 + i * 0.08}s`;
+      row.classList.add('result-row');
       return row;
     }));
     this.overlay.hidden = false;
     this.parent.classList.add('is-race-result');
+    if (title.includes('venceu') || title.includes('Você')) {
+      this.title.classList.add('result-pulse');
+      setTimeout(() => this.title.classList.remove('result-pulse'), 900);
+    }
   }
 
   /** Confete leve só quando o jogador vence. Some sozinho. */

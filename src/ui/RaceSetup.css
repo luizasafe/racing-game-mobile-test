@@ -55,3 +55,22 @@
 .is-race-result:not(.is-editing-layout) :is(.touch-controls, .drive-cluster, .track-map, .lap-display, .camera-button) { display: none; }
 .is-race-setup .start-menu { display: none; }
 @media (min-height: 700px) and (min-width: 1100px) { :is(.setup-card, .online-panel .start-card) { zoom: 1.4; } }
+
+
+/* Tela de resultado: pulse no título e stagger nas linhas */
+.result-pulse {
+  animation: result-pulse 0.7s ease-out;
+}
+@keyframes result-pulse {
+  0% { transform: scale(1); filter: brightness(1); }
+  40% { transform: scale(1.06); filter: brightness(1.25); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.result-row {
+  opacity: 0;
+  transform: translateY(6px);
+  animation: result-in 0.35s ease-out forwards;
+}
+@keyframes result-in {
+  to { opacity: 1; transform: none; }
+}

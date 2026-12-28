@@ -1,3 +1,8 @@
+## [0.93.6] — 2026-12-28
+**Status: implementada — teste do Asafe pendente**
+
+- Tela de resultado: pulse leve no “Você venceu!” e tempos aparecendo com pequeno atraso (stagger). Só CSS + classe temporária.
+
 ## [0.93.5] — 2026-12-28
 **Status: implementada — teste do Asafe pendente**
 
@@ -7,10 +12,5 @@
 **Status: implementada — teste do Asafe pendente**
 
 - Estados bloqueados e “Em breve” na Carreira usam esquema de cores mais apagado e acinzentado (pouco blur). Continua só CSS.
-
-## [0.93.3] — 2026-12-28
-**Status: implementada — teste do Asafe pendente**
-
-- Estados bloqueados e “Em breve” na Carreira ficam mais apagados e levemente desfocados, deixando mais claro que não estão disponíveis. Só CSS.
 
 *(Histórico completo das versões anteriores continua no repositório principal.)*
