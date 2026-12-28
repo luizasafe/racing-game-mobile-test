@@ -258,7 +258,7 @@ export class EngineAudio {
 
     // Safari (iOS 16.4+): 'playback' toca mesmo com a chave de silêncio ligada.
     const audioSession = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (audioSession) audioSession.type = 'playback';
+    if (audioSession) audioSession.type = 'ambient'; // mistura com Spotify e outras músicas
 
     this.context = new AudioContextClass();
     this.unlocked = true;
