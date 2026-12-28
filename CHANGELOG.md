@@ -1,3 +1,9 @@
+## [0.89.0] — 2026-12-28
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Nos menus do iPhone, dar dois toques rápidos em um texto (por exemplo "Som") não abre mais a lupa de seleção do iOS.
+- Os botões dos menus, como + e - do volume, continuam respondendo a toques rápidos em sequência.
+
 ## [0.88.0] — 2026-12-28
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

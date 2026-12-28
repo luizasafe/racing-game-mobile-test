@@ -99,10 +99,15 @@ document.addEventListener('touchstart', (event) => {
     return;
   }
   if (event.touches.length !== 1) return;
-  // No menu de opções, toques rápidos em sequência precisam funcionar.
-  if ((event.target as Element).closest('.gear-button, .flashback-button, .flashback-panel, .restart-confirm, .settings-overlay, .start-menu, .garage-screen, .online-panel, .race-setup, .layout-editor')) return;
+  // Nos menus, toques rápidos em botões (+ e -, abas, linhas) precisam funcionar.
+  // Texto solto nesses menus não é botão: nele o segundo toque é cancelado, para
+  // o Safari não abrir a lupa de seleção (o balão que aparecia perto de "Som").
+  const target = event.target as Element;
+  const inMenu = target.closest('.gear-button, .flashback-button, .flashback-panel, .restart-confirm, .settings-overlay, .start-menu, .garage-screen, .online-panel, .race-setup, .layout-editor');
+  const isControl = target.closest('button, a, input, select, textarea, label, [role="button"], [data-do]');
   const now = performance.now();
-  if (now - lastTouchStart < 500 && event.cancelable) {
+  const quick = now - lastTouchStart < 500;
+  if (quick && event.cancelable && !(inMenu && isControl)) {
     event.preventDefault();
   }
   lastTouchStart = now;
