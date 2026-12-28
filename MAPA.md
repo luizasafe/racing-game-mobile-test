@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.89.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.90.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -16,7 +16,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Créditos (colaboradores, dados, música e fonte): `src/ui/Credits.ts` e `.css`, página `credits` do `SettingsMenu`, pelo link discreto no fim das Configurações. Colaborador novo entra em `PEOPLE`.
 - Pergunta "Tem certeza?" antes de reiniciar: `src/ui/RestartConfirm.ts` e `.css`. Abre por `askRestart` em `main.ts`, usado por REINICIAR (menu de pausa) e pelo Select do controle; NÃO vem marcado.
 - Editar layout (arrastar e redimensionar o que está na tela): `src/ui/LayoutEditor.ts` e `.css`, aberto em Configurações > Tela e câmera. Um botão ou painel novo na pista entra em `PIECES` para poder ser movido.
-- Opções de gráficos e do lobby: `src/ui/GraphicsOptions.ts`. Cor do carro: `src/ui/CarColour.ts` (carro com cor própria entra em `SIGNATURE`).
+- Opções de gráficos e do lobby: `src/ui/GraphicsOptions.ts`. Cor e número do carro: `src/ui/CarColour.ts` (carro com cor própria entra em `SIGNATURE`); a equipe com o número escolhido sai de `teamFor` (`vehicles/carColours.ts`). O número só é pintado nos GT3.
 - Dificuldade: `src/racing/Difficulty.ts` (`DifficultyPicker`).
 - Tela de instalação (no celular): `src/ui/InstallGate.ts`.
 - Modo tomada de tempo, painel: `src/ui/TimeTrialPanel.ts`. Classificação, painel: `src/ui/QualifyingPanel.ts`.
@@ -119,6 +119,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Resolução escolhida: `racing-lab-resolution` (`GraphicsOptions.ts`).
 - Lobby (desempenho ou qualidade): `racing-lab-lobby` (`GraphicsOptions.ts`). Carro da corrida rápida: `racing-lab-race-car` (`GarageScreen.ts`).
 - Cor do carro: `racing-lab-car-colour` (`CarColour.ts`); a do Lacerta, `racing-lab-car-colour-lacerta`.
+- Número do carro: `racing-lab-car-number` (`CarColour.ts`).
 - Câmera: `racing-lab-camera` (`CameraSwitch.ts`).
 - FPS: `racing-lab-fps-mode` (`FpsDisplay.ts`).
 - Linha de frenagem: `racing-lab-braking-line` (`BrakingGuide.ts`).

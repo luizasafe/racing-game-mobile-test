@@ -7,7 +7,7 @@ const LENGTH = 4.6, GIRTH = 3.4;
 const WIDTH_PX = 2048, HEIGHT_PX = 1536;
 
 /** Cores da equipe fictícia do jogo. */
-export interface Team { base: string; dark: string; light: string; accent: string; number: string }
+export interface Team { base: string; dark: string; light: string; accent: string; number: string; /** Número escolhido pelo jogador. */ custom?: boolean }
 export const TEAM: Team = CAR_COLOURS.laranja.team;
 
 export function liveryUv(z: number, arc: number): [number, number] {
