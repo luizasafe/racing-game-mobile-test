@@ -186,6 +186,11 @@ export class EngineAudio {
     if (this.driveBus && this.context) this.driveBus.gain.setTargetAtTime(on ? 0 : 1, this.context.currentTime, 0.05);
   }
 
+  /** Volta ao volume padrão e religa o som (Configurações > Som > Restaurar). */
+  restoreDefaultVolume() {
+    this.changeVolume(DEFAULT_LEVEL - this.level);
+  }
+
   /** Sobe (1) ou desce (-1) um degrau. Mexer no volume religa o som. */
   changeVolume(step: number) {
     this.level = clamp(this.level + step, 0, 10);

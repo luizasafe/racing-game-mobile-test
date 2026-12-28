@@ -265,6 +265,17 @@ export class RaceEngineer {
     return [place === 1 ? this.pick('win', 2) : place !== null && `finish${place}` in CLIPS ? `finish${place}` : 'flag'];
   }
 
+  /** Volta ao volume padrão, sem a fala de amostra (Configurações > Som > Restaurar). */
+  restoreDefault() {
+    if (this.level === DEFAULT_LEVEL) return;
+    this.level = DEFAULT_LEVEL;
+    try { localStorage.setItem(VOLUME_KEY, String(this.level)); } catch { /* vale só nesta visita */ }
+    if (this.output && this.context) {
+      this.output.gain.setTargetAtTime(gainForLevel(this.level) / HEADROOM, this.context.currentTime, 0.02);
+    }
+    this.refreshLevel();
+  }
+
   private changeLevel(step: number) {
     this.level = Math.min(MAX_LEVEL, Math.max(0, this.level + step));
     try { localStorage.setItem(VOLUME_KEY, String(this.level)); } catch { /* vale só nesta visita */ }

@@ -36,6 +36,8 @@ export interface RaceResult {
   lapTimesMs: number[];
   /** Os outros, por ordem de chegada; tempo `null` em quem ainda não chegou. */
   others: { name: string; timeMs: number | null }[];
+  /** Lugar no primeiro quadro com a corrida andando; `null` quando corre sozinho. */
+  startPosition?: number | null;
 }
 
 export class RaceSession {
@@ -49,6 +51,8 @@ export class RaceSession {
   private readonly finishers = new Map<number, { name: string; timeMs: number }>();
   private result: RaceResult | null = null;
   private position: number | null = null;
+  /** Lugar no grid, lido no primeiro quadro com a corrida andando. */
+  private startPosition: number | null = null;
 
   constructor(private readonly trackLength: number) {}
 
@@ -62,6 +66,7 @@ export class RaceSession {
     this.finishers.clear();
     this.result = null;
     this.position = null;
+    this.startPosition = null;
   }
 
   /** As luzes apagaram. */
@@ -123,9 +128,10 @@ export class RaceSession {
     const racing = others.filter(({ id, meters: ran }) => ran !== null && !this.finishers.has(id));
     this.position = racing.length + this.finishers.size === 0 ? null
       : 1 + this.finishers.size + racing.filter((racer) => racer.meters! > meters).length;
+    if (this.startPosition === null && this.laps && this.position !== null) this.startPosition = this.position;
 
     if (!this.laps || this.lap <= this.laps) return false;
-    this.result = { laps: this.laps, position: null, timeMs: this.clockMs, lapTimesMs: [...this.lapTimes], others: [] };
+    this.result = { laps: this.laps, position: null, timeMs: this.clockMs, lapTimesMs: [...this.lapTimes], others: [], startPosition: this.startPosition };
     this.refreshResult(others);
     return true;
   }

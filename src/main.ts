@@ -62,6 +62,7 @@ import { Rumble } from './input/Rumble';
 import { LapPanel } from './ui/LapPanel';
 import { FastestLap } from './racing/FastestLap';
 import { FastestLapNotice } from './ui/FastestLapNotice';
+import { FinalLapNotice } from './ui/FinalLapNotice';
 import { DriveHud } from './ui/DriveHud';
 import { LayoutEditor } from './ui/LayoutEditor';
 import { Bindings, type Device } from './input/bindings';
@@ -250,6 +251,8 @@ async function startGame() {
     tower.reset();
     fastestLap.reset();
     fastestNotice.hide();
+    finalLap.hide();
+    finalLapShown = false;
     lapTimer.resetRun();
     seedSectors();
     recorder.restart();
@@ -286,6 +289,8 @@ async function startGame() {
   const lapPanel = new LapPanel(sceneElement, ...(rival ? [rival.noticeRow] : []), tower.element);
   const fastestLap = new FastestLap(track.nodes.length * track.spacing);
   const fastestNotice = new FastestLapNotice(sceneElement);
+  const finalLap = new FinalLapNotice(sceneElement);
+  let finalLapShown = false;
   let lastLapUiUpdate = 0;
   const session = new RaceSession(track.nodes.length * track.spacing);
   const odometer = createOdometer(track);
@@ -413,12 +418,24 @@ async function startGame() {
     controls.releaseAll();
     if (!open) refreshUpdateNotice();
   }, () => raceStart.inMenu);
+  // Volta os volumes do som ao padrão e religa o som do jogo; ligar ou desligar a música e o engenheiro fica como o jogador deixou.
+  const restoreSound = document.createElement('button');
+  restoreSound.type = 'button';
+  restoreSound.className = 'sound-restore';
+  restoreSound.textContent = 'RESTAURAR';
+  restoreSound.addEventListener('click', () => {
+    engineAudio.restoreDefaultVolume();
+    engineAudio.music.restoreDefault();
+    engineAudio.menuSounds.restoreDefault();
+    engineAudio.engineer.restoreDefault();
+  });
   menu.add('sound', settingsRow('Som', engineAudio.toggleButton), settingsRow('Volume', engineAudio.volumeControl),
     settingsRow('Música', savedSwitch('racing-lab-music', (on) => engineAudio.music.setOn(on), { initial: true })),
     settingsRow('Volume da música', engineAudio.music.volumeControl),
     settingsRow('Volume dos menus', engineAudio.menuSounds.volumeControl),
     settingsRow('Engenheiro de rádio', savedSwitch('racing-lab-engineer', (on) => engineAudio.engineer.setOn(on), { initial: true, labels: ['LIGADO', 'DESLIGADO'] })),
     settingsRow('Volume do engenheiro', engineAudio.engineer.volumeControl),
+    settingsRow('Restaurar som padrão', restoreSound),
     engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
   if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));
@@ -1169,8 +1186,10 @@ async function startGame() {
     // Na classificação e na tomada de tempo a tela própria já diz o tempo.
     if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
       fastestNotice.hide();
+      finalLap.hide();
     } else if (running && !flashback.active && !raceStart.held) {
       fastestNotice.tick(delta);
+      finalLap.tick(delta);
       const others = racers.filter(({ meters: ran }) => ran !== null);
       const fastest = fastestLap.update({
         clockMs: session.timeMs, laps: session.totalLaps, lap: lapState.lap, lastLapMs: lapState.lastLapMs,
@@ -1226,6 +1245,10 @@ async function startGame() {
       if (session.finished || qualifying.active || careerPanel?.isOpen || raceSetup.isOpen || raceStart.inMenu) tower.hide();
       else tower.update({ colour: CAR_COLOURS[ownColour()].team.base, meters, speedKmh: state.speedKmh }, field, !raceStart.held);
       lapPanel.update({ ...lapState, laps: session.totalLaps, position: session.place, field: field.length + 1, totalMs: session.timeMs });
+      // Aviso ao entrar na última volta; um flashback para antes dela deixa o aviso voltar a tocar.
+      const total = session.totalLaps;
+      if (total > 0 && lapState.lap < total) finalLapShown = false;
+      else if (total > 0 && running && !session.finished && !finalLapShown) { finalLap.show(); finalLapShown = true; }
       lastLapUiUpdate = lapNow;
     }
     refreshUpdateNotice();

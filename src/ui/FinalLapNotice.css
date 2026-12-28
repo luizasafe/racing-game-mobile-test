@@ -1,0 +1,19 @@
+.final-lap {
+  position: absolute;
+  z-index: 6;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: .2em .9em .3em;
+  border-radius: 3px;
+  background: rgba(8, 10, 18, .7);
+  color: #ffd23f;
+  font: 800 clamp(20px, 4.6vw, 40px)/1.1 var(--display);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: final-lap-in .35s ease-out;
+}
+.final-lap[hidden] { display: none; }
+@keyframes final-lap-in { from { opacity: 0; transform: translate(-50%, -40%) scale(.92); } }
