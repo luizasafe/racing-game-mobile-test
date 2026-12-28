@@ -1,3 +1,8 @@
+## [0.93.3] — 2026-12-28
+**Status: implementada — teste do Asafe pendente**
+
+- Estados bloqueados e “Em breve” na Carreira ficam mais apagados e levemente desfocados, deixando mais claro que não estão disponíveis. Só CSS.
+
 ## [0.93.2] — 2026-12-28
 **Status: implementada — teste do Asafe pendente**
 
@@ -8,11 +13,5 @@
 **Status: implementada — teste do Asafe pendente**
 
 - Feedback de botões mais perceptível: scale 0.94 e brilho 1.35 (antes 0.97 e 1.15). Continua só CSS, no toque, teclado e controle.
-
-## [0.93.0] — 2026-12-28
-**Status: implementada — teste do Asafe no iPhone e no computador pendente**
-
-- Feedback de toque/seleção nos botões: ao tocar, focar com teclado ou selecionar com controle, o botão dá um leve scale (0.97) e um brilho rápido, além do traço laranja que já existia.
-- Funciona nos menus, configurações, lobby e telas de setup. Só CSS, sem impacto na física ou no desempenho.
 
 *(Histórico completo das versões anteriores continua no repositório principal.)*
