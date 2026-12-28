@@ -467,7 +467,7 @@ async function startGame() {
   // Feedback de batida: flash vermelho + tremor leve
   const hitFlash = document.createElement('div');
   hitFlash.className = 'hit-flash';
-  hitFlash.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:rgba(255,40,40,.35);opacity:0;z-index:40;transition:opacity .08s;';
+  hitFlash.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:rgba(255,60,60,.12);opacity:0;z-index:40;transition:opacity .1s;';
   document.body.append(hitFlash);
   let hitShake = 0;
 
