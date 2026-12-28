@@ -1199,15 +1199,6 @@ const impact = vehicle.takeImpact();
           hitShakeIntensity = Math.min(0.06, 0.02 + impact.force * 0.004);
         }
         playImpact(impact.force);
-        // Visual feedback no carro (leve flash de cor)
-        car.traverse((obj: any) => {
-          if (obj.material?.emissive) {
-            const m = obj.material;
-            const prev = m.emissive.getHex();
-            m.emissive.setHex(0x442222);
-            setTimeout(() => m.emissive.setHex(prev), 100);
-          }
-        });
 
       }
     }
