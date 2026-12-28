@@ -1,0 +1,24 @@
+.speed-trap {
+  position: absolute;
+  z-index: 5;
+  top: 50px;
+  left: 50%;
+  translate: 0;
+  width: 132px;
+  margin-left: -66px;
+  color: #fff;
+  font: 600 13px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow: var(--lift);
+  pointer-events: none;
+}
+.speed-trap[hidden] { display: none; }
+.speed-trap span { font-style: italic; font-weight: 800; letter-spacing: .14em; opacity: .85; }
+.speed-trap p { margin: 2px 0 4px; font-size: 15px; }
+.speed-trap strong { font: italic 800 34px/1 var(--display); }
+.speed-trap em { display: inline-block; padding: 2px 7px; border-radius: 2px; background: rgba(5, 8, 14, .5); font-weight: 700; }
+.speed-trap.is-record em { background: #c77dff; color: #05080e; text-shadow: none; }
+/* No Editar layout ele aparece sempre, para poder ser movido. */
+.is-editing-layout .speed-trap[hidden] { display: block; }
+@media (orientation: portrait) and (max-width: 900px) { .speed-trap, .is-editing-layout .speed-trap[hidden] { display: none; } }

@@ -50,6 +50,8 @@ import { RaceResultPanel } from './ui/RaceResultPanel';
 import { DRY, WET } from './racing/roadGrip';
 import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
+import { SpeedTrap } from './racing/speedTrap';
+import { SpeedTrapPanel } from './ui/SpeedTrapPanel';
 import { ScreenTransition } from './ui/ScreenTransition';
 import { GraphicsOptions } from './ui/GraphicsOptions';
 import { Lobby, type LobbyView } from './lobby/Lobby';
@@ -236,6 +238,8 @@ async function startGame() {
     flashback.reset();
     engineAudio.engineer.reset();
     odometer.reset();
+    speedTrap.reset();
+    speedTrapPanel.hide();
     tower.reset();
     lapTimer.resetRun();
     seedSectors();
@@ -255,9 +259,13 @@ async function startGame() {
   const carId = (): CarId => (vehicle instanceof Gt3Vehicle ? vehicle.car.spec.id : 'gt3');
   const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
+  const trapKey = (rain: boolean) => `racing-lab-speed-trap-${track.id}${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
+  const speedTrap = new SpeedTrap(track.nodes.length * track.spacing, trapKey(wet));
+  const speedTrapPanel = new SpeedTrapPanel(sceneElement);
   /** Recordes do carro e do tempo (seco ou chuva) de agora. */
   function useRecords() {
     lapTimer.useRecord(recordKey(wet));
+    speedTrap.useRecord(trapKey(wet));
     seedSectors();
   }
   function seedSectors() {
@@ -1137,6 +1145,15 @@ async function startGame() {
       if (pack?.active) vehicle.setGhost(true);
     }
     if (running) trial?.update(delta, lapState, meters, state.speedKmh);
+    // Na tomada de tempo o carro chega à linha sozinho: a velocidade não seria do jogador.
+    if (flashback.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen || session.finished) {
+      speedTrap.reset();
+      speedTrapPanel.hide();
+    } else if (running) {
+      speedTrapPanel.tick(delta);
+      const reading = speedTrap.update(meters, state.speedKmh, !lapTimer.isRewound);
+      if (reading) speedTrapPanel.show(reading);
+    }
     if (running && !raceStart.held) tower.tick(delta);
     // O engenheiro de rádio fica calado na classificação, na tomada de tempo, nos menus e com o jogo parado.
     if (!running || flashback.active || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {

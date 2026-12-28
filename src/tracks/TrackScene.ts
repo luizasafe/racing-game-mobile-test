@@ -6,6 +6,7 @@ import { addBarriers, addGrassTufts } from './Trackside';
 import { addGrandstands } from './Grandstands';
 import { addCity, addPitBuilding, addTerrain, createCity } from './Surroundings';
 import { addTrees } from './Trees';
+import { SPEED_TRAP_METERS } from '../racing/speedTrap';
 import { createGroundMaterials } from '../graphics/groundMaterials';
 
 const CORNER = 1 / 130;
@@ -19,6 +20,20 @@ function boardTexture(text: string) {
   context.fillStyle = '#15181d'; context.font = '800 52px -apple-system, sans-serif';
   context.textAlign = 'center'; context.textBaseline = 'middle';
   context.fillText(text, 64, 51);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function radarTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 128;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = '#14171c'; context.fillRect(0, 0, 256, 128);
+  context.strokeStyle = '#ffb320'; context.lineWidth = 10; context.strokeRect(5, 5, 246, 118);
+  context.fillStyle = '#f4f4ef'; context.font = 'italic 900 62px -apple-system, sans-serif';
+  context.textAlign = 'center'; context.textBaseline = 'middle';
+  context.fillText('RADAR', 128, 67, 220);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -115,6 +130,15 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
     post.castShadow = true;
     scene.add(post);
   }
+
+  // Placa do radar, sobre o muro da esquerda, de frente para quem vem.
+  const trap = nodes[Math.round(SPEED_TRAP_METERS / track.spacing)];
+  const trapPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3, 0.16), steel);
+  place(trapPost, trap, trap.wallLeft + 0.3, 1.5);
+  trapPost.castShadow = true;
+  const trapSign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ map: radarTexture(), ...double }));
+  place(trapSign, trap, trap.wallLeft + 0.3, 3.4);
+  scene.add(trapPost, trapSign);
 
   // Placas de distância antes das freadas fortes, do lado de fora da curva.
   const boardGeometry = new THREE.PlaneGeometry(1.9, 1.4);

@@ -1,3 +1,11 @@
+## [0.87.0] — 2026-12-28
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Radar de velocidade no fim da reta principal, 130 m depois da linha e antes da freada do S do Senna, com uma placa na beira da pista.
+- Ao passar, um aviso no alto da tela mostra a velocidade e o recorde por 4 s; batendo o recorde, ele fica roxo.
+- O recorde fica salvo no aparelho por carro (os GT3 juntos), separado no seco e na chuva. Volta com flashback não vale recorde. Na tomada de tempo o radar não aparece, porque o carro chega à linha sozinho.
+- O aviso pode ser movido em Editar layout.
+
 ## [0.86.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
 
