@@ -1,3 +1,10 @@
+## [0.87.0] — 2026-12-28
+**Status: implementada; lógica e aparência verificadas no computador — teste do Asafe no iPhone pendente**
+
+- A pedido do Asafe: aviso de volta mais rápida, com faixa roxa no alto da tela por 5 segundos, como na F1. Mostra o nome e o tempo.
+- Na corrida com adversários vale a melhor volta entre todos os carros. Sozinho, aparece como "Seu novo recorde" quando você bate o seu melhor tempo.
+- Volta com flashback não conta. Na classificação e na tomada de tempo não aparece, porque elas já mostram o tempo.
+
 ## [0.86.0] — 2026-12-27
 **Status: implementada e verificada no navegador do computador — teste do Asafe pendente**
 
