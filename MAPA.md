@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.87.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.88.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -82,6 +82,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## HUD
 - Velocidade, giro, marcha e mapa: `src/ui/DriveHud.ts` e `DriveHud.css`. Posição, volta, setores S1/S2/S3 e última e melhor volta: `src/ui/LapPanel.ts` e `.css`. Botões do alto à direita: `src/style.css`.
+- Aviso roxo de volta mais rápida: a conta (jogador pelo cronômetro, os outros pelos metros) em `src/racing/FastestLap.ts`, a faixa em `src/ui/FastestLapNotice.ts` e `.css`; ligados em `main.ts` (`fastestLap`).
 - Tabela de tempos ao vivo (quem está à frente e atrás), dentro do painel de voltas: `src/ui/TimingTower.ts` e `TimingTower.css`; a conta dos segundos é `src/racing/gapClock.ts`. Os carros são juntados em `towerCars` (`main.ts`).
 - FPS e quadro: `src/diagnostics/FpsDisplay.ts`, `FrameBudget.ts`.
 - Gravação de telemetria: `src/diagnostics/TelemetryRecorder.ts`.
