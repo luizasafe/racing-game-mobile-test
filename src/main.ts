@@ -50,6 +50,8 @@ import { RaceResultPanel } from './ui/RaceResultPanel';
 import { DRY, WET } from './racing/roadGrip';
 import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
+import { SpeedTrap } from './racing/speedTrap';
+import { SpeedTrapPanel } from './ui/SpeedTrapPanel';
 import { ScreenTransition } from './ui/ScreenTransition';
 import { GraphicsOptions } from './ui/GraphicsOptions';
 import { Lobby, type LobbyView } from './lobby/Lobby';
@@ -58,6 +60,8 @@ import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakeReverse } from './input/BrakeReverse';
 import { Rumble } from './input/Rumble';
 import { LapPanel } from './ui/LapPanel';
+import { FastestLap } from './racing/FastestLap';
+import { FastestLapNotice } from './ui/FastestLapNotice';
 import { DriveHud } from './ui/DriveHud';
 import { LayoutEditor } from './ui/LayoutEditor';
 import { Bindings, type Device } from './input/bindings';
@@ -236,7 +240,11 @@ async function startGame() {
     flashback.reset();
     engineAudio.engineer.reset();
     odometer.reset();
+    speedTrap.reset();
+    speedTrapPanel.hide();
     tower.reset();
+    fastestLap.reset();
+    fastestNotice.hide();
     lapTimer.resetRun();
     seedSectors();
     recorder.restart();
@@ -255,9 +263,13 @@ async function startGame() {
   const carId = (): CarId => (vehicle instanceof Gt3Vehicle ? vehicle.car.spec.id : 'gt3');
   const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
+  const trapKey = (rain: boolean) => `racing-lab-speed-trap-${track.id}${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
+  const speedTrap = new SpeedTrap(track.nodes.length * track.spacing, trapKey(wet));
+  const speedTrapPanel = new SpeedTrapPanel(sceneElement);
   /** Recordes do carro e do tempo (seco ou chuva) de agora. */
   function useRecords() {
     lapTimer.useRecord(recordKey(wet));
+    speedTrap.useRecord(trapKey(wet));
     seedSectors();
   }
   function seedSectors() {
@@ -267,6 +279,8 @@ async function startGame() {
   }
   const tower = new TimingTower(track.nodes.length * track.spacing);
   const lapPanel = new LapPanel(sceneElement, ...(rival ? [rival.noticeRow] : []), tower.element);
+  const fastestLap = new FastestLap(track.nodes.length * track.spacing);
+  const fastestNotice = new FastestLapNotice(sceneElement);
   let lastLapUiUpdate = 0;
   const session = new RaceSession(track.nodes.length * track.spacing);
   const odometer = createOdometer(track);
@@ -374,12 +388,12 @@ async function startGame() {
   /** Tudo o que o flashback precisa devolver, como está neste quadro. */
   function takeMoment(): Moment {
     const bodies = [vehicle, ...(rival?.body ? [rival.body] : []), ...(pack?.bodies ?? [])];
-    const parts = [odometer.remember(), lapTimer.remember(), session.remember(), tower.remember(), ...(rival ? [rival.remember()] : []), ...(pack ? [pack.remember()] : [])];
+    const parts = [odometer.remember(), lapTimer.remember(), session.remember(), tower.remember(), fastestLap.remember(), ...(rival ? [rival.remember()] : []), ...(pack ? [pack.remember()] : [])];
     const recording = recorder.remember();
     return {
       cars: bodies.map((body) => ({ body, memory: body.remember() })),
       restore: () => { for (const restore of parts) restore(); },
-      commit: () => { recording(); tower.forgetFuture(); tyreMarks.lift(); },
+      commit: () => { recording(); tower.forgetFuture(); fastestNotice.hide(); tyreMarks.lift(); },
     };
   }
   const menu = new SettingsMenu(sceneElement, (open) => {
@@ -1127,9 +1141,10 @@ async function startGame() {
     // No flashback o carro é desenhado entre dois pontos guardados: passar pela linha ali não conta.
     const lapState = flashback.active ? lapTimer.snapshot() : lapTimer.update(state.position, running ? delta : 0);
     const meters = odometer.update(state.position);
+    const racers = online?.connected ? online.rivals : pack?.active ? pack.racers : rival ? [{ id: 0, name: 'Rival', meters: rival.raceMeters }] : [];
     if (running && session.update(delta, {
       lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
-      others: online?.connected ? online.rivals : pack?.active ? pack.racers : rival ? [{ id: 0, name: 'Rival', meters: rival.raceMeters }] : [],
+      others: racers,
       clockMs: online?.clockMs,
     })) {
       showResult();
@@ -1137,6 +1152,27 @@ async function startGame() {
       if (pack?.active) vehicle.setGhost(true);
     }
     if (running) trial?.update(delta, lapState, meters, state.speedKmh);
+    // Na tomada de tempo o carro chega à linha sozinho: a velocidade não seria do jogador.
+    if (flashback.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen || session.finished) {
+      speedTrap.reset();
+      speedTrapPanel.hide();
+    } else if (running) {
+      speedTrapPanel.tick(delta);
+      const reading = speedTrap.update(meters, state.speedKmh, !lapTimer.isRewound);
+      if (reading) speedTrapPanel.show(reading);
+    }
+    // Na classificação e na tomada de tempo a tela própria já diz o tempo.
+    if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
+      fastestNotice.hide();
+    } else if (running && !flashback.active && !raceStart.held) {
+      fastestNotice.tick(delta);
+      const others = racers.filter(({ meters: ran }) => ran !== null);
+      const fastest = fastestLap.update({
+        clockMs: session.timeMs, laps: session.totalLaps, lap: lapState.lap, lastLapMs: lapState.lastLapMs,
+        rewound: lapTimer.lastLapRewound, bestLapMs: lapState.bestLapMs, others,
+      });
+      if (fastest) fastestNotice.show(fastest, others.length === 0);
+    }
     if (running && !raceStart.held) tower.tick(delta);
     // O engenheiro de rádio fica calado na classificação, na tomada de tempo, nos menus e com o jogo parado.
     if (!running || flashback.active || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
