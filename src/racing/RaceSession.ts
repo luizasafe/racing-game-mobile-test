@@ -51,8 +51,9 @@ export class RaceSession {
   private readonly finishers = new Map<number, { name: string; timeMs: number }>();
   private result: RaceResult | null = null;
   private position: number | null = null;
-  /** Lugar no grid, lido no primeiro quadro com a corrida andando. */
+  /** Lugar no grid, lido no primeiro quadro com a corrida andando; `null` se largou lado a lado. */
   private startPosition: number | null = null;
+  private gridRead = false;
 
   constructor(private readonly trackLength: number) {}
 
@@ -67,6 +68,7 @@ export class RaceSession {
     this.result = null;
     this.position = null;
     this.startPosition = null;
+    this.gridRead = false;
   }
 
   /** As luzes apagaram. */
@@ -128,7 +130,12 @@ export class RaceSession {
     const racing = others.filter(({ id, meters: ran }) => ran !== null && !this.finishers.has(id));
     this.position = racing.length + this.finishers.size === 0 ? null
       : 1 + this.finishers.size + racing.filter((racer) => racer.meters! > meters).length;
-    if (this.startPosition === null && this.laps && this.position !== null) this.startPosition = this.position;
+    if (!this.gridRead && this.laps && this.position !== null) {
+      this.gridRead = true;
+      // Lado a lado ninguém está na frente: centímetros não viram posição de largada.
+      const sideBySide = racing.some((racer) => Math.abs(racer.meters! - meters) < 1);
+      this.startPosition = sideBySide ? null : this.position;
+    }
 
     if (!this.laps || this.lap <= this.laps) return false;
     this.result = { laps: this.laps, position: null, timeMs: this.clockMs, lapTimesMs: [...this.lapTimes], others: [], startPosition: this.startPosition };

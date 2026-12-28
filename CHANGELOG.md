@@ -1,3 +1,10 @@
+## [0.91.1] — 2026-12-28
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
+
+- Nos menus, rolar uma lista duas vezes seguidas começando em um texto não trava mais a segunda rolagem (vinha da v0.89.0, o bloqueio da lupa).
+- A linha "Posições" do resultado não aparece quando a largada é lado a lado: antes, centímetros decidiam quem "largou na frente".
+- As novidades do jogo agora contam o que entrou na v0.91.0.
+
 ## [0.91.0] — 2026-12-28
 **Status: implementada e compilada; teste no navegador e no iPhone do Asafe pendentes**
 
