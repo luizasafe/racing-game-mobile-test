@@ -201,7 +201,7 @@ export class CareerPanel {
     const body = this.tab === 'events' ? this.eventList(category) : this.tab === 'garage' ? this.garage(category)
       : `<div class="career-note"><strong>Em breve</strong><p>Aqui você vai poder melhorar motor, freios e pneus do seu carro. Por enquanto, ele corre como saiu da oficina.</p></div>`;
     return `<h2>${category.name}</h2><div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>
-      ${this.tab === 'garage' ? '<div class="career-colours"><span>Cor</span><div data-colours></div></div>' : ''}
+      ${this.tab === 'garage' ? '<div class="career-colours"><div data-colours></div></div>' : ''}
       <div class="career-body">${body}</div>
       <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
         ${this.tab === 'events' ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : this.continueButton(this.raceTab)}</div>`;

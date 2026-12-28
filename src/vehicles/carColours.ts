@@ -13,6 +13,19 @@ export const CAR_COLOURS = {
 
 export type ColourId = keyof typeof CAR_COLOURS;
 
+/** Número escolhido pelo jogador: sempre dois algarismos. */
+export const isCarNumber = (value: unknown): value is string => typeof value === 'string' && /^\d\d$/.test(value);
+
+const numbered = new Map<string, Team>();
+/** Equipe de uma cor com o número escolhido; sem número, o da própria cor. A mesma escolha dá sempre o mesmo objeto, para o carro não ser repintado à toa. */
+export function teamFor(colour: ColourId, number?: string | null): Team {
+  const { team } = CAR_COLOURS[colour];
+  if (!number) return team;
+  let own = numbered.get(colour + number);
+  if (!own) numbered.set(colour + number, own = { ...team, number, custom: true });
+  return own;
+}
+
 /** Também é a cor de cada lugar da sala: o terceiro é verde e o quarto, vermelho. */
 export const COLOUR_IDS = Object.keys(CAR_COLOURS) as ColourId[];
 

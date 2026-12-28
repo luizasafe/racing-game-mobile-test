@@ -116,8 +116,8 @@ export class OnlineRace {
     return this.connected ? this.room.players.filter(({ slot }) => slot !== this.room.slot).map(({ colour }) => colour) : [];
   }
 
-  wishColour(colour: ColourId | null) {
-    this.room.wishColour(colour);
+  wishColour(colour: ColourId | null, number: string | null) {
+    this.room.wishColour(colour, number);
   }
 
   /** Este jogador cruzou a linha final. */
@@ -274,7 +274,7 @@ export class OnlineRace {
   /** Alguém entrou, saiu ou trocou de cor. */
   private playersChanged() {
     const { room, here, friends, panel, racing } = this;
-    const now = new Map(room.players.filter(({ slot }) => slot !== room.slot).map(({ slot, colour }) => [slot, colour]));
+    const now = new Map(room.players.filter(({ slot }) => slot !== room.slot).map((player) => [player.slot, player]));
     const tell = (colour: ColourId, news: string) => { if (!panel.open) panel.notify(`O carro ${CAR_COLOURS[colour].label.toLowerCase()} ${news}`); };
     let moved = false, arrived = false;
     for (const slot of here) {
@@ -285,9 +285,9 @@ export class OnlineRace {
       moved = true;
       tell(friend.colour, 'saiu ou perdeu a ligação.');
     }
-    for (const [slot, colour] of now) {
+    for (const [slot, { colour, number }] of now) {
       const friend = friends.get(slot) ?? this.createFriend(slot, colour);
-      if (friend.colour !== colour) friend.repaint(colour);
+      if (friend.colour !== colour || friend.number !== number) friend.repaint(colour, number);
       if (here.has(slot)) continue;
       here.add(slot);
       moved = arrived = true;

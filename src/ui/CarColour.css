@@ -14,3 +14,23 @@
 .colour-picker.colour-picker button:disabled { opacity: .25; }
 .settings-row .colour-picker { gap: 5px; }
 .settings-row .colour-picker.colour-picker button { width: 28px; height: 28px; }
+/* O número, como uma placa: cada algarismo é um botão. */
+.car-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.number-picker { display: flex; align-items: center; gap: 3px; }
+.number-picker[hidden] { display: none; }
+.number-picker span { margin-right: 3px; color: rgba(255, 255, 255, .8); font: 600 16px/1 var(--display); }
+.number-picker.number-picker button {
+  flex: none;
+  width: 27px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: #f3f4f6;
+  color: #101214;
+  font: italic 800 22px/1 var(--display);
+  touch-action: manipulation;
+}
+.settings-row .car-picker { justify-content: flex-end; }

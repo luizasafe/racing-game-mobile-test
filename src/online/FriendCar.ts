@@ -5,7 +5,7 @@ import type { VehicleState } from '../physics/VehicleBody';
 import { drawOpponent } from '../racing/Rival';
 import type { Track } from '../tracks/Track';
 import type { Gt3Car } from '../vehicles/Gt3Car';
-import { CAR_COLOURS, type ColourId } from '../vehicles/carColours';
+import { CAR_COLOURS, teamFor, type ColourId } from '../vehicles/carColours';
 
 /** O que cada aparelho conta sobre o próprio carro. */
 export interface CarReport {
@@ -49,6 +49,8 @@ export class FriendCar {
   private total: number | null = null;
   private ghost = false;
   colour: ColourId = 'laranja';
+  /** Número que o amigo escolheu; sem ele, o da cor. */
+  number: string | undefined;
 
   private readonly visuals = new Map<Gt3Id, Gt3Car>();
   private visual: Gt3Car;
@@ -65,9 +67,10 @@ export class FriendCar {
     return `Carro ${CAR_COLOURS[this.colour].label.toLowerCase()}`;
   }
 
-  repaint(colour: ColourId) {
+  repaint(colour: ColourId, number?: string) {
     this.colour = colour;
-    for (const visual of this.visuals.values()) visual.repaint(CAR_COLOURS[colour].team);
+    this.number = number;
+    for (const visual of this.visuals.values()) visual.repaint(teamFor(colour, number));
   }
 
   /** Troca a carroceria quando chega a notícia de que ele dirige outro GT3. */
@@ -75,6 +78,7 @@ export class FriendCar {
     if (this.visuals.get(model) === this.visual) return;
     const { object } = this.visual;
     this.visual = this.visuals.get(model) ?? this.createVisual(this.colour, model);
+    this.visual.repaint(teamFor(this.colour, this.number));
     this.visuals.set(model, this.visual);
     this.visual.object.visible = object.visible;
     this.visual.object.position.copy(object.position);
