@@ -337,7 +337,17 @@ export class Gt3Vehicle extends VehicleBody {
       };
       const normal = hit.normal.y < 0 ? { x: -hit.normal.x, y: -hit.normal.y, z: -hit.normal.z } : hit.normal;
       const closing = point.x * normal.x + point.y * normal.y + point.z * normal.z;
-      const load = Math.max(0, compression * suspension.spring - closing * suspension.damper);
+      // Transferência de peso (longitudinal + lateral)
+      const longAccel = this.chassis.linvel().z * 0.15; // aproximação simples
+      const latAccel = this.chassis.linvel().x * 0.12;
+      const isFront = spec.front;
+      const isLeft = index % 2 === 0;
+      let transfer = 0;
+      // Longitudinal: freia = mais carga na frente, acelera = mais na traseira
+      transfer += isFront ? -longAccel * 0.35 : longAccel * 0.35;
+      // Lateral: curva à direita = mais carga na esquerda
+      transfer += isLeft ? latAccel * 0.28 : -latAccel * 0.28;
+      const load = Math.max(0, compression * suspension.spring - closing * suspension.damper + transfer * staticLoad * 0.4);
       if (load === 0) return;
 
       const angle = spec.front ? steerAngle : 0, c = Math.cos(angle), s = Math.sin(angle);
