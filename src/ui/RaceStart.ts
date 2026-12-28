@@ -64,7 +64,7 @@ export class RaceStart {
     this.menu.className = 'start-menu';
     this.menu.innerHTML = `<h2>Racing <span>Lab</span><small>v${__APP_VERSION__}</small></h2>
       <div class="start-corner">
-        <button type="button" class="start-car" hidden aria-label="Escolher carro"><b></b><svg viewBox="0 0 9 14" aria-hidden="true"><path d="M1.500 1.500L7 7l-5.500 5.500" fill="none" stroke="currentColor" stroke-width="2.200"/></svg></button>
+        <button type="button" class="start-car" hidden aria-label="Escolher carro"><b></b>${icon('garage')}</button>
         <button type="button" class="start-settings" aria-label="Configurações">${icon('gear')}</button>
       </div>
       <button type="button" class="lobby-go start-race"></button>`;
@@ -96,6 +96,8 @@ export class RaceStart {
   }
 
   private showMode() {
+    this.menu.classList.add('is-switching');
+    setTimeout(() => this.menu.classList.remove('is-switching'), 180);
     const { id, button } = this.row.mode;
     this.menu.dataset.mode = id;
     this.menu.querySelector('.start-race')!.textContent = button;

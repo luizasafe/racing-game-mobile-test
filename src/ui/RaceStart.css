@@ -1,5 +1,6 @@
 /* Menu de abertura: a garagem ao fundo, os modos em fila embaixo e quase nada mais. */
 .start-menu {
+  transition: opacity 0.18s ease;
   position: absolute;
   z-index: 8;
   inset: 0;
@@ -9,6 +10,7 @@
   background: linear-gradient(0deg, rgba(4, 4, 7, .72), rgba(4, 4, 7, 0) 38%);
 }
 .start-menu:active { cursor: grabbing; }
+.start-menu.is-switching { opacity: 0.55; }
 .start-menu[hidden], .start-lights[hidden] { display: none; }
 .start-menu h2 {
   position: absolute;
@@ -72,6 +74,7 @@
 .start-menu .lobby-go::after, .garage-screen .lobby-go::after { right: 6px; bottom: 2px; left: 6px; }
 /* A garagem ainda carregando: tela escura em vez da pista. */
 .is-lobby-loading .start-menu { background: #07080b; }
+  transition: opacity 0.18s ease;
 
 /* Botões e título da sala online. */
 .start-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 248px; }
