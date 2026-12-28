@@ -620,6 +620,7 @@ async function startGame() {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
       preview: (id) => { useCar(id); lineUp(); },
       team: (id) => teamOf(id),
+      onSelect: () => lobby?.pulseMap(),
       race: (category, event) => {
         travel(() => {
           careerRace = { category, event };
