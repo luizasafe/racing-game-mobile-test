@@ -1,20 +1,20 @@
 /* Carreira — Minimal Clean */
 .career { background: linear-gradient(90deg, rgba(5, 6, 10, .88) 22%, rgba(5, 6, 10, .55) 46%, rgba(5, 6, 10, 0) 70%); }
-.career .setup-card { width: min(380px, 52%); padding: 18px 16px 14px; }
+.career .setup-card { width: min(360px, 50%); padding: 22px 18px 16px; background: transparent; }
 .career-body { display: flex; flex-direction: column; gap: 2px; min-height: 0; margin: 0 -8px; padding: 4px 8px; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; }
 .career-body > * { flex-shrink: 0; }
-.career strong { display: block; width: fit-content; color: #fff; font: italic 600 18px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.career strong { display: block; width: fit-content; color: #f0f2f5; font: italic 500 17px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .career small { display: block; margin-top: 1px; color: #9aa3b5; font: 500 13px/1.25 var(--display); text-transform: none; }
 .career em { margin-left: auto; color: #d0d6e0; font: italic 600 15px/1 var(--display); text-transform: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .setup-card :is(.career-category, .career-event) { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
 .career :is(.career-category, .career-event) > span { white-space: normal; }
 .setup-card .career-category { min-height: 52px; color: #fff; }
 .career-category svg { width: 36px; height: 36px; flex: none; opacity: 0.9; }
-.career .career-category strong { font-size: 26px; font-weight: 700; }
+.career .career-category strong { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); }
 .career-futures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
 .career-future { padding: 4px 0; }
 .career-future strong { font-size: 13px; font-weight: 600; }
-.career-tabs { display: flex; align-items: center; gap: 0 18px; margin: 6px 0 8px; }
+.career-tabs { display: flex; align-items: center; gap: 0 22px; margin: 10px 0 12px; }
 .pad-hint { display: none; padding: 1px 5px; border: 1px solid rgba(255,255,255,.15); border-radius: 4px; color: #8a93a5; font: 600 12px/1.1 var(--display); font-style: normal; }
 .is-gamepad .pad-hint { display: inline-block; }
 .pad-hint.is-left::after { content: "L1"; }
@@ -74,3 +74,7 @@
 .career-category .trophy { width: 26px; height: 32px; margin-left: auto; }
 .career-category .trophy + em { margin-left: 0; }
 .season-end .trophy { width: 48px; height: 56px; filter: drop-shadow(0 0 6px rgba(255, 170, 60, .4)); }
+
+.career-tabs button { font-weight: 500; letter-spacing: 0.03em; }
+.career-event { opacity: 0.85; }
+.career-event[aria-pressed="true"] { opacity: 1; }
