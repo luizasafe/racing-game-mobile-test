@@ -65,8 +65,9 @@ export class AdaptiveResolution {
   }
 
   get pixelRatio() {
-    if (this.fixed !== null) return window.devicePixelRatio * this.fixed;
-    return Math.min(FINEST, this.quality.resolutions[this.level]);
+    const base = this.fixed !== null ? window.devicePixelRatio * this.fixed : Math.min(FINEST, this.quality.resolutions[this.level]);
+    // Clamp a 2x no mobile (recomendação da skill Three.js Game Dev) para poupar bateria e GPU no iPhone.
+    return IS_COMPUTER ? base : Math.min(base, 2);
   }
 
   private apply() {
