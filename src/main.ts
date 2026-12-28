@@ -92,6 +92,12 @@ document.addEventListener('dragstart', (e) => e.preventDefault());
 // user-select desativado. Cancelamos apenas o toque que inicia o segundo tap;
 // os controles recebem touchstart diretamente para manter a pilotagem funcional.
 let lastTouchStart = 0;
+// Onde o último toque começou e se virou um arrasto (rolagem de lista).
+let touchX = 0, touchY = 0, dragged = false;
+document.addEventListener('touchmove', (event) => {
+  const touch = event.touches[0];
+  if (touch && Math.hypot(touch.clientX - touchX, touch.clientY - touchY) > 10) dragged = true;
+}, { capture: true, passive: true });
 document.addEventListener('touchstart', (event) => {
   // Impede a lupa/seleção do Safari quando um segundo dedo entra na tela,
   // sem impedir que o touchstart continue chegando ao botão pressionado.
@@ -100,15 +106,19 @@ document.addEventListener('touchstart', (event) => {
     return;
   }
   if (event.touches.length !== 1) return;
+  const afterDrag = dragged;
+  dragged = false;
+  ({ clientX: touchX, clientY: touchY } = event.touches[0]);
   // Nos menus, toques rápidos em botões (+ e -, abas, linhas) precisam funcionar.
   // Texto solto nesses menus não é botão: nele o segundo toque é cancelado, para
   // o Safari não abrir a lupa de seleção (o balão que aparecia perto de "Som").
+  // Depois de um arrasto não é toque duplo: cancelar travaria a próxima rolagem.
   const target = event.target as Element;
   const inMenu = target.closest('.gear-button, .flashback-button, .flashback-panel, .restart-confirm, .settings-overlay, .start-menu, .garage-screen, .online-panel, .race-setup, .layout-editor');
   const isControl = target.closest('button, a, input, select, textarea, label, [role="button"], [data-do]');
   const now = performance.now();
   const quick = now - lastTouchStart < 500;
-  if (quick && event.cancelable && !(inMenu && isControl)) {
+  if (quick && event.cancelable && !(inMenu && (isControl || afterDrag))) {
     event.preventDefault();
   }
   lastTouchStart = now;
