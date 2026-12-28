@@ -463,6 +463,14 @@ async function startGame() {
     if (online?.connected) swap();
     else void transition.run(() => { swap(); lobby?.arrive(back); }, back);
   }
+  
+  // Feedback de batida: flash vermelho + tremor leve
+  const hitFlash = document.createElement('div');
+  hitFlash.className = 'hit-flash';
+  hitFlash.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:rgba(255,40,40,.35);opacity:0;z-index:40;transition:opacity .08s;';
+  document.body.append(hitFlash);
+  let hitShake = 0;
+
   const raceStart = new RaceStart(sceneElement, {
     prepare: () => { engineAudio.setMenu(false); raceSetup.close(); resultPanel.close(); lineUp(); },
     start: () => travel(openSetup),
@@ -1157,8 +1165,21 @@ async function startGame() {
     }
     state = state!;
     // Só treme quando é o jogador que está guiando.
-    const impact = vehicle.takeImpact();
-    if (running && !flashback.active && !stopped && !trial?.driving) rumble.update(delta, state.speedKmh, state.wheels, impact);
+const impact = vehicle.takeImpact();
+    if (running && !flashback.active && !stopped && !trial?.driving) {
+      rumble.update(delta, state.speedKmh, state.wheels, impact);
+      if (impact.force > 4) {
+        hitFlash.style.opacity = '1';
+        setTimeout(() => { hitFlash.style.opacity = '0'; }, 120);
+        hitShake = 0.18;
+      }
+    }
+    if (hitShake > 0) {
+      hitShake -= delta;
+      const s = Math.sin(hitShake * 40) * 0.04 * (hitShake / 0.18);
+      camera.position.x += s;
+      camera.position.y += s * 0.6;
+    }
     if (running) online?.report(state);
     // Pausado: o motor fica em marcha lenta.
     engineAudio.update(delta, paused ? { ...state, speedKmh: 0, drivetrain: undefined } : state, paused ? { ...input, accelerate: false } : input);
