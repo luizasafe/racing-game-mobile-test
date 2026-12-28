@@ -93,3 +93,31 @@
 .career-note strong {
   color: #9aa3b2;
 }
+
+/* Categorias como cards */
+.career-category {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 4px 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+.career-category:hover,
+.career-category:focus-visible,
+.career-category.pad-focus {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 122, 60, 0.4);
+}
+.career-category[aria-pressed="true"],
+.career-category:active {
+  background: rgba(255, 122, 60, 0.1);
+  border-color: rgba(255, 122, 60, 0.55);
+}
+.career-future {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 3px 0;
+}
