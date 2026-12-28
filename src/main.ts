@@ -473,22 +473,6 @@ async function startGame() {
   document.body.append(hitFlash);
   let hitShake = 0;
   let hitShakeIntensity = 0.03;
-  const impactSound = new Audio();
-  impactSound.volume = 0.35;
-  // Simple impact beep as fallback if no asset
-  const impactCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-  function playImpact(force: number) {
-    if (impactCtx.state !== 'running') void impactCtx.resume();
-    const o = impactCtx.createOscillator();
-    const g = impactCtx.createGain();
-    o.type = 'square';
-    o.frequency.value = 90 + force * 8;
-    g.gain.setValueAtTime(0.15, impactCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, impactCtx.currentTime + 0.12);
-    o.connect(g).connect(impactCtx.destination);
-    o.start();
-    o.stop(impactCtx.currentTime + 0.13);
-  }
   // Menu option for shake (stored in localStorage)
   let shakeEnabled = localStorage.getItem('racing-lab-hit-shake') !== '0';
 
@@ -1237,7 +1221,6 @@ const impact = vehicle.takeImpact();
           hitShake = 0.12;
           hitShakeIntensity = Math.min(0.06, 0.02 + impact.force * 0.004);
         }
-        playImpact(impact.force);
 
       }
     }
