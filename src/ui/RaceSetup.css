@@ -26,6 +26,30 @@
 .setup-card dl .is-you, .setup-card .is-you dt { color: var(--light); font-weight: 700; }
 .race-result .setup-card { width: min(300px, 100%); }
 
+/* Confete leve só na vitória. CSS puro, sem canvas ou Three.js. */
+.confetti-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9;
+}
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: 8px;
+  height: 12px;
+  background: var(--color);
+  border-radius: 1px;
+  animation: confetti-fall var(--duration) var(--delay) linear forwards;
+  will-change: transform;
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
 /* Na configuração e no resultado, sem os controles de pilotagem. */
 .is-race-setup:not(.is-editing-layout) :is(.touch-controls, .drive-cluster, .track-map, .lap-display, .gear-button, .camera-button),
 .is-race-result:not(.is-editing-layout) :is(.touch-controls, .drive-cluster, .track-map, .lap-display, .camera-button) { display: none; }
