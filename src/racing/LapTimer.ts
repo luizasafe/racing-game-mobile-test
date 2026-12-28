@@ -190,6 +190,11 @@ export class LapTimer {
     return () => { Object.assign(this, { previous, elapsedMs, running, lap, checkpoint, lastLapMs, rewound, lastLapRewound, sectors, lastSectors, splitMs }); };
   }
 
+  /** A volta em andamento não vale recorde, por causa de um flashback. */
+  get isRewound() {
+    return this.rewound;
+  }
+
   /** A volta em andamento passou por um flashback. */
   markRewound() {
     this.rewound = true;
