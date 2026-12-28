@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.91.1). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.92.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -24,7 +24,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## Fluxo da corrida
 - Escolha no `RaceSetup` → classificação opcional (`src/racing/Qualifying.ts`) → luzes de largada (`src/ui/RaceStart.ts`).
-- Corrida com voltas e posições: `src/racing/RaceSession.ts` (lugar do grid em `startPosition`, lido no primeiro quadro andando). Resultado, com a linha "Posições" (some quando a largada é lado a lado): `src/ui/RaceResultPanel.ts`.
+- Corrida com voltas e posições: `src/racing/RaceSession.ts` (lugar do grid em `startPosition`, lido no primeiro quadro andando). Resultado, com a linha "Posições" (some quando a largada é lado a lado): `src/ui/RaceResultPanel.ts`. Quando o jogador vence, confete CSS leve cai por ~4 s e some sozinho (sem canvas ou Three.js).
 - Cronômetro de voltas e setores: `src/racing/LapTimer.ts` (também os tempos, as cores e os recordes de setor mostrados na tela), `SectorClock.ts`, `SectorProfile.ts` (setores do adversário adaptativo).
 - Radar de velocidade no fim da reta principal: passagem e recorde em `src/racing/speedTrap.ts` (distância em `SPEED_TRAP_METERS`), aviso em `src/ui/SpeedTrapPanel.ts`, placa na pista em `src/tracks/TrackScene.ts`.
 - Posição na pista (metros desde a linha): `src/racing/trackPosition.ts`.

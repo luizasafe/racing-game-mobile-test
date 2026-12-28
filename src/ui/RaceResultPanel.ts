@@ -20,6 +20,7 @@ export class RaceResultPanel {
   private readonly againButton: HTMLElement;
   private readonly menuButton: HTMLElement;
   private readonly note: HTMLElement;
+  private confettiContainer: HTMLElement | null = null;
 
   constructor(private readonly parent: HTMLElement, actions: { again(): void; menu(): void }) {
     this.overlay.className = 'race-setup race-result';
@@ -63,6 +64,8 @@ export class RaceResultPanel {
     } else rows.push(...places);
     rows.push(...lapTimesMs.map((ms, i): [string, string] => [`Volta ${i + 1}`, formatLapTime(ms)]));
     this.open(position === null ? 'Bandeirada!' : position === 1 ? 'Você venceu!' : `Você chegou em ${position}º`, rows, next, careerNote);
+    // Confete só na vitória, e só uma vez por abertura da tela.
+    if (position === 1) this.celebrate();
   }
 
   /** Tomada de tempo com amigos; o tempo é nulo em quem ainda não terminou. */
@@ -95,8 +98,37 @@ export class RaceResultPanel {
     this.parent.classList.add('is-race-result');
   }
 
+  /** Confete leve só quando o jogador vence. Some sozinho. */
+  private celebrate() {
+    if (this.confettiContainer) return;
+    const container = document.createElement('div');
+    container.className = 'confetti-container';
+    container.setAttribute('aria-hidden', 'true');
+    // 48 pedaços: leve o bastante para o iPhone.
+    for (let i = 0; i < 48; i++) {
+      const piece = document.createElement('span');
+      piece.className = 'confetti-piece';
+      piece.style.setProperty('--x', `${(Math.random() * 100).toFixed(1)}%`);
+      piece.style.setProperty('--delay', `${(Math.random() * 0.6).toFixed(2)}s`);
+      piece.style.setProperty('--duration', `${(2.4 + Math.random() * 1.6).toFixed(2)}s`);
+      piece.style.setProperty('--color', ['#ff6b35', '#f7c948', '#4ecdc4', '#45b7d1', '#f9f871', '#ff9ff3'][i % 6]);
+      container.append(piece);
+    }
+    this.overlay.append(container);
+    this.confettiContainer = container;
+    // Remove depois da animação para não ficar no DOM.
+    setTimeout(() => {
+      container.remove();
+      this.confettiContainer = null;
+    }, 4500);
+  }
+
   close() {
     this.overlay.hidden = true;
     this.parent.classList.remove('is-race-result');
+    if (this.confettiContainer) {
+      this.confettiContainer.remove();
+      this.confettiContainer = null;
+    }
   }
 }
