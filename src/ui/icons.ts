@@ -6,6 +6,7 @@ const PATHS = {
   close: '<path d="M5 5l14 14M19 5L5 19"/>',
   pause: '<path d="M8.500 5v14M15.500 5v14"/>',
   video: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/>',
+  garage: '<path d="M3 10l9-7 9 7"/><path d="M5 10v9h14v-9"/><path d="M9 19v-6h6v6"/>',
 } as const;
 
 export type IconName = keyof typeof PATHS;
