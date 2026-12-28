@@ -79,3 +79,15 @@
 .season-end ~ :is(.career-hint, .season-race) small, .season-end ~ .career-hint { display: none; }
 /* No celular os dez cabem sem rolar. */
 @media (max-height: 460px) { .standings { font-size: 14.5px; line-height: 15px; } .standings .gap { font-size: 13px; } .season section h3 { font-size: 16px; margin-bottom: 2px; } }
+
+/* Estados bloqueados / Em breve: mais apagados e levemente desfocados */
+.career-future,
+.career-event:disabled,
+.career-note {
+  opacity: 0.52;
+  filter: grayscale(0.35) blur(0.35px);
+  pointer-events: none;
+}
+.career-event:disabled em {
+  opacity: 0.8;
+}
