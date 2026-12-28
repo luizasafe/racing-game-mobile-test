@@ -17,9 +17,20 @@
   white-space: nowrap;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease-out, filter 0.08s ease-out;
 }
 :where(.settings-panel, .setup-card, .start-card, .quali-card, .flashback-box, .layout-toolbar, .install-gate) button:not([data-colour]):active { color: #fff; }
 :is(.settings-panel, .setup-card) button:disabled { opacity: .4; }
+
+/* Feedback de toque / seleção: leve scale + brilho. Funciona no toque, teclado e controle. */
+:is(
+  .settings-panel, .setup-card, .start-card, .quali-card, .flashback-box,
+  .layout-toolbar, .install-gate
+) button:not([data-colour]):is(:active, :focus-visible, .pad-focus),
+.lobby-go:is(:active, :focus-visible, .pad-focus) {
+  transform: scale(0.97);
+  filter: brightness(1.15);
+}
 
 /* O botão principal de cada tela. */
 :is(.settings-panel .menu-primary, .setup-card .setup-go, .start-card .start-race, .quali-card [data-race], .flashback-box .main, .layout-toolbar [data-done], .install-gate .install-now, .settings-panel [data-telemetry-copy]) { color: #fff; }
