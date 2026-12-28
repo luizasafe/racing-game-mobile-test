@@ -1,50 +1,48 @@
+/* Painel de pneus estilo Automobilista 2 */
 .tire-panel {
   position: fixed;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
+  left: 10px;
+  bottom: 70px;
   z-index: 30;
   pointer-events: none;
-  width: 92px;
-  padding: 10px 6px;
-  background: rgba(8, 10, 16, 0.72);
-  border: 1px solid rgba(255, 122, 60, 0.25);
-  border-radius: 10px;
-  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  background: rgba(10, 12, 18, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  backdrop-filter: blur(3px);
 }
-.tire-car {
-  position: relative;
-  width: 72px;
-  height: 110px;
-  margin: 0 auto 6px;
-}
-.car-body {
-  position: absolute;
-  left: 18px;
-  top: 8px;
-  width: 36px;
-  height: 94px;
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: 6px;
+.tire-grid {
+  display: grid;
+  grid-template-columns: 28px 28px;
+  grid-template-rows: 36px 36px;
+  gap: 6px 10px;
+  justify-items: center;
 }
 .tire {
-  position: absolute;
-  width: 14px;
-  height: 22px;
+  width: 22px;
+  height: 32px;
   border-radius: 3px;
-  transition: background 0.25s, box-shadow 0.25s;
+  background: #2a3344;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.15);
 }
-.t-fl { left: 4px; top: 12px; }
-.t-fr { right: 4px; top: 12px; }
-.t-rl { left: 4px; bottom: 12px; }
-.t-rr { right: 4px; bottom: 12px; }
-.tire-labels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 8px;
-  font: 600 9px/1 var(--display, system-ui);
-  color: #9aa3b5;
+.tire::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: var(--fill, 100%);
+  background: var(--color, #4ade80);
+  transition: height 0.2s, background 0.2s;
+}
+.tire-label {
+  font: 700 8px/1 system-ui, sans-serif;
+  color: #a0a8b8;
   text-align: center;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  margin-top: 2px;
 }
+.tire-wrap { display: flex; flex-direction: column; align-items: center; }

@@ -1,23 +1,18 @@
-// Painel de pneus do Campeonato GT3
 export class TirePanel {
   readonly element = document.createElement('aside');
   private tires: HTMLElement[] = [];
-  private temps = [0.4, 0.4, 0.4, 0.4]; // 0 = frio, 0.5 = ideal, 1 = quente/gasto
-  private wear = [1, 1, 1, 1]; // 1 = 100%, 0 = 0%
+  private temps = [0.3, 0.3, 0.3, 0.3];
+  private wear = [1, 1, 1, 1];
 
   constructor() {
     this.element.className = 'tire-panel';
     this.element.hidden = true;
     this.element.innerHTML = `
-      <div class="tire-car">
-        <div class="tire t-fl"></div>
-        <div class="tire t-fr"></div>
-        <div class="tire t-rl"></div>
-        <div class="tire t-rr"></div>
-        <div class="car-body"></div>
-      </div>
-      <div class="tire-labels">
-        <span>FL</span><span>FR</span><span>RL</span><span>RR</span>
+      <div class="tire-grid">
+        <div class="tire-wrap"><div class="tire t0"></div><span class="tire-label">FL</span></div>
+        <div class="tire-wrap"><div class="tire t1"></div><span class="tire-label">FR</span></div>
+        <div class="tire-wrap"><div class="tire t2"></div><span class="tire-label">RL</span></div>
+        <div class="tire-wrap"><div class="tire t3"></div><span class="tire-label">RR</span></div>
       </div>`;
     this.tires = Array.from(this.element.querySelectorAll('.tire'));
     document.body.append(this.element);
@@ -27,39 +22,34 @@ export class TirePanel {
   hide() { this.element.hidden = true; }
 
   reset() {
-    this.temps = [0.35, 0.35, 0.35, 0.35];
+    this.temps = [0.28, 0.28, 0.28, 0.28];
     this.wear = [1, 1, 1, 1];
     this.update();
   }
 
-  /** temp: 0–1 (0 frio, 0.5 ideal, 1 quente), wear: 0–1 */
   set(index: number, temp: number, wear: number) {
     this.temps[index] = Math.max(0, Math.min(1, temp));
     this.wear[index] = Math.max(0, Math.min(1, wear));
     this.update();
   }
 
+  private colorFor(temp: number): string {
+    // AMS2 style: blue → cyan → green → yellow → orange → red
+    if (temp < 0.35) return '#60a5fa';          // frio (azul)
+    if (temp < 0.48) return '#22d3ee';          // aquecendo
+    if (temp < 0.62) return '#4ade80';          // ideal (verde)
+    if (temp < 0.75) return '#facc15';          // quente (amarelo)
+    if (temp < 0.88) return '#fb923c';          // muito quente
+    return '#f87171';                           // crítico (vermelho)
+  }
+
   private update() {
     this.tires.forEach((el, i) => {
       const t = this.temps[i];
       const w = this.wear[i];
-      // Cor: azul (frio) → verde (ideal) → vermelho (quente)
-      let r = 0, g = 0, b = 0;
-      if (t < 0.5) {
-        const k = t / 0.5;
-        r = Math.round(40 + 40 * k);
-        g = Math.round(80 + 140 * k);
-        b = Math.round(180 - 100 * k);
-      } else {
-        const k = (t - 0.5) / 0.5;
-        r = Math.round(80 + 160 * k);
-        g = Math.round(220 - 140 * k);
-        b = Math.round(80 - 60 * k);
-      }
-      // Intensidade baseada no wear
-      const alpha = 0.35 + 0.65 * w;
-      el.style.background = `rgba(${r},${g},${b},${alpha})`;
-      el.style.boxShadow = `0 0 8px rgba(${r},${g},${b},${alpha * 0.6})`;
+      el.style.setProperty('--color', this.colorFor(t));
+      // Altura do preenchimento = wear (100% = cheio)
+      el.style.setProperty('--fill', `${Math.round(w * 100)}%`);
     });
   }
 }
