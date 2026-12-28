@@ -30,6 +30,9 @@
 .setup-card .career-event:disabled { opacity: .45; }
 .career-event b { width: 16px; font: italic 800 24px/1 var(--display); }
 .career-hint { margin: 2px 0 0; color: #b4bccb; font: 600 14px/1.35 var(--display); }
+.career-colours .colour-picker { gap: 5px; }
+.career-colours .colour-picker.colour-picker button { width: 28px; height: 28px; }
+.career-colours .car-picker { gap: 8px 12px; }
 .career-colours { display: flex; align-items: center; justify-content: space-between; color: rgba(255, 255, 255, .8); font: 600 17px/1 var(--display); }
 .career-note { padding: 8px 0; }
 .career-note p { margin: 6px 0 0; color: #b4bccb; font: 600 16px/1.4 var(--display); }

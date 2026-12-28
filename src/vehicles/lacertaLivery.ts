@@ -10,8 +10,14 @@ const WIDTH_PX = 2048;
 const FONT = '-apple-system, "Helvetica Neue", Arial, sans-serif';
 
 const ACID = { ...CAR_COLOURS.verde.team, base: '#86c814', accent: '#86c814' };
+const acid = new Map<string, Team>([[ACID.number, ACID]]);
 /** No Lacerta, o verde do jogo é o verde-ácido do desenho original. */
-export const lacertaTeam = (team: Team): Team => (team.number === ACID.number ? ACID : team);
+export function lacertaTeam(team: Team): Team {
+  if (team.base !== CAR_COLOURS.verde.team.base) return team;
+  let own = acid.get(team.number);
+  if (!own) acid.set(team.number, own = { ...ACID, number: team.number, custom: true });
+  return own;
+}
 
 function toTexture(canvas: HTMLCanvasElement, anisotropy: number) {
   const texture = new THREE.CanvasTexture(canvas);
@@ -21,6 +27,20 @@ function toTexture(canvas: HTMLCanvasElement, anisotropy: number) {
 }
 
 type Point = [number, number];
+
+/** Número de corrida num círculo branco. */
+function number(c: CanvasRenderingContext2D, x: number, y: number, radius: number, value: string) {
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = '#f3f4f6';
+  c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2); c.fill();
+  c.scale(0.01, 0.01);
+  c.fillStyle = '#101214';
+  c.font = `italic 900 ${radius * 125}px ${FONT}`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(value, 0, radius * 8);
+  c.restore();
+}
 
 export function createLacertaLivery(anisotropy: number, team: Team, scale = 1) {
   const canvas = document.createElement('canvas');
@@ -72,6 +92,8 @@ export function createLacertaLivery(anisotropy: number, team: Team, scale = 1) {
     const [handle, height] = place(0.2, 0.735);
     c.beginPath(); c.roundRect(handle - 0.07, height - 0.011, 0.14, 0.022, 0.01); c.fill();
     pin(place(1.72, 0.7), 0.026);
+    // O desenho original não tem número: ele só aparece quando o jogador escolhe um.
+    if (team.custom) number(c, ...place(-0.3, 0.57), 0.16, team.number);
     c.restore();
   }
   return toTexture(canvas, anisotropy);

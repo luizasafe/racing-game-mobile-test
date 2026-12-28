@@ -71,7 +71,7 @@ import { ControlSettings } from './ui/ControlSettings';
 import { TimingTower, type TowerCar } from './ui/TimingTower';
 import { setupFullscreen } from './ui/fullscreen';
 import { CarColour } from './ui/CarColour';
-import { CAR_COLOURS } from './vehicles/carColours';
+import { CAR_COLOURS, teamFor } from './vehicles/carColours';
 import { showInstallGate } from './ui/InstallGate';
 import { BrakingGuide } from './racing/BrakingGuide';
 import { createRivalCar, Rival } from './racing/Rival';
@@ -439,7 +439,7 @@ async function startGame() {
     engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
   if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));
-  if (!classicCar) menu.add('car', settingsRow('Cor do carro', carColour.createPicker()));
+  if (!classicCar) menu.add('car', settingsRow('Cor e número', carColour.createPicker()));
   if (assists) {
     menu.add('driving',
       settingsRow('Ajuda de freio', savedSwitch('racing-lab-assist-brake', (on) => { assists.autoBrake = on; })),
@@ -467,7 +467,7 @@ async function startGame() {
   const garage = new GarageScreen(sceneElement, carColour.createPicker(), () => leaveGarage());
   function leaveGarage() {
     travel(() => {
-      online?.wishColour(carColour.of(gt3Choice()));
+      online?.wishColour(carColour.of(gt3Choice()), carColour.number);
       garage.close();
       raceStart.row.select(0);
       raceStart.row.measure();
@@ -788,7 +788,7 @@ async function startGame() {
     return (onlineReady ? online?.colour : undefined) ?? carColour.of(id) ?? 'laranja';
   }
   function teamOf(id: CarId) {
-    return CAR_COLOURS[ownColour(id)].team;
+    return teamFor(ownColour(id), carColour.number);
   }
   /** Os botões de cor e o painel da corrida passam a valer para este carro. */
   function paintFor(id: CarId) {
@@ -807,7 +807,7 @@ async function startGame() {
     carColour.show(ownColour(), online?.takenColours ?? []);
   }
   carColour.onChange = () => {
-    online?.wishColour(carColour.of(gt3Choice()));
+    online?.wishColour(carColour.of(gt3Choice()), carColour.number);
     repaintCars();
   };
   carColour.onChange();

@@ -1,6 +1,6 @@
 import type { DataConnection, Peer } from 'peerjs';
 import type { RaceMode } from '../ui/RaceStart';
-import { isColour, shareColours, type ColourId } from '../vehicles/carColours';
+import { isCarNumber, isColour, shareColours, type ColourId } from '../vehicles/carColours';
 
 // A sala: liga até quatro aparelhos sem servidor próprio. O serviço gratuito do
 // PeerJS só apresenta um ao outro; depois, os dados da corrida vão direto entre
@@ -35,10 +35,12 @@ export interface RoomPlayer {
   /** Lugar na sala e no grid; 0 é quem criou. */
   slot: number;
   colour: ColourId;
+  /** Número escolhido; ausente, vale o da cor. */
+  number?: string;
 }
 
 type Message = RaceMessage | { t: 'ping'; at: number } | { t: 'pong'; at: number; now: number } | { t: 'bye' | 'full' | 'version' }
-  | { t: 'players'; slot: number; players: RoomPlayer[] } | { t: 'colour'; colour: string | null };
+  | { t: 'players'; slot: number; players: RoomPlayer[] } | { t: 'colour'; colour: string | null; number?: string | null };
 
 interface Link {
   conn: DataConnection;
@@ -47,6 +49,8 @@ interface Link {
   slot: number;
   /** Cor que ele pediu. */
   colour: string | null;
+  /** Número do carro dele. */
+  number: string | null;
   /** Relógio acertado. */
   ready: boolean;
   lastHeard: number;
@@ -117,6 +121,7 @@ export class Room {
   private readonly links = new Map<string, Link>();
   private readonly seats = new Map<string, number>();
   private colour: string | null = null;
+  private number: string | null = null;
   private attempt: DataConnection | null = null;
   /** Muda a cada sala: respostas atrasadas de uma sala antiga são ignoradas. */
   private session = 0;
@@ -149,12 +154,13 @@ export class Room {
     return Math.max(0, ...[...this.links.values()].map((link) => bestClock(link)?.delay ?? 0));
   }
 
-  /** Cor pedida por este jogador; `null` aceita a do lugar dele. */
-  wishColour(colour: string | null) {
+  /** Cor pedida por este jogador (`null` aceita a do lugar dele) e o número do carro. */
+  wishColour(colour: string | null, number: string | null) {
     this.colour = colour;
+    this.number = number;
     if (!this.connected) return;
     if (this.role === 'host') this.seatPlayers();
-    else this.send({ t: 'colour', colour });
+    else this.send({ t: 'colour', colour, number });
   }
 
   create() {
@@ -318,7 +324,7 @@ export class Room {
   private call() {
     if (this.attempt || this.connected || !this.peer) return;
     const conn = this.peer.connect(PEER_PREFIX + this.code, {
-      reliable: true, serialization: 'json', metadata: { player: this.me, protocol: PROTOCOL, colour: this.colour },
+      reliable: true, serialization: 'json', metadata: { player: this.me, protocol: PROTOCOL, colour: this.colour, number: this.number },
     });
     if (!conn) return this.retryLater();
     this.attempt = conn;
@@ -337,7 +343,7 @@ export class Room {
       if (this.attempt !== conn) return;
       this.attempt = null;
       clearTimeout(this.attemptTimer);
-      this.adopt(conn, HOST, 0, null);
+      this.adopt(conn, HOST, 0, null, null);
     });
   }
 
@@ -351,11 +357,11 @@ export class Room {
   /** Alguém bateu na porta da sala. */
   private answer(conn: DataConnection) {
     const { session } = this;
-    const { player, protocol, colour } = (conn.metadata ?? {}) as { player?: unknown; protocol?: unknown; colour?: unknown };
+    const { player, protocol, colour, number } = (conn.metadata ?? {}) as { player?: unknown; protocol?: unknown; colour?: unknown; number?: unknown };
     conn.on('open', () => {
       if (session !== this.session) return conn.close();
       const id = String(player), slot = this.seatFor(id);
-      if (protocol === PROTOCOL && slot !== null) return this.adopt(conn, id, slot, typeof colour === 'string' ? colour : null);
+      if (protocol === PROTOCOL && slot !== null) return this.adopt(conn, id, slot, typeof colour === 'string' ? colour : null, isCarNumber(number) ? number : null);
       void conn.send({ t: protocol === PROTOCOL ? 'full' : 'version' } satisfies Message);
       setTimeout(() => conn.close(), 500);
     });
@@ -376,7 +382,7 @@ export class Room {
     return null;
   }
 
-  private adopt(conn: DataConnection, id: string, slot: number, colour: string | null) {
+  private adopt(conn: DataConnection, id: string, slot: number, colour: string | null, number: string | null) {
     this.dropLink(id);
     if (this.role === 'guest') clearTimeout(this.retryTimer);
     else this.seats.set(id, slot);
@@ -384,7 +390,7 @@ export class Room {
       negotiated: true, id: STATE_CHANNEL, ordered: false, maxRetransmits: 0,
     });
     states.binaryType = 'arraybuffer';
-    const link: Link = { conn, states, id, slot, colour, ready: false, lastHeard: now(), clocks: [] };
+    const link: Link = { conn, states, id, slot, colour, number, ready: false, lastHeard: now(), clocks: [] };
     const current = () => this.links.get(id) === link;
     states.onmessage = ({ data }) => {
       if (!current() || !link.ready || !(data instanceof ArrayBuffer) || data.byteLength % 8 || !data.byteLength) return;
@@ -440,13 +446,14 @@ export class Room {
       case 'players':
         if (host || !Array.isArray(message.players)) break;
         this.slot = message.slot;
-        this.players = message.players.filter((player) => Number.isInteger(player?.slot) && player.slot >= 0 && player.slot < MAX_PLAYERS && isColour(player.colour));
+        this.players = message.players.filter((player) => Number.isInteger(player?.slot) && player.slot >= 0 && player.slot < MAX_PLAYERS && isColour(player.colour) && (player.number === undefined || isCarNumber(player.number)));
         if (this.connected) this.onPlayers();
         else this.enter();
         break;
       case 'colour':
         if (!host) break;
         link.colour = typeof message.colour === 'string' ? message.colour : null;
+        link.number = isCarNumber(message.number) ? message.number : null;
         this.seatPlayers();
         break;
       case 'bye':
@@ -488,9 +495,9 @@ export class Room {
   /** Dono da sala: refaz a lista de quem está nela, com a cor de cada um, e avisa todos. */
   private seatPlayers() {
     const guests = [...this.links.values()].filter((link) => link.ready);
-    const seated = [{ slot: 0, colour: this.colour }, ...guests].sort((a, b) => a.slot - b.slot);
+    const seated = [{ slot: 0, colour: this.colour, number: this.number }, ...guests].sort((a, b) => a.slot - b.slot);
     this.slot = 0;
-    this.players = shareColours(seated);
+    this.players = shareColours(seated).map((player, index) => ({ ...player, number: seated[index].number ?? undefined }));
     for (const link of guests) this.sendTo(link, { t: 'players', slot: link.slot, players: this.players });
     const status = guests.length ? 'connected' : 'waiting';
     if (this.status !== status) this.setStatus(status);
