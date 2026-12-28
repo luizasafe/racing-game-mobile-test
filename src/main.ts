@@ -1190,7 +1190,7 @@ const impact = vehicle.takeImpact();
       rumble.update(delta, state.speedKmh, state.wheels, impact);
       if (impact.force > 3.5) {
         // Flash muito sutil e opcional
-        if (localStorage.getItem('racing-lab-hit-flash') !== '0') {
+        if (localStorage.getItem('racing-lab-hit-flash') === '1') {
           hitFlash.style.opacity = '1';
           setTimeout(() => { hitFlash.style.opacity = '0'; }, 90);
         }
