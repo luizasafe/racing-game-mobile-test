@@ -1,0 +1,25 @@
+.fastest-lap {
+  position: absolute;
+  z-index: 6;
+  top: 14px;
+  left: 50%;
+  display: flex;
+  align-items: stretch;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(8, 10, 18, .82);
+  color: #fff;
+  font: 700 13px/1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fastest-lap-in .3s ease-out;
+}
+.fastest-lap[hidden] { display: none; }
+.fastest-lap i { display: grid; place-items: center; padding: 0 .65em; background: #9b30ff; font-style: normal; font-size: 1.6em; }
+.fastest-lap span { display: block; padding: .35em 1em; background: #9b30ff; text-transform: uppercase; letter-spacing: .06em; }
+.fastest-lap p { display: flex; justify-content: space-between; gap: 1.4em; margin: 0; padding: .35em 1em; font-size: 1.3em; font-style: italic; }
+.fastest-lap strong { color: #d9a6ff; font-weight: 800; }
+@keyframes fastest-lap-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@media (min-height: 700px) and (min-width: 1100px) { .fastest-lap { font-size: 17px; } }

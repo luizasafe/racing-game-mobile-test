@@ -58,6 +58,8 @@ import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakeReverse } from './input/BrakeReverse';
 import { Rumble } from './input/Rumble';
 import { LapPanel } from './ui/LapPanel';
+import { FastestLap } from './racing/FastestLap';
+import { FastestLapNotice } from './ui/FastestLapNotice';
 import { DriveHud } from './ui/DriveHud';
 import { LayoutEditor } from './ui/LayoutEditor';
 import { Bindings, type Device } from './input/bindings';
@@ -237,6 +239,8 @@ async function startGame() {
     engineAudio.engineer.reset();
     odometer.reset();
     tower.reset();
+    fastestLap.reset();
+    fastestNotice.hide();
     lapTimer.resetRun();
     seedSectors();
     recorder.restart();
@@ -267,6 +271,8 @@ async function startGame() {
   }
   const tower = new TimingTower(track.nodes.length * track.spacing);
   const lapPanel = new LapPanel(sceneElement, ...(rival ? [rival.noticeRow] : []), tower.element);
+  const fastestLap = new FastestLap(track.nodes.length * track.spacing);
+  const fastestNotice = new FastestLapNotice(sceneElement);
   let lastLapUiUpdate = 0;
   const session = new RaceSession(track.nodes.length * track.spacing);
   const odometer = createOdometer(track);
@@ -374,12 +380,12 @@ async function startGame() {
   /** Tudo o que o flashback precisa devolver, como está neste quadro. */
   function takeMoment(): Moment {
     const bodies = [vehicle, ...(rival?.body ? [rival.body] : []), ...(pack?.bodies ?? [])];
-    const parts = [odometer.remember(), lapTimer.remember(), session.remember(), tower.remember(), ...(rival ? [rival.remember()] : []), ...(pack ? [pack.remember()] : [])];
+    const parts = [odometer.remember(), lapTimer.remember(), session.remember(), tower.remember(), fastestLap.remember(), ...(rival ? [rival.remember()] : []), ...(pack ? [pack.remember()] : [])];
     const recording = recorder.remember();
     return {
       cars: bodies.map((body) => ({ body, memory: body.remember() })),
       restore: () => { for (const restore of parts) restore(); },
-      commit: () => { recording(); tower.forgetFuture(); tyreMarks.lift(); },
+      commit: () => { recording(); tower.forgetFuture(); fastestNotice.hide(); tyreMarks.lift(); },
     };
   }
   const menu = new SettingsMenu(sceneElement, (open) => {
@@ -1127,9 +1133,10 @@ async function startGame() {
     // No flashback o carro é desenhado entre dois pontos guardados: passar pela linha ali não conta.
     const lapState = flashback.active ? lapTimer.snapshot() : lapTimer.update(state.position, running ? delta : 0);
     const meters = odometer.update(state.position);
+    const racers = online?.connected ? online.rivals : pack?.active ? pack.racers : rival ? [{ id: 0, name: 'Rival', meters: rival.raceMeters }] : [];
     if (running && session.update(delta, {
       lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
-      others: online?.connected ? online.rivals : pack?.active ? pack.racers : rival ? [{ id: 0, name: 'Rival', meters: rival.raceMeters }] : [],
+      others: racers,
       clockMs: online?.clockMs,
     })) {
       showResult();
@@ -1137,6 +1144,18 @@ async function startGame() {
       if (pack?.active) vehicle.setGhost(true);
     }
     if (running) trial?.update(delta, lapState, meters, state.speedKmh);
+    // Na classificação e na tomada de tempo a tela própria já diz o tempo.
+    if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
+      fastestNotice.hide();
+    } else if (running && !flashback.active && !raceStart.held) {
+      fastestNotice.tick(delta);
+      const others = racers.filter(({ meters: ran }) => ran !== null);
+      const fastest = fastestLap.update({
+        clockMs: session.timeMs, laps: session.totalLaps, lap: lapState.lap, lastLapMs: lapState.lastLapMs,
+        rewound: lapTimer.lastLapRewound, bestLapMs: lapState.bestLapMs, others,
+      });
+      if (fastest) fastestNotice.show(fastest, others.length === 0);
+    }
     if (running && !raceStart.held) tower.tick(delta);
     // O engenheiro de rádio fica calado na classificação, na tomada de tempo, nos menus e com o jogo parado.
     if (!running || flashback.active || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
