@@ -1,0 +1,50 @@
+.tire-panel {
+  position: fixed;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  pointer-events: none;
+  width: 92px;
+  padding: 10px 6px;
+  background: rgba(8, 10, 16, 0.72);
+  border: 1px solid rgba(255, 122, 60, 0.25);
+  border-radius: 10px;
+  backdrop-filter: blur(4px);
+}
+.tire-car {
+  position: relative;
+  width: 72px;
+  height: 110px;
+  margin: 0 auto 6px;
+}
+.car-body {
+  position: absolute;
+  left: 18px;
+  top: 8px;
+  width: 36px;
+  height: 94px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 6px;
+}
+.tire {
+  position: absolute;
+  width: 14px;
+  height: 22px;
+  border-radius: 3px;
+  transition: background 0.25s, box-shadow 0.25s;
+}
+.t-fl { left: 4px; top: 12px; }
+.t-fr { right: 4px; top: 12px; }
+.t-rl { left: 4px; bottom: 12px; }
+.t-rr { right: 4px; bottom: 12px; }
+.tire-labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 8px;
+  font: 600 9px/1 var(--display, system-ui);
+  color: #9aa3b5;
+  text-align: center;
+  letter-spacing: 0.04em;
+}

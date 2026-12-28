@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
+import './ui/TirePanel.css';
+import { TirePanel } from './ui/TirePanel';
 import { ClassicVehicle } from './physics/ClassicVehicle';
 import { CARS, isGt3, type CarId, type Gt3Id, type HatchId } from './physics/carSpecs';
 import { Gt3Vehicle } from './physics/Gt3Vehicle';
@@ -491,6 +493,39 @@ async function startGame() {
   let shakeEnabled = localStorage.getItem('racing-lab-hit-shake') !== '0';
 
 
+  const tirePanel = new TirePanel();
+
+  // Sistema de pneus (só Campeonato GT3 da Carreira)
+  const tireState = { temps: [0.35, 0.35, 0.35, 0.35], wear: [1, 1, 1, 1], active: false };
+  
+  function syncTirePanel() {
+    const isGt3Champ = !!careerRace && careerRace.category.id === 'gt3' && inSeason();
+    tireState.active = isGt3Champ;
+    if (isGt3Champ) {
+      tirePanel.show();
+      tirePanel.reset();
+    } else {
+      tirePanel.hide();
+    }
+  }
+
+  function updateTires(delta: number, state: any) {
+    if (!tireState.active || !state) return;
+    for (let i = 0; i < 4; i++) {
+      // Aquecimento lento
+      tireState.temps[i] = Math.min(1, tireState.temps[i] + delta * 0.04);
+      // Desgaste por derrapagem / travamento (simplificado)
+      const slip = state.wheels?.[i]?.slide ?? 0;
+      if (slip > 0.6) tireState.wear[i] = Math.max(0.3, tireState.wear[i] - delta * 0.08 * slip);
+      // Grama (desgaste extra temporário)
+      if (state.wheels?.[i]?.surface === 'grass') {
+        tireState.wear[i] = Math.max(0.3, tireState.wear[i] - delta * 0.12);
+        tireState.temps[i] = Math.min(1, tireState.temps[i] + delta * 0.15);
+      }
+      tirePanel.set(i, tireState.temps[i], tireState.wear[i]);
+    }
+  }
+
   const raceStart = new RaceStart(sceneElement, {
     prepare: () => { engineAudio.setMenu(false); raceSetup.close(); resultPanel.close(); lineUp(); },
     start: () => travel(openSetup),
@@ -610,6 +645,7 @@ async function startGame() {
   function quitRace() {
     const from = careerRace?.category, tab = inSeason() ? 'season' : 'events';
     careerRace = null;
+    syncTirePanel();
     raceSetup.quit();
     endTrial();
     resultPanel.close();
@@ -652,6 +688,7 @@ async function startGame() {
       race: (category, event) => {
         travel(() => {
           careerRace = { category, event };
+          syncTirePanel();
           careerNote = null;
           careerPanel!.close();
           raceStart.begin();
@@ -674,6 +711,7 @@ async function startGame() {
   /** Sai da carreira para outro modo, que corre sempre de GT3. */
   function leaveCareer() {
     careerRace = null;
+    syncTirePanel();
     careerPanel?.close();
     useCar(gt3Choice());
   }
@@ -1186,6 +1224,7 @@ async function startGame() {
     state = state!;
     // Só treme quando é o jogador que está guiando.
 const impact = vehicle.takeImpact();
+    updateTires(delta, state);
     if (running && !flashback.active && !stopped && !trial?.driving) {
       rumble.update(delta, state.speedKmh, state.wheels, impact);
       if (impact.force > 3.5) {
