@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.89.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.90.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -24,7 +24,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## Fluxo da corrida
 - Escolha no `RaceSetup` → classificação opcional (`src/racing/Qualifying.ts`) → luzes de largada (`src/ui/RaceStart.ts`).
-- Corrida com voltas e posições: `src/racing/RaceSession.ts`. Resultado: `src/ui/RaceResultPanel.ts`.
+- Corrida com voltas e posições: `src/racing/RaceSession.ts` (lugar do grid em `startPosition`, lido no primeiro quadro andando). Resultado, com a linha "Posições": `src/ui/RaceResultPanel.ts`.
 - Cronômetro de voltas e setores: `src/racing/LapTimer.ts` (também os tempos, as cores e os recordes de setor mostrados na tela), `SectorClock.ts`, `SectorProfile.ts` (setores do adversário adaptativo).
 - Radar de velocidade no fim da reta principal: passagem e recorde em `src/racing/speedTrap.ts` (distância em `SPEED_TRAP_METERS`), aviso em `src/ui/SpeedTrapPanel.ts`, placa na pista em `src/tracks/TrackScene.ts`.
 - Posição na pista (metros desde a linha): `src/racing/trackPosition.ts`.
@@ -70,6 +70,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Motores dos Novatos: `engineFor` e `NOVICE_ENGINES` em `engineSynth.ts` (perfil por carro: cilindros, escapamento, ruído, turbo). Motores dos GT3: `GT3_ENGINES` no mesmo arquivo (`gt3` = V8 de virabrequim cruzado, `velkaro` = V8 de plano reto, `lacerta` = seis cilindros opostos); o id do perfil também é a chave do cache de laços. Troca ao escolher o carro: `EngineAudio.setCarEngine`, chamado em `useCar` (`main.ts`).
 - Engenheiro de rádio (o que fala, quando e onde pode começar: `ZONES`; volume, limitador e fala de amostra também): `src/audio/RaceEngineer.ts`; alimentado em `main.ts` (`engineAudio.engineer.update`). Falas em `src/audio/engineer/voice.bin` (um MP3 atrás do outro) com o índice `voice.json`, gerados fora do jogo pelo `pack.py` em `audio/engenheiro/fonte`, na pasta do projeto.
 - Chuva: `src/audio/RainSound.ts`.
+- Restaurar som padrão (botão em Configurações > Som, ligado em `main.ts`): cada parte tem `restoreDefault()` (ou `restoreDefaultVolume()` em `EngineAudio.ts`).
 - Sons dos menus (passar, trocar de aba, confirmar; sintetizados, sem arquivo): `src/audio/MenuSounds.ts`. Ligados em `main.ts` (`menuSounds.listen`, com a tela aberta); o controle chama `move` e `tab` em `navigate` e `tab`; o volume tem linha em Configurações > Som. Só tocam dentro das telas dos menus e, no iPhone, só no toque (o passar é do mouse).
 - Música dos menus (loop, some ao largar): `src/audio/LobbyMusic.ts`; arquivo `public/audio/lobby-carefree-vibes.mp3`; ligada em `EngineAudio.music`, controlada em `main.ts` (`engineAudio.setMenu`). Nos menus, o motor e a chuva passam pelo `driveBus` calado (`EngineAudio.ts`). Crédito e licença: `licenses/MUSIC.txt`.
 
@@ -82,6 +83,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## HUD
 - Velocidade, giro, marcha e mapa: `src/ui/DriveHud.ts` e `DriveHud.css`. Posição, volta, setores S1/S2/S3 e última e melhor volta: `src/ui/LapPanel.ts` e `.css`. Botões do alto à direita: `src/style.css`.
+- Aviso "Última volta" no meio da tela, ao entrar na última volta: `src/ui/FinalLapNotice.ts` e `.css`; ligado em `main.ts` (`finalLap`).
 - Aviso roxo de volta mais rápida: a conta (jogador pelo cronômetro, os outros pelos metros) em `src/racing/FastestLap.ts`, a faixa em `src/ui/FastestLapNotice.ts` e `.css`; ligados em `main.ts` (`fastestLap`).
 - Tabela de tempos ao vivo (quem está à frente e atrás), dentro do painel de voltas: `src/ui/TimingTower.ts` e `TimingTower.css`; a conta dos segundos é `src/racing/gapClock.ts`. Os carros são juntados em `towerCars` (`main.ts`).
 - FPS e quadro: `src/diagnostics/FpsDisplay.ts`, `FrameBudget.ts`.

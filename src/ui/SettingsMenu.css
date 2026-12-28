@@ -88,3 +88,5 @@
 .settings-panel .volume-control button { width: 40px; font-size: 30px; text-align: center; }
 .rival-card { margin: 0; color: var(--muted); font: 600 14px/1.35 var(--display); }
 .graphics-options { display: flex; flex-direction: column; }
+
+.sound-restore { min-width: 120px; min-height: 40px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 6px; background: rgba(255, 255, 255, .08); color: #fff; font: 800 15px/1 var(--display); letter-spacing: .06em; }

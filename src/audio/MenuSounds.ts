@@ -123,6 +123,11 @@ export class MenuSounds {
     }
   }
 
+  /** Volta ao volume padrão (Configurações > Som > Restaurar). */
+  restoreDefault() {
+    if (this.level !== DEFAULT_LEVEL) this.changeLevel(DEFAULT_LEVEL - this.level);
+  }
+
   private changeLevel(step: number) {
     this.level = clamp(this.level + step, 0, 10);
     try { localStorage.setItem(VOLUME_KEY, String(this.level)); } catch { /* vale só nesta visita */ }

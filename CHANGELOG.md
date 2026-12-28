@@ -1,3 +1,10 @@
+## [0.90.0] — 2026-12-28
+**Status: implementada e compilada; teste no navegador e no iPhone do Asafe pendentes**
+
+- Aviso "Última volta" no meio da tela por 2,5 s ao entrar na última volta das corridas com voltas.
+- Em Configurações > Som, o botão "Restaurar som padrão" volta os volumes (do jogo, da música, dos menus e do engenheiro) ao padrão e religa o som do jogo. Ligar ou desligar a música e o engenheiro continua como o jogador deixou.
+- Na tela de resultado, uma linha "Posições" mostra quantas posições ganhou ou perdeu desde a largada, como "+3 desde a largada".
+
 ## [0.89.0] — 2026-12-28
 **Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone pendente**
 

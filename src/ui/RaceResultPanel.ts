@@ -9,6 +9,10 @@ const seconds = (ms: number) => (Math.abs(ms) / 1000).toFixed(3).replace('.', ',
 /** A partir de tantos adversários, o resultado mostra a classificação numerada. */
 const GRID = 4;
 
+/** Quantas posições ganhou (ou perdeu) desde a largada. */
+const placesGained = (gained: number) => gained > 0 ? `+${gained} desde a largada`
+  : gained < 0 ? `−${-gained} desde a largada` : 'mesma posição da largada';
+
 export class RaceResultPanel {
   private readonly overlay = document.createElement('div');
   private readonly title: HTMLElement;
@@ -44,11 +48,12 @@ export class RaceResultPanel {
   }
 
   /** Pode ser chamado de novo quando mais alguém chegar. `careerNote`: o que a prova da carreira rendeu. */
-  show({ laps, position, timeMs, lapTimesMs, others }: RaceResult, careerNote: string | null = null, next = 'CORRER DE NOVO') {
+  show({ laps, position, timeMs, lapTimesMs, others, startPosition = null }: RaceResult, careerNote: string | null = null, next = 'CORRER DE NOVO') {
     const rows: [string, string][] = [
       [`Tempo total (${laps} ${laps === 1 ? 'volta' : 'voltas'})`, formatLapTime(timeMs)],
     ];
     if (lapTimesMs.length > 1) rows.push(['Melhor volta', formatLapTime(Math.min(...lapTimesMs))]);
+    if (position !== null && startPosition !== null) rows.push(['Posições', placesGained(startPosition - position)]);
     const gap = (other: number | null) => (other === null ? 'ainda na pista' : `${other < timeMs ? '−' : '+'}${seconds(other - timeMs)} s`);
     const places = others.map(({ name, timeMs: other }): [string, string] => [name, gap(other)]);
     // Com o grid cheio, a classificação inteira, com o jogador no lugar dele.
