@@ -67,7 +67,10 @@ export class GraphicsOptions {
     ready = true;
 
     this.element.className = 'graphics-options';
-    this.element.append(settingsRow('Qualidade', this.buttons), this.note, settingsRow('Resolução', this.resolutionButtons(onChange)), this.resolutionNote, settingsRow('Sombras', shadows), settingsRow('Lobby', this.lobbyButtons(onLobby)));
+    const hitShake = savedSwitch('racing-lab-hit-shake', (on) => {
+      localStorage.setItem('racing-lab-hit-shake', on ? '1' : '0');
+    }, { initial: true, labels: ['LIGADO', 'DESLIGADO'] });
+    this.element.append(settingsRow('Qualidade', this.buttons), this.note, settingsRow('Resolução', this.resolutionButtons(onChange)), this.resolutionNote, settingsRow('Sombras', shadows), settingsRow('Tremor de batida', hitShake), settingsRow('Lobby', this.lobbyButtons(onLobby)));
     this.show();
   }
 

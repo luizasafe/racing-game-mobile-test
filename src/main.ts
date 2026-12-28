@@ -467,9 +467,29 @@ async function startGame() {
   // Feedback de batida: flash vermelho + tremor leve
   const hitFlash = document.createElement('div');
   hitFlash.className = 'hit-flash';
-  hitFlash.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:rgba(140,30,30,.08);opacity:0;z-index:40;transition:opacity .09s;';
+  hitFlash.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:rgba(140,30,30,.06);opacity:0;z-index:40;transition:opacity .08s;';
   document.body.append(hitFlash);
   let hitShake = 0;
+  let hitShakeIntensity = 0.03;
+  const impactSound = new Audio();
+  impactSound.volume = 0.35;
+  // Simple impact beep as fallback if no asset
+  const impactCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+  function playImpact(force: number) {
+    if (impactCtx.state !== 'running') void impactCtx.resume();
+    const o = impactCtx.createOscillator();
+    const g = impactCtx.createGain();
+    o.type = 'square';
+    o.frequency.value = 90 + force * 8;
+    g.gain.setValueAtTime(0.15, impactCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, impactCtx.currentTime + 0.12);
+    o.connect(g).connect(impactCtx.destination);
+    o.start();
+    o.stop(impactCtx.currentTime + 0.13);
+  }
+  // Menu option for shake (stored in localStorage)
+  let shakeEnabled = localStorage.getItem('racing-lab-hit-shake') !== '0';
+
 
   const raceStart = new RaceStart(sceneElement, {
     prepare: () => { engineAudio.setMenu(false); raceSetup.close(); resultPanel.close(); lineUp(); },
@@ -1168,15 +1188,32 @@ async function startGame() {
 const impact = vehicle.takeImpact();
     if (running && !flashback.active && !stopped && !trial?.driving) {
       rumble.update(delta, state.speedKmh, state.wheels, impact);
-      if (impact.force > 4) {
-        hitFlash.style.opacity = '1';
-        setTimeout(() => { hitFlash.style.opacity = '0'; }, 120);
-        hitShake = 0.18;
+      if (impact.force > 3.5) {
+        // Flash muito sutil e opcional
+        if (localStorage.getItem('racing-lab-hit-flash') !== '0') {
+          hitFlash.style.opacity = '1';
+          setTimeout(() => { hitFlash.style.opacity = '0'; }, 90);
+        }
+        if (shakeEnabled) {
+          hitShake = 0.12;
+          hitShakeIntensity = Math.min(0.06, 0.02 + impact.force * 0.004);
+        }
+        playImpact(impact.force);
+        // Visual feedback no carro (leve flash de cor)
+        car.traverse((obj: any) => {
+          if (obj.material?.emissive) {
+            const m = obj.material;
+            const prev = m.emissive.getHex();
+            m.emissive.setHex(0x442222);
+            setTimeout(() => m.emissive.setHex(prev), 100);
+          }
+        });
+
       }
     }
     if (hitShake > 0) {
       hitShake -= delta;
-      const s = Math.sin(hitShake * 40) * 0.04 * (hitShake / 0.18);
+      const s = Math.sin(hitShake * 50) * hitShakeIntensity * (hitShake / 0.12);
       camera.position.x += s;
       camera.position.y += s * 0.6;
     }
