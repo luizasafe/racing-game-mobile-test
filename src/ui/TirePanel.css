@@ -1,17 +1,22 @@
 .tire-panel {
   position: fixed;
   right: 12px;
-  bottom: 85px;
+  bottom: 80px;
   display: none;
-  flex-direction: row;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
   z-index: 50;
   pointer-events: none;
   background: rgba(0,0,0,0.6);
   padding: 6px 8px;
   border-radius: 6px;
 }
-.tire-bar {
+.tire-row, .brake-row {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+}
+.tire-bar, .brake-bar {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -24,14 +29,25 @@
   color: #fff;
   font-weight: 600;
 }
-.tire-bar i {
+.tire-bar i.tire {
   display: block;
   width: 14px;
-  height: 28px;
+  height: 26px;
   background: #3a3;
   border-radius: 2px;
   transition: height 0.15s, background 0.2s;
 }
-.tire-bar i.cold { background: #39f; }
-.tire-bar i.ok { background: #3c3; }
-.tire-bar i.hot { background: #e33; }
+.tire-bar i.tire.cold { background: #39f; }
+.tire-bar i.tire.ok { background: #3c3; }
+.tire-bar i.tire.hot { background: #e33; }
+.brake-bar i.brake {
+  display: block;
+  width: 10px;
+  height: 12px;
+  background: #48a;
+  border-radius: 2px;
+  transition: height 0.15s, background 0.2s;
+}
+.brake-bar i.brake.cool { background: #48a; }
+.brake-bar i.brake.warm { background: #fa0; }
+.brake-bar i.brake.hot { background: #f33; }

@@ -1246,10 +1246,11 @@ const impact = vehicle.takeImpact();
       tireSystem.update(delta, slip * 0.9, slip * 1.1, brake, state.speedKmh / 3.6);
       const lineGrip = tireSystem.lineGrip(state.position.x, state.position.z);
       vehicle.gripMultiplier = tireSystem.gripFactor() * lineGrip;
-      tirePanel.update(tireSystem.tires);
+      vehicle.brakeMultiplier = tireSystem.brakeFactor();
+      tirePanel.update(tireSystem.tires, tireSystem.brakes);
     } else {
       tirePanel.hide();
-      if (vehicle instanceof Gt3Vehicle) vehicle.gripMultiplier = 1;
+      if (vehicle instanceof Gt3Vehicle) { vehicle.gripMultiplier = 1; vehicle.brakeMultiplier = 1; }
     }
     // Na classificação e na tomada de tempo a tela própria já diz o tempo.
     if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {

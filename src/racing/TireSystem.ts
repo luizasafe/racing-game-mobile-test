@@ -63,6 +63,14 @@ export class TireSystem {
     return sum / 4;
   }
 
+  /** Eficiência do freio baseada na temperatura média. */
+  brakeFactor(): number {
+    const avg = this.brakes.reduce((s, b) => s + b.temp, 0) / 4;
+    if (avg < 400) return 1;
+    if (avg < 600) return 1 - (avg - 400) / 200 * 0.15;
+    return Math.max(0.7, 0.85 - (avg - 600) / 200 * 0.15);
+  }
+
   /** Só afeta velocidade máxima, não o grip. */
   speedFactor(): number {
     const avg = this.tires.reduce((s, t) => s + t.wear, 0) / 4;
