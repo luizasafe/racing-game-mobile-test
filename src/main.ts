@@ -253,6 +253,7 @@ async function startGame() {
     rival?.restart();
     pack?.setEnabled(withPack);
     if (pack) pack.step = careerRace?.event.step ?? 0;
+    if (pack) pack.wear = inSeason();
     pack?.restart();
     if (pack?.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(pack.playerSpot, 0);
     if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
@@ -1266,6 +1267,7 @@ async function startGame() {
         lap: lapState.lap, laps: session.totalLaps, lastLapMs: lapState.lastLapMs, rewound: lapTimer.lastLapRewound,
         meters, trackLength: track.nodes.length * track.spacing, place: session.place, ahead: tower.ahead, behind: tower.behind,
         speedKmh: state.speedKmh, braking: input.brake || (input.assist?.brake ?? 0) > 0.1, finished: session.finished,
+        tyreLife: tyresOn ? tyreSystem!.worstLife : null,
       });
     }
     const canRewind = flashbackAllowed();

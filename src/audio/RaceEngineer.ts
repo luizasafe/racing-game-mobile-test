@@ -15,6 +15,8 @@ const PAUSE = 14;
 const NEAR_AGAIN = 75;
 /** Abaixo disto o carro está rodando ou saindo do lugar: não é hora. */
 const MIN_KMH = 90;
+/** Vida do pneu em que ele avisa: quando o desgaste começa a ser sentido e na metade. Do mais gasto para o menos. */
+const TYRE_CALLS: ReadonlyArray<[life: number, name: string]> = [[0.5, 'half'], [0.7, 'wear']];
 /** Uma ultrapassagem (ou posição perdida) só é novidade depois deste tempo sem outra, em segundos. */
 const PLACE_QUIET = 30;
 
@@ -61,6 +63,8 @@ export interface EngineerState {
   speedKmh: number;
   braking: boolean;
   finished: boolean;
+  /** Vida do pneu mais gasto, de 0 a 1; `null` onde os pneus não gastam. */
+  tyreLife: number | null;
 }
 
 export class RaceEngineer {
@@ -85,6 +89,8 @@ export class RaceEngineer {
   private greeted = false;
   private finished = false;
   private lastCallSaid = false;
+  /** Vida do último aviso de pneu; 1 antes do primeiro. */
+  private tyresSaid = 1;
   private zone = -1;
   private zoneDone = false;
   private reportedPlace: number | null = null;
@@ -146,6 +152,7 @@ export class RaceEngineer {
     this.stopSample();
     this.clock = this.quietUntil = 0;
     this.greeted = this.finished = this.lastCallSaid = this.zoneDone = false;
+    this.tyresSaid = 1;
     this.zone = -1;
     this.reportedPlace = this.seenPlace = this.sessionBest = this.previousLap = this.lapNews = null;
     this.gainedAt = this.lostAt = 0;
@@ -228,7 +235,7 @@ export class RaceEngineer {
     if (since >= PLACE_QUIET || place === 1 || before === 1) this.placeNews = true;
   }
 
-  private choose({ lap, laps, place, ahead, behind }: EngineerState): string[] | null {
+  private choose({ lap, laps, place, ahead, behind, tyreLife }: EngineerState): string[] | null {
     if (!this.greeted) {
       this.greeted = true;
       this.reportedPlace = place;
@@ -239,6 +246,11 @@ export class RaceEngineer {
       this.lastCallSaid = true;
       this.lapNews = null;
       return [this.pick('last', 2)];
+    }
+    const worn = tyreLife === null ? undefined : TYRE_CALLS.find(([life]) => tyreLife <= life);
+    if (worn && worn[0] < this.tyresSaid) {
+      this.tyresSaid = worn[0];
+      return [this.pick(worn[1], 2)];
     }
     // Posições trocadas sem importância não são ditas, mas passam a ser a referência.
     const reported = this.reportedPlace, news = this.placeNews;

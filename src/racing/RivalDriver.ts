@@ -155,6 +155,8 @@ export class RivalDriver {
   inPack = false;
   /** No pelotão, de 0 a 1: quanto ele sabe de ultrapassar, defender e aguentar pressão. */
   craft = 0;
+  /** Quanto os pneus dele seguram agora, em relação a pneus novos e quentes. */
+  tyreGrip = 1;
   /** Segundos até tentar outra ultrapassagem, com alguém colado atrás, e curva em que está fechando a porta. */
   private patience = 0;
   private pressed = 0;
@@ -312,6 +314,8 @@ export class RivalDriver {
         limit = Math.min(limit, laneSpeed(this.track, this.line, index, lane) * this.pace * (1 + gained * mix(DUEL.offLine, this.craft)));
       }
     }
+    // Pneu frio ou gasto: a velocidade de curva cai com a raiz da aderência.
+    if (limit < car.limits.topSpeed * 0.97) limit *= Math.sqrt(this.tyreGrip);
     // Fora da pista, tira o pé até voltar.
     if (off) limit = Math.min(limit, 27);
     this.heldUp = traffic < limit;
