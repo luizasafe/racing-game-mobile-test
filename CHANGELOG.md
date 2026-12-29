@@ -1,3 +1,8 @@
+## [0.102.0] — 2026-12-29
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- O aviso de carro próximo virou um radar no estilo do Automobilista 2: silhuetas vistas de cima, a sua no meio, e as dos outros carros onde eles estão. Brancas chegando, amarelas perto e vermelhas quase encostando. Aparece só quando há carro perto. Substitui os arcos da 0.101.0.
+
 ## [0.101.0] — 2026-12-29
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
