@@ -84,7 +84,7 @@ export class RaceEngineer {
   private context: AudioContext | null = null;
   private output: GainNode | null = null;
   private on = true;
-  private spotterOn = true;
+  private spotterOn = false;
   /** Segundos que falta cada lado ficar livre para ser avisado de novo; 0 é livre. */
   private readonly taken = { left: 0, right: 0 };
   private data: Promise<ArrayBuffer> | null = null;
