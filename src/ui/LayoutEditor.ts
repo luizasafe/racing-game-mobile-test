@@ -26,6 +26,7 @@ const PIECES: readonly (readonly [string, string, string])[] = [
   ['map', 'Mapa', '.track-map'],
   ['tyres', 'Pneus e freios', '.tyre-panel'],
   ['radar', 'Radar', '.speed-trap'],
+  ['proximity', 'Carro próximo', '.proximity-radar'],
   ['flashback', 'Flashback', '.flashback-button'],
   ['mirror', 'Retrovisor', '.mirror-button'],
   ['speed', 'Velocímetro', '.drive-cluster'],

@@ -1,3 +1,9 @@
+## [0.101.0] — 2026-12-29
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Aviso de carro próximo, como o do Gran Turismo: quando outro carro chega perto, um arco aparece em volta do seu, do lado em que ele está. Branco chegando, amarelo perto e vermelho quase encostando.
+- Liga e desliga em Configurações > Tela e câmera, e pode ser movido no Editar layout.
+
 ## [0.100.0] — 2026-12-29
 **Status: implementada, medida em corridas simuladas com o grid completo e verificada no navegador do computador — teste do Asafe no iPhone e no computador pendente**
 
