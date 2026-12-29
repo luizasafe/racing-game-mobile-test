@@ -52,8 +52,8 @@ import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
 import { SpeedTrap } from './racing/speedTrap';
 import { SpeedTrapPanel } from './ui/SpeedTrapPanel';
-import { TireSystem } from './racing/TireSystem';
-import { TirePanel } from './ui/TirePanel';
+import { TyreSystem } from './racing/TyreSystem';
+import { TyrePanel } from './ui/TyrePanel';
 import { ScreenTransition } from './ui/ScreenTransition';
 import { GraphicsOptions } from './ui/GraphicsOptions';
 import { Lobby, type LobbyView } from './lobby/Lobby';
@@ -203,11 +203,10 @@ async function startGame() {
   const vehicle = await (classicCar ? ClassicVehicle : Gt3Vehicle).create(track);
   await bodies;
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
-  const tireSystem = new TireSystem();
-  const tirePanel = new TirePanel(sceneElement);
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
   const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
-  if (brakingGuide) tireSystem.setLine(brakingGuide.line.points);
+  const tyreSystem = brakingGuide && new TyreSystem(brakingGuide.line.points);
+  const tyrePanel = new TyrePanel(sceneElement);
   const rival = brakingGuide && vehicle instanceof Gt3Vehicle
     ? new Rival(scene, track, brakingGuide.line, vehicle, (id) => (isGt3(id)
       ? createRivalCar(renderer, atmosphere.reflections, rivalTeam(), id)
@@ -238,8 +237,8 @@ async function startGame() {
   function lineUp() {
     setWeather(careerRace ? careerRace.event.rain : online?.connected && signal ? signal.wet : rainChoice?.() === 'rain');
     vehicle.reset();
-    tireSystem.reset();
-    tirePanel.hide();
+    if (vehicle instanceof Gt3Vehicle) vehicle.renewTyres();
+    tyreSystem?.reset(wet);
     vehicle.setGhost(false);
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
     if (rival) {
@@ -415,7 +414,7 @@ async function startGame() {
   /** Tudo o que o flashback precisa devolver, como está neste quadro. */
   function takeMoment(): Moment {
     const bodies = [vehicle, ...(rival?.body ? [rival.body] : []), ...(pack?.bodies ?? [])];
-    const parts = [odometer.remember(), lapTimer.remember(), session.remember(), tower.remember(), fastestLap.remember(), ...(rival ? [rival.remember()] : []), ...(pack ? [pack.remember()] : [])];
+    const parts = [odometer.remember(), lapTimer.remember(), session.remember(), tower.remember(), fastestLap.remember(), ...(tyreSystem ? [tyreSystem.remember()] : []), ...(rival ? [rival.remember()] : []), ...(pack ? [pack.remember()] : [])];
     const recording = recorder.remember();
     return {
       cars: bodies.map((body) => ({ body, memory: body.remember() })),
@@ -644,7 +643,7 @@ async function startGame() {
       race: (category, event) => {
         travel(() => {
           careerRace = { category, event };
-                careerNote = null;
+          careerNote = null;
           careerPanel!.close();
           raceStart.begin();
         });
@@ -1177,7 +1176,7 @@ async function startGame() {
     }
     state = state!;
     // Só treme quando é o jogador que está guiando.
-const impact = vehicle.takeImpact();
+    const impact = vehicle.takeImpact();
     if (running && !flashback.active && !stopped && !trial?.driving) {
       rumble.update(delta, state.speedKmh, state.wheels, impact);
       if (impact.force > 3.5) {
@@ -1237,20 +1236,12 @@ const impact = vehicle.takeImpact();
         if (reading.beaten || close) speedTrapPanel.show(reading);
       }
     }
-    // Sistema de pneus no Campeonato GT3
-    const inChampRace = running && !raceStart.inMenu && !careerPanel?.isOpen && careerRace && inSeason() && isGt3(carId()) && vehicle instanceof Gt3Vehicle;
-    if (inChampRace) {
-      tirePanel.show();
-      const slip = state.drivetrain?.tyreSlip ?? 0;
-      const brake = vehicle.braking ? 0.6 : 0;
-      tireSystem.update(delta, slip * 0.9, slip * 1.1, brake, state.speedKmh / 3.6);
-      const lineGrip = tireSystem.lineGrip(state.position.x, state.position.z);
-      vehicle.gripMultiplier = tireSystem.gripFactor() * lineGrip;
-      vehicle.brakeMultiplier = tireSystem.brakeFactor();
-      tirePanel.update(tireSystem.tires, tireSystem.brakes);
-    } else {
-      tirePanel.hide();
-      if (vehicle instanceof Gt3Vehicle) { vehicle.gripMultiplier = 1; vehicle.brakeMultiplier = 1; }
+    // Pneus e freios do campeonato: só contam com o jogador correndo, da largada à chegada.
+    const tyresOn = !!tyreSystem && inSeason() && !raceStart.inMenu && !careerPanel?.isOpen && !session.finished;
+    tyrePanel.setVisible(tyresOn);
+    if (tyresOn) {
+      if (running && !flashback.active && !raceStart.held) tyreSystem!.update(delta, gearbox!, state);
+      tyrePanel.update(delta, tyreSystem!);
     }
     // Na classificação e na tomada de tempo a tela própria já diz o tempo.
     if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {

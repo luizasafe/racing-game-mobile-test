@@ -1,0 +1,36 @@
+/* Pneus e freios no campeonato, à esquerda do mapa. As medidas são em `em`. */
+.tyre-panel {
+  position: absolute;
+  z-index: 4;
+  top: 60px;
+  right: calc(var(--side-right) + 84px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .7em 1em;
+  width: 10.6em;
+  color: #fff;
+  font: 600 10px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--lift);
+  pointer-events: none;
+}
+.tyre-panel[hidden] { display: none; }
+.tyre-panel > div { display: flex; align-items: center; justify-content: flex-end; gap: .3em; }
+.tyre-panel > div:nth-child(even) { flex-direction: row-reverse; }
+.tyre-panel b { font: italic 800 1.5em/1 var(--display); }
+.tyre-panel .tyre { position: relative; overflow: hidden; width: 1em; height: 2.7em; border-radius: 3px; background: rgba(5, 8, 14, .6); box-shadow: 0 0 0 1px rgba(255, 255, 255, .55); }
+.tyre-panel .tyre i { position: absolute; right: 0; bottom: 0; left: 0; height: 100%; background: #3ddc84; }
+.tyre-panel [data-tyre="cold"] .tyre i { background: #6db8ff; }
+.tyre-panel [data-tyre="hot"] .tyre i { background: #ff5148; }
+.tyre-panel .is-worn b { color: #ff8a80; }
+.tyre-panel .disc { width: .4em; height: 1.7em; border-radius: 2px; background: rgba(255, 255, 255, .6); }
+.tyre-panel [data-brake="warm"] .disc { background: #ffb020; }
+.tyre-panel [data-brake="hot"] .disc { background: #ff3b30; box-shadow: 0 0 6px 1px rgba(255, 60, 40, .9); }
+/* Só existe no campeonato: aparece aqui para ser posto no lugar. */
+.is-editing-layout .tyre-panel[hidden] { display: grid; }
+:is(.is-menu-open, .is-flashback) .tyre-panel { visibility: hidden; }
+:is(.is-race-setup, .is-race-result):not(.is-editing-layout) .tyre-panel { display: none; }
+@media (min-height: 700px) and (min-width: 1100px) {
+  .tyre-panel { right: calc(var(--side-right) + 122px); font-size: 13px; }
+}
+@media (orientation: portrait) and (max-width: 900px) { .tyre-panel { display: none; } }
