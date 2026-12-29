@@ -1225,7 +1225,10 @@ const impact = vehicle.takeImpact();
     } else if (running) {
       speedTrapPanel.tick(delta);
       const reading = speedTrap.update(meters, state.speedKmh, !lapTimer.isRewound);
-      if (reading) speedTrapPanel.show(reading);
+      if (reading) {
+        const close = reading.record !== null && Math.abs(reading.speed - reading.record) <= 5;
+        if (reading.beaten || close) speedTrapPanel.show(reading);
+      }
     }
     // Na classificação e na tomada de tempo a tela própria já diz o tempo.
     if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
