@@ -1,3 +1,10 @@
+## [0.99.4] — 2026-12-29
+**Status: implementada — teste do Asafe pendente**
+
+- Desgaste afeta velocidade máxima (antes não era aplicado).
+- Desgaste um pouco mais rápido.
+- Painel sempre visível no Campeonato.
+
 ## [0.99.3] — 2026-12-29
 **Status: implementada — teste do Asafe pendente**
 
@@ -12,10 +19,3 @@
 **Status: implementada — teste do Asafe pendente**
 
 - Campeonato liberado para quem ainda não concluiu as provas da categoria.
-
-## [0.99.0] — 2026-12-29
-**Status: implementada — teste do Asafe pendente**
-
-- Sistema de pneus no Campeonato GT3.
-
-*(Histórico completo das versões anteriores continua no repositório principal.)*

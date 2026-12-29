@@ -36,7 +36,7 @@ export class TireSystem {
     const cool = speed * 0.12;
     for (const t of this.tires) {
       t.temp = Math.max(30, Math.min(130, t.temp + (heat - cool) * dt));
-      const wearRate = 0.0004 * (1 + slip * 4);
+      const wearRate = 0.0012 * (1 + slip * 3);
       t.wear = Math.max(0.3, t.wear - wearRate * dt);
     }
   }

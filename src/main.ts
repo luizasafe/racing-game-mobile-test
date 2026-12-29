@@ -1239,14 +1239,16 @@ const impact = vehicle.takeImpact();
     }
     // Sistema de pneus no Campeonato GT3
     if (running && careerRace && isGt3(carId()) && vehicle instanceof Gt3Vehicle) {
+      tirePanel.show();
       const slip = state.drivetrain?.tyreSlip ?? 0;
       const brake = vehicle.braking ? 0.5 : 0;
       tireSystem.update(delta, slip, brake, state.speedKmh / 3.6);
       const lineGrip = tireSystem.lineGrip(state.position.x, state.position.z);
-      vehicle.gripMultiplier = tireSystem.gripFactor() * lineGrip;
+      vehicle.gripMultiplier = tireSystem.gripFactor() * lineGrip * tireSystem.speedFactor();
       tirePanel.update(tireSystem.tires);
     } else if (vehicle instanceof Gt3Vehicle) {
       vehicle.gripMultiplier = 1;
+      tirePanel.hide();
     }
     // Na classificação e na tomada de tempo a tela própria já diz o tempo.
     if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
