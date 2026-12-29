@@ -20,6 +20,13 @@ const TYRE_CALLS: ReadonlyArray<[life: number, name: string]> = [[0.5, 'half'], 
 /** Uma ultrapassagem (ou posição perdida) só é novidade depois deste tempo sem outra, em segundos. */
 const PLACE_QUIET = 30;
 
+// O aviso de carro ao lado ("carro à esquerda"): quanto o outro precisa estar emparelhado, em metros
+// à frente ou atrás e para o lado; o lado tem de ficar livre por um tempo para ele avisar de novo.
+const ALONGSIDE = { ahead: 4.5, near: 1, far: 5 };
+const SIDE_CLEAR = 2;
+const SPOT_MIN_KMH = 40;
+const SIDES = [['left', -1], ['right', 1]] as const;
+
 // Volume da voz, de 0 a 10 (10% por degrau), separado do volume geral. A curva é ao quadrado, para
 // os degraus baixos serem bem suaves; 100% é o teto. Acima de metade do teto o carro e a chuva
 // também baixam mais enquanto ele fala.
@@ -77,6 +84,9 @@ export class RaceEngineer {
   private context: AudioContext | null = null;
   private output: GainNode | null = null;
   private on = true;
+  private spotterOn = true;
+  /** Segundos que falta cada lado ficar livre para ser avisado de novo; 0 é livre. */
+  private readonly taken = { left: 0, right: 0 };
   private data: Promise<ArrayBuffer> | null = null;
   private readonly decoded = new Map<string, Promise<AudioBuffer>>();
   private sources: AudioScheduledSourceNode[] = [];
@@ -146,6 +156,29 @@ export class RaceEngineer {
     }
   }
 
+  /** O aviso de carro ao lado tem chave própria: fala mesmo com o engenheiro desligado. */
+  setSpotter(on: boolean) {
+    this.spotterOn = on;
+  }
+
+  /** Chame depois de `update`, com os carros por perto: avisa na hora quem emparelhou. */
+  spot(delta: number, speedKmh: number, cars: readonly { ahead: number; right: number }[]) {
+    if (!this.spotterOn) return;
+    const calls: string[] = [];
+    for (const [name, side] of SIDES) {
+      const alongside = cars.some(({ ahead, right }) => Math.abs(ahead) < ALONGSIDE.ahead
+        && right * side > ALONGSIDE.near && right * side < ALONGSIDE.far);
+      if (!alongside) {
+        this.taken[name] = Math.max(0, this.taken[name] - delta);
+        continue;
+      }
+      if (this.taken[name] === 0 && speedKmh >= SPOT_MIN_KMH) calls.push(name);
+      if (this.taken[name] > 0 || speedKmh >= SPOT_MIN_KMH) this.taken[name] = SIDE_CLEAR;
+    }
+    // É urgente: passa por cima do que ele estiver dizendo, sem os bipes do rádio.
+    if (calls.length) this.say(calls, false);
+  }
+
   /** De volta ao grid. */
   reset() {
     this.silence();
@@ -159,8 +192,9 @@ export class RaceEngineer {
     this.placeNews = false;
     this.lap = 0;
     this.nearAt = -Infinity;
+    this.taken.left = this.taken.right = 0;
     // As falas são baixadas já no grid, para a primeira não atrasar e cair em uma curva.
-    if (this.on) this.fetchData().catch(() => {});
+    if (this.on || this.spotterOn) this.fetchData().catch(() => {});
   }
 
   /** Cala na hora (pausa, flashback, menu). */
@@ -348,7 +382,7 @@ export class RaceEngineer {
     return buffer;
   }
 
-  private say(keys: string[]) {
+  private say(keys: string[], beeps = true) {
     const context = this.context, output = this.output;
     this.silence();
     if (!context || !output || context.state !== 'running' || !keys.every((key) => key in CLIPS)) return;
@@ -358,8 +392,8 @@ export class RaceEngineer {
       if (generation !== this.generation) return;
       this.talking(true);
       const start = context.currentTime + 0.05;
-      this.beep(context, output, start, 1500);
-      let time = start + 0.14;
+      if (beeps) this.beep(context, output, start, 1500);
+      let time = start + (beeps ? 0.14 : 0);
       for (const buffer of buffers) {
         const source = context.createBufferSource();
         source.buffer = buffer;
@@ -368,11 +402,12 @@ export class RaceEngineer {
         this.sources.push(source);
         time += buffer.duration + 0.02;
       }
-      const end = this.beep(context, output, time + 0.05, 1000);
+      const end = beeps ? this.beep(context, output, time + 0.05, 1000) : this.sources[this.sources.length - 1];
       end.onended = () => {
         this.sources = [];
         this.speaking = false;
-        this.quietUntil = this.clock + PAUSE;
+        // Um aviso de carro ao lado não adia a próxima conversa.
+        this.quietUntil = Math.max(this.quietUntil, this.clock + (beeps ? PAUSE : 2));
         this.talking(false);
       };
     }).catch(() => { if (generation === this.generation) this.speaking = false; });
