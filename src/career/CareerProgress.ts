@@ -101,8 +101,8 @@ export class CareerProgress {
   }
 
   /** O campeonato abre com a última prova da categoria concluída. */
-  isSeasonOpen(category: Category) {
-    return this.isDone(category, category.events[category.events.length - 1]);
+  isSeasonOpen(_category: Category) {
+    return true; // Liberado para todos (antes exigia concluir a última prova)
   }
 
   seasonOf({ id }: Category): SeasonRecord {
