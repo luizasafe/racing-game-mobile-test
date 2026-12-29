@@ -1,3 +1,8 @@
+## [0.99.3] — 2026-12-29
+**Status: implementada — teste do Asafe pendente**
+
+- Painel de pneus movido pro canto inferior direito, horizontal.
+
 ## [0.99.2] — 2026-12-29
 **Status: implementada — teste do Asafe pendente**
 
