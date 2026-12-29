@@ -1,3 +1,8 @@
+## [0.103.0] — 2026-12-29
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Radar de carros próximos agora igual ao do Automobilista 2: só barrinhas, no meio da tela, sem quadro. A sua é cinza; as dos outros são brancas chegando, laranjas perto e vermelhas quase encostando.
+
 ## [0.102.0] — 2026-12-29
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 

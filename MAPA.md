@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.102.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.103.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -85,7 +85,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## HUD
 - Velocidade, giro, marcha e mapa: `src/ui/DriveHud.ts` e `DriveHud.css`. Posição, volta, setores S1/S2/S3 e última e melhor volta: `src/ui/LapPanel.ts` e `.css`. Botões do alto à direita: `src/style.css`.
 - Aviso "Última volta" no meio da tela, ao entrar na última volta: `src/ui/FinalLapNotice.ts` e `.css`; ligado em `main.ts` (`finalLap`).
-- Radar de carros próximos (silhuetas vistas de cima, como no Automobilista 2): alcance e cores em `src/racing/proximity.ts`, desenho em `src/ui/ProximityRadar.ts` e `.css`; ligado em `main.ts` (`proximity`). Liga e desliga em Configurações > Tela e câmera.
+- Radar de carros próximos (barrinhas vistas de cima, como no Automobilista 2): alcance e cores em `src/racing/proximity.ts`, desenho em `src/ui/ProximityRadar.ts` e `.css`; ligado em `main.ts` (`proximity`). Liga e desliga em Configurações > Tela e câmera.
 - Aviso roxo de volta mais rápida: a conta (jogador pelo cronômetro, os outros pelos metros) em `src/racing/FastestLap.ts`, a faixa em `src/ui/FastestLapNotice.ts` e `.css`; ligados em `main.ts` (`fastestLap`).
 - Tabela de tempos ao vivo (quem está à frente e atrás), dentro do painel de voltas: `src/ui/TimingTower.ts` e `TimingTower.css`; a conta dos segundos é `src/racing/gapClock.ts`. Os carros são juntados em `towerCars` (`main.ts`).
 - FPS e quadro: `src/diagnostics/FpsDisplay.ts`, `FrameBudget.ts`.
