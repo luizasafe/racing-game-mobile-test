@@ -38,8 +38,8 @@ export class TireSystem {
     const slips = [frontSlip, frontSlip, rearSlip, rearSlip];
     for (let i = 0; i < 4; i++) {
       const slip = slips[i];
-      const heat = slip * 22 + brake * 8 + (speed < 15 ? 4 : 0);
-      const cool = speed * 0.08;
+      const heat = slip * 8 + brake * 3;
+      const cool = 2 + speed * 0.15;
       const t = this.tires[i];
       t.temp = Math.max(35, Math.min(135, t.temp + (heat - cool) * dt));
       t.wear = Math.max(0.25, t.wear - 0.002 * (1 + slip * 4) * dt);
