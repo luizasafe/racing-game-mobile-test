@@ -455,6 +455,7 @@ async function startGame() {
     settingsRow('Volume dos menus', engineAudio.menuSounds.volumeControl),
     settingsRow('Engenheiro de rádio', savedSwitch('racing-lab-engineer', (on) => engineAudio.engineer.setOn(on), { initial: true, labels: ['LIGADO', 'DESLIGADO'] })),
     settingsRow('Volume do engenheiro', engineAudio.engineer.volumeControl),
+    settingsRow('Voz de carro ao lado', savedSwitch('racing-lab-spotter', (on) => engineAudio.engineer.setSpotter(on), { initial: true })),
     settingsRow('Restaurar som padrão', restoreSound),
     engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
@@ -1263,6 +1264,7 @@ async function startGame() {
       if (fastest) fastestNotice.show(fastest, others.length === 0);
     }
     if (running && !raceStart.held) tower.tick(delta);
+    const nearby = nearbyCars(state, others.map(({ state: other }) => other));
     // O engenheiro de rádio fica calado na classificação, na tomada de tempo, nos menus e com o jogo parado.
     if (!running || flashback.active || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
       engineAudio.engineer.silence();
@@ -1273,6 +1275,7 @@ async function startGame() {
         speedKmh: state.speedKmh, braking: input.brake || (input.assist?.brake ?? 0) > 0.1, finished: session.finished,
         tyreLife: tyresOn ? tyreSystem!.worstLife : null,
       });
+      if (!session.finished) engineAudio.engineer.spot(delta, state.speedKmh, nearby);
     }
     const canRewind = flashbackAllowed();
     if (running && canRewind) flashback.record(delta, takeMoment);
@@ -1283,7 +1286,7 @@ async function startGame() {
     const rearView = lookBack || stickLooksBack(look);
     // Olhando para trás os lados se invertem na tela; nos menus e depois da chegada não há o que avisar.
     if (!running || rearView || flashback.active || session.finished || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) proximity.hide();
-    else proximity.update(nearbyCars(state, others.map(({ state: other }) => other)));
+    else proximity.update(nearby);
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
       steering,

@@ -14,7 +14,8 @@
 .proximity-radar .me { fill: #9a9da3; }
 .proximity-radar .near { fill: #fff; }
 .proximity-radar .close { fill: #ffa400; }
-.proximity-radar .danger { fill: #ff2d3d; }
+.proximity-radar .danger { fill: #ff2d3d; animation: proximity-pulse .45s ease-in-out infinite; }
+@keyframes proximity-pulse { 50% { fill-opacity: .3; } }
 .proximity-radar .sample { display: none; }
 /* No Editar layout ele aparece sempre, para poder ser movido. */
 .is-editing-layout .proximity-radar[hidden] { display: block; }

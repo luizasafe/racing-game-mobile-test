@@ -1,3 +1,10 @@
+## [0.104.0] — 2026-12-29
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- O engenheiro avisa "carro à esquerda" e "carro à direita" quando outro carro emparelha.
+- A barrinha vermelha do radar pisca quando o carro está quase encostando.
+- A voz liga e desliga em Configurações > Som ("Voz de carro ao lado"), separada das barrinhas (Configurações > Tela e câmera).
+
 ## [0.103.1] — 2026-12-29
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
