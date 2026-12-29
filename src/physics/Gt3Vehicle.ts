@@ -140,6 +140,9 @@ export class Gt3Vehicle extends VehicleBody {
     this.surroundings.grip = grip;
   }
 
+  /** Multiplicador extra de grip (pneus, linha de corrida). 1 = normal. */
+  gripMultiplier = 1;
+
   /** O pedal do freio está pressionado. */
   get braking() {
     return this.brakePedal > 0.1;
@@ -363,7 +366,7 @@ export class Gt3Vehicle extends VehicleBody {
       const onRoad = hit.collider.handle === this.roadColliderHandle;
       const surface = onRoad ? 1 : this.vergeGrip(contact.x, contact.z);
       const wetness = onRoad ? grip.road : surface === tyre.kerb ? grip.kerb : grip.grass;
-      const friction = (spec.front ? tyre.front : tyre.rear) * surface * wetness
+      const friction = (spec.front ? tyre.front : tyre.rear) * surface * wetness * this.gripMultiplier
         * (1 - tyre.loadSensitivity * clamp(load / staticLoad - 1, -0.8, 3));
       const limit = load * friction;
 
