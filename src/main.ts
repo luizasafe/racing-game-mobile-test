@@ -52,6 +52,8 @@ import { RaceSession } from './racing/RaceSession';
 import { createOdometer } from './racing/trackPosition';
 import { SpeedTrap } from './racing/speedTrap';
 import { SpeedTrapPanel } from './ui/SpeedTrapPanel';
+import { ProximityRadar } from './ui/ProximityRadar';
+import { nearbyCars } from './racing/proximity';
 import { TyreSystem } from './racing/TyreSystem';
 import { TyrePanel } from './ui/TyrePanel';
 import { ScreenTransition } from './ui/ScreenTransition';
@@ -291,6 +293,7 @@ async function startGame() {
   const trapKey = (rain: boolean) => `racing-lab-speed-trap-${track.id}${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const speedTrap = new SpeedTrap(track.nodes.length * track.spacing, trapKey(wet));
   const speedTrapPanel = new SpeedTrapPanel(sceneElement);
+  const proximity = new ProximityRadar(sceneElement);
   /** Recordes do carro e do tempo (seco ou chuva) de agora. */
   function useRecords() {
     lapTimer.useRecord(recordKey(wet));
@@ -455,6 +458,7 @@ async function startGame() {
     settingsRow('Restaurar som padrão', restoreSound),
     engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
+  menu.add('view', settingsRow('Aviso de carro próximo', savedSwitch('racing-lab-proximity', (on) => proximity.setOn(on), { initial: true, labels: ['LIGADO', 'DESLIGADO'] })));
   if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));
   if (!classicCar) menu.add('car', settingsRow('Cor e número', carColour.createPicker()));
   if (assists) {
@@ -1277,6 +1281,9 @@ async function startGame() {
     const lookBack = gamepad.lookBack || controls.lookBack || keyboard.lookBack;
     const look = keyboard.look ?? controls.look ?? gamepad.look;
     const rearView = lookBack || stickLooksBack(look);
+    // Olhando para trás os lados se invertem na tela; nos menus e depois da chegada não há o que avisar.
+    if (!running || rearView || flashback.active || session.finished || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) proximity.hide();
+    else proximity.update(nearbyCars(state.position, state.rotation, others.map(({ state: other }) => other.position)));
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
       steering,
