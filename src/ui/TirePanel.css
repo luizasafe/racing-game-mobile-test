@@ -1,0 +1,29 @@
+.tire-panel {
+  position: fixed;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 20;
+  pointer-events: none;
+}
+.tire-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  color: #aaa;
+}
+.tire-bar i {
+  display: block;
+  width: 6px;
+  height: 28px;
+  background: #3a3;
+  border-radius: 2px;
+  transition: height 0.2s, background 0.3s;
+}
+.tire-bar i.cold { background: #48a; }
+.tire-bar i.ok { background: #3a3; }
+.tire-bar i.hot { background: #c33; }
