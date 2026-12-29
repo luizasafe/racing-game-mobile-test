@@ -1,32 +1,30 @@
 import './ProximityRadar.css';
 import type { Nearby } from '../racing/proximity';
 
-// Aviso de carro próximo, como o do Gran Turismo: um arco em volta do seu carro,
-// do lado em que o outro está. Branco chegando, amarelo perto, vermelho quase encostando.
+// Radar de carros próximos, como o do Automobilista 2: visto de cima, o seu carro no
+// meio e a silhueta dos outros onde eles estão. Branco chegando, amarelo perto,
+// vermelho quase encostando.
 
-const MARKS = 4;
-/** Elipse em que os arcos andam, achatada como o chão visto de trás. */
-const RX = 150, RY = 88;
-/** Metade da abertura de cada arco, em radianos. */
-const HALF = 0.3;
-
-function arc(angle: number) {
-  const point = (a: number) => `${(RX * Math.sin(a)).toFixed(1)} ${(-RY * Math.cos(a)).toFixed(1)}`;
-  return `M${point(angle - HALF)}A${RX} ${RY} 0 0 1 ${point(angle + HALF)}`;
-}
+const CARS = 6;
+/** Pixels por metro: um carro (4,5 × 2 m) fica com 27 × 12. */
+const SCALE = 6;
+/** Silhueta vista de cima, com o bico para cima, centrada em (0, 0). */
+const BODY = 'M-3.5-13.5Q0-14.6 3.5-13.5Q5.6-12.6 5.8-9L6-4L5.4-1L6 5L6 11Q5.8 13 4 13.2H-4Q-5.8 13-6 11V5L-5.4-1L-6-4L-5.8-9Q-5.6-12.6-3.5-13.5Z';
+const DETAILS = '<path class="glass" d="M-3.8-4Q0-6 3.8-4L3 0H-3ZM-3 6H3L3.4 8.5H-3.4Z"/><path class="wing" d="M-7 11.4H7V14H-7Z"/>';
+const car = (name: string) => `<g class="${name}"><path d="${BODY}"/>${DETAILS}</g>`;
 
 export class ProximityRadar {
   private readonly element = document.createElement('div');
-  private readonly marks: SVGPathElement[];
+  private readonly others: SVGGElement[];
   private on = true;
 
   constructor(parent: HTMLElement) {
     this.element.className = 'proximity-radar';
     this.element.hidden = true;
-    // O arco de exemplo só aparece no Editar layout.
-    this.element.innerHTML = `<svg viewBox="-170 -106 340 212" aria-hidden="true">
-      <path class="sample" d="${arc(Math.PI * 0.75)}"/>${'<path d=""/>'.repeat(MARKS)}</svg>`;
-    this.marks = [...this.element.querySelectorAll<SVGPathElement>('path:not(.sample)')];
+    // O carro de exemplo só aparece no Editar layout.
+    this.element.innerHTML = `<svg viewBox="-47 -66 94 132" aria-hidden="true">
+      <g transform="translate(-19 22)">${car('sample close')}</g>${car('other').repeat(CARS)}${car('me')}</svg>`;
+    this.others = [...this.element.querySelectorAll<SVGGElement>('.other')];
     parent.append(this.element);
   }
 
@@ -37,16 +35,15 @@ export class ProximityRadar {
 
   update(cars: readonly Nearby[]) {
     if (!this.on || !cars.length) return this.hide();
-    const shown = cars.slice(-MARKS);
-    this.marks.forEach((mark, i) => {
-      const car = shown[i];
-      mark.style.display = car ? '' : 'none';
-      if (!car) return;
-      mark.setAttribute('d', arc(car.angle));
-      mark.setAttribute('class', car.level);
-      // Surge de leve no limite do alcance e engrossa conforme chega.
-      mark.style.opacity = String(Math.min(1, 0.2 + car.closeness * 1.6).toFixed(2));
-      mark.style.strokeWidth = (5 + car.closeness * 9).toFixed(1);
+    const shown = cars.slice(-CARS);
+    this.others.forEach((shape, i) => {
+      const other = shown[i];
+      shape.style.display = other ? '' : 'none';
+      if (!other) return;
+      shape.setAttribute('class', `other ${other.level}`);
+      shape.setAttribute('transform', `translate(${(other.right * SCALE).toFixed(1)} ${(-other.ahead * SCALE).toFixed(1)}) rotate(${(other.turn * 180 / Math.PI).toFixed(1)})`);
+      // Surge de leve no limite do alcance.
+      shape.style.opacity = Math.min(1, 0.3 + other.closeness * 1.6).toFixed(2);
     });
     this.element.hidden = false;
   }

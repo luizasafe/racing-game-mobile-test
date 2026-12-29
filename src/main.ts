@@ -458,7 +458,7 @@ async function startGame() {
     settingsRow('Restaurar som padrão', restoreSound),
     engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));
-  menu.add('view', settingsRow('Aviso de carro próximo', savedSwitch('racing-lab-proximity', (on) => proximity.setOn(on), { initial: true, labels: ['LIGADO', 'DESLIGADO'] })));
+  menu.add('view', settingsRow('Radar de carros próximos', savedSwitch('racing-lab-proximity', (on) => proximity.setOn(on), { initial: true, labels: ['LIGADO', 'DESLIGADO'] })));
   if (fullscreenButton) menu.add('view', settingsRow('Tela cheia', fullscreenButton));
   if (!classicCar) menu.add('car', settingsRow('Cor e número', carColour.createPicker()));
   if (assists) {
@@ -1283,7 +1283,7 @@ async function startGame() {
     const rearView = lookBack || stickLooksBack(look);
     // Olhando para trás os lados se invertem na tela; nos menus e depois da chegada não há o que avisar.
     if (!running || rearView || flashback.active || session.finished || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) proximity.hide();
-    else proximity.update(nearbyCars(state.position, state.rotation, others.map(({ state: other }) => other.position)));
+    else proximity.update(nearbyCars(state, others.map(({ state: other }) => other)));
     carVisual.update(running ? delta : 0, {
       speedKmh: state.speedKmh,
       steering,
