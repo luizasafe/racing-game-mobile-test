@@ -12,12 +12,18 @@ import type { Team } from '../vehicles/gt3Livery';
 import { HatchCar } from '../vehicles/HatchCar';
 import { Moods } from './moods';
 import { buildLamps, buildRoom, floorGeometry, floorShader, loadRoom, placeFloor, type RoomTextures } from './room';
+import showroomPlate from './assets/showroom.webp';
 import shadowGt3 from './assets/shadow-gt3.webp';
 import shadowHatch from './assets/shadow-hatch.webp';
 import { TrackLight } from './trackLight';
 
 // O fundo dos menus: uma garagem com uma luminária em forma de Interlagos e o carro
 // do jogador. É uma cena à parte; enquanto ela aparece, a pista nem é desenhada.
+
+/** Prévia do novo lobby (`?lobby=novo`): o fundo é uma imagem e só o carro é 3D. */
+export const SHOWROOM = new URLSearchParams(window.location.search).get('lobby') === 'novo';
+/** Medidas da imagem: tamanho, linha do horizonte e distância focal que casam com o palco. */
+const PLATE = { width: 2000, height: 1125, horizon: 545, focal: 2298, cropTop: 140 };
 
 /** `fast`: reflexo simplificado no chão. `full`: espelho de verdade e brilho nas luzes. */
 export type LobbyQuality = 'fast' | 'full';
@@ -122,12 +128,67 @@ export class Lobby {
     lamps.traverse((lamp) => { if (lamp instanceof THREE.Mesh) { lamp.geometry.dispose(); (lamp.material as THREE.Material).dispose(); } });
     generator.dispose();
     this.useFloor(this.quality);
+    if (SHOWROOM) this.useShowroom(await loader.loadAsync(showroomPlate), this.scene.children.find((child) => child !== this.light.object)!);
+  }
+
+  private plate: THREE.Texture | null = null;
+
+  private useShowroom(plate: THREE.Texture, room: THREE.Object3D) {
+    plate.colorSpace = THREE.SRGBColorSpace;
+    this.plate = plate;
+    this.scene.background = plate;
+    this.scene.remove(room, this.light.object, ...Object.values(this.floors));
+    // As luminárias do teto e os refletores da pista da imagem, agora sobre o carro.
+    this.scene.add(new THREE.HemisphereLight(0xdfeaff, 0x2a2e38, 1.6));
+    for (const [color, strength, x, y, z] of [[0xffffff, 2.2, -3, 5, 6], [0x9fc4ff, 2.2, 6, 3, -4], [0xffd9b8, 1, -7, 2, -1]]) {
+      const lamp = new THREE.DirectionalLight(color, strength);
+      lamp.position.set(x, y, z);
+      this.scene.add(lamp);
+    }
+  }
+
+  /** A imagem cobre a tela e a câmera acompanha o mesmo recorte, para o carro pousar no palco. */
+  private frameShowroom() {
+    const { camera } = this, size = this.renderer.getSize(new THREE.Vector2());
+    const scale = Math.max(size.x / PLATE.width, size.y / PLATE.height);
+    const width = PLATE.width * scale, height = PLATE.height * scale;
+    const left = (width - size.x) / 2, top = Math.min(PLATE.cropTop * scale, height - size.y);
+    const plate = this.plate!;
+    plate.repeat.set(size.x / width, size.y / height);
+    plate.offset.set(left / width, 1 - (top + size.y) / height);
+    camera.position.set(0, 1.57, 11.8);
+    camera.lookAt(0, 1.57, 0);
+    camera.fov = 2 * Math.atan(PLATE.height / 2 / PLATE.focal) * 180 / Math.PI;
+    camera.aspect = PLATE.width / PLATE.height;
+    camera.setViewOffset(width, height, left, top + (PLATE.height / 2 - PLATE.horizon) * scale, size.x, size.y);
+  }
+
+  /** O carro de cabeça para baixo e quase transparente: o reflexo no piso molhado. */
+  private reflect(car: THREE.Object3D) {
+    const copy = car.clone(true);
+    const dimmed = new Map<THREE.Material, THREE.Material>();
+    copy.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      const fade = (material: THREE.Material) => {
+        let other = dimmed.get(material);
+        if (!other) {
+          other = material.clone();
+          other.transparent = true;
+          other.opacity = 0.13;
+          dimmed.set(material, other);
+        }
+        return other;
+      };
+      part.material = Array.isArray(part.material) ? part.material.map(fade) : fade(part.material);
+      part.renderOrder = -1;
+    });
+    return copy;
   }
 
   setQuality(quality: LobbyQuality) {
     this.quality = quality;
     this.step = this.slowMs = this.slowFrames = 0;
-    if (this.ready) this.useFloor(quality);
+    if (this.ready && !this.plate) this.useFloor(quality);
   }
 
   repaint() {
@@ -162,7 +223,7 @@ export class Lobby {
 
   render(delta: number, view: LobbyView) {
     const { renderer } = this;
-    if (!this.floors[this.quality]?.parent) this.useFloor(this.quality);
+    if (!this.plate && !this.floors[this.quality]?.parent) this.useFloor(this.quality);
     this.watchPace(delta);
     const ratio = this.pixelRatio;
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
@@ -171,7 +232,7 @@ export class Lobby {
     const { toneMapping, toneMappingExposure } = renderer;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = EXPOSURE;
-    if (this.quality === 'full') this.compose();
+    if (this.quality === 'full' || this.plate) this.compose();
     else renderer.render(this.scene, this.camera);
     renderer.toneMapping = toneMapping;
     renderer.toneMappingExposure = toneMappingExposure;
@@ -193,7 +254,7 @@ export class Lobby {
       this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 }));
       this.composer.setPixelRatio(1);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.2, 0.6, 1.2);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), this.plate ? 0.22 : 0.2, this.plate ? 0.45 : 0.6, this.plate ? 1.6 : 1.2);
       this.composer.addPass(this.bloom);
       this.composer.addPass(new OutputPass());
     }
@@ -201,6 +262,7 @@ export class Lobby {
       this.composer.setSize(width, height);
       this.bloom!.setSize(width / 2, height / 2);
     }
+    if (this.plate) return this.composer.render();
     const mirror = this.floors.full as Reflector, target = mirror.getRenderTarget();
     const half = [Math.round(width / 2), Math.round(height / 2)] as const;
     if (target.width !== half[0] || target.height !== half[1]) target.setSize(...half);
@@ -255,9 +317,11 @@ export class Lobby {
         // Peças pretas embaixo do carro: sem isto, refletiriam a luz que a lataria tapa.
         material.roughness = 0.7; material.envMapIntensity *= 0.3;
       }
-      const lamp = material.emissive.b > 0.6 ? (isGt3(id) ? 9 : 2) : material.emissiveIntensity;
-      return { material, reflection: material.envMapIntensity, lamp };
+      const red = this.plate && material.emissive.r > 0.6 && material.emissive.b < 0.3;
+      const lamp = material.emissive.b > 0.6 ? (isGt3(id) ? 9 : 2) : red ? 4 : material.emissiveIntensity;
+      return { material, reflection: material.envMapIntensity * (this.plate ? 1.15 : 1), lamp: this.plate && lamp > 5 ? 5 : lamp };
     });
+    const mirrored = this.plate ? this.reflect(visual.object) : null;
     const shadow = new THREE.MeshBasicMaterial({
       map: this.shadows![isGt3(id) ? 'gt3' : 'hatch'], blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, toneMapped: false,
     });
@@ -265,6 +329,12 @@ export class Lobby {
     patch.position.y = -CAR_Y + 0.004;
     visual.object.add(patch);
     this.scene.add(visual.object);
+    if (mirrored) {
+      mirrored.scale.y = -1;
+      mirrored.rotation.y = TURN.home;
+      mirrored.position.y = 2 * -CAR_Y + CAR_Y;
+      this.scene.add(mirrored);
+    }
     const car = { id, visual, shadow, lit };
     this.cars.push(car);
     return car;
@@ -334,6 +404,7 @@ export class Lobby {
       + (POSES.garage[key][axis] - POSES.home[key][axis]) * this.garage + (POSES.aside[key][axis] - POSES.home[key][axis]) * this.aside;
     camera.position.set(blend(0, 'eye') + drift, blend(1, 'eye'), blend(2, 'eye') + this.arrival * 1.1);
     camera.lookAt(blend(0, 'target'), blend(1, 'target'), blend(2, 'target'));
+    if (this.plate) return this.frameShowroom();
     const size = this.renderer.getSize(new THREE.Vector2()), aspect = size.x / Math.max(size.y, 1);
     const height = Math.tan(FOV / 2 * Math.PI / 180) * Math.max(1, WIDEST / aspect);
     const fov = Math.min(60, 2 * Math.atan(height) * 180 / Math.PI);

@@ -21,6 +21,8 @@ export class ModeRow {
   private fit = 1;
   private frame = 0;
   private wheelAt = 0;
+  /** Tamanho dos modos não marcados em relação ao marcado. */
+  small = SMALL;
 
   constructor(private readonly surface: HTMLElement, private readonly modes: readonly Mode[], private readonly onChange: () => void) {
     this.element.className = 'mode-row';
@@ -66,8 +68,8 @@ export class ModeRow {
     if (!this.element.offsetParent) return;
     this.widths = this.words.map((word) => word.offsetWidth);
     // O nome mais comprido, quando é o marcado, ainda deixa os outros na tela.
-    const all = this.widths.reduce((sum, width) => sum + width * SMALL + GAP, -GAP);
-    this.fit = Math.min(1, this.element.clientWidth / (all + Math.max(...this.widths) * (1 - SMALL)));
+    const all = this.widths.reduce((sum, width) => sum + width * this.small + GAP, -GAP);
+    this.fit = Math.min(1, this.element.clientWidth / (all + Math.max(...this.widths) * (1 - this.small)));
     this.draw();
   }
 
@@ -129,7 +131,7 @@ export class ModeRow {
     if (!widths.length) return;
     let x = 0;
     this.words.forEach((word, i) => {
-      const near = Math.max(0, 1 - Math.abs(i - shown)), size = (SMALL + (1 - SMALL) * near) * fit;
+      const near = Math.max(0, 1 - Math.abs(i - shown)), size = (this.small + (1 - this.small) * near) * fit;
       word.setAttribute('aria-selected', String(i === this.index));
       word.style.transform = `translateX(${x}px) scale(${size})`;
       word.style.opacity = String(0.6 + 0.4 * near);
