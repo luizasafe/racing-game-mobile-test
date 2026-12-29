@@ -140,10 +140,17 @@ export class Gt3Vehicle extends VehicleBody {
     this.surroundings.grip = grip;
   }
 
-  /** Multiplicador extra de grip (pneus, linha de corrida). 1 = normal. */
-  gripMultiplier = 1;
-  /** Multiplicador de eficiência do freio. 1 = normal. */
-  brakeMultiplier = 1;
+  /** Estado dos pneus e freios, por roda; 1 é novo. Quem muda é o `TyreSystem`, no campeonato. */
+  readonly condition = { grip: [1, 1, 1, 1], brake: [1, 1, 1, 1], drag: 1 };
+  /** Potência, em watts, que cada roda gasta raspando no chão e no freio. */
+  readonly strain = { tyre: [0, 0, 0, 0], brake: [0, 0, 0, 0] };
+
+  /** Pneus e freios novos, sem temperatura nem desgaste. */
+  renewTyres() {
+    this.condition.grip.fill(1);
+    this.condition.brake.fill(1);
+    this.condition.drag = 1;
+  }
 
   /** O pedal do freio está pressionado. */
   get braking() {
@@ -307,7 +314,7 @@ export class Gt3Vehicle extends VehicleBody {
 
     // Aerodinâmica: arrasto e pressão que cresce com o quadrado da velocidade. No vácuo, só o arrasto diminui.
     const wind = Math.max(0, speed - this.tow);
-    const lift = -aero.downforce * forwardSpeed * forwardSpeed, drag = speed > 0 ? (-aero.drag * wind * wind) / speed : 0;
+    const lift = -aero.downforce * forwardSpeed * forwardSpeed, drag = speed > 0 ? (-aero.drag * this.condition.drag * wind * wind) / speed : 0;
     const aeroPoint = {
       x: centre.x - forward.x * (aero.balanceZ - car.centreOfMass.z),
       y: centre.y - forward.y * (aero.balanceZ - car.centreOfMass.z),
@@ -331,6 +338,7 @@ export class Gt3Vehicle extends VehicleBody {
       this.wheelTravel[index] = compression - staticCompression;
       const footprint = this.wheels[index];
       footprint.grounded = false;
+      this.strain.tyre[index] = this.strain.brake[index] = 0;
       if (!hit || compression <= 0) return;
 
       const contact = ray.pointAt(hit.timeOfImpact);
@@ -342,17 +350,7 @@ export class Gt3Vehicle extends VehicleBody {
       };
       const normal = hit.normal.y < 0 ? { x: -hit.normal.x, y: -hit.normal.y, z: -hit.normal.z } : hit.normal;
       const closing = point.x * normal.x + point.y * normal.y + point.z * normal.z;
-      // Transferência de peso (longitudinal + lateral)
-      const longAccel = this.chassis.linvel().z * 0.15; // aproximação simples
-      const latAccel = this.chassis.linvel().x * 0.12;
-      const isFront = spec.front;
-      const isLeft = index % 2 === 0;
-      let transfer = 0;
-      // Longitudinal: freia = mais carga na frente, acelera = mais na traseira
-      transfer += isFront ? -longAccel * 0.35 : longAccel * 0.35;
-      // Lateral: curva à direita = mais carga na esquerda
-      transfer += isLeft ? latAccel * 0.28 : -latAccel * 0.28;
-      const load = Math.max(0, compression * suspension.spring - closing * suspension.damper + transfer * staticLoad * 0.4);
+      const load = Math.max(0, compression * suspension.spring - closing * suspension.damper);
       if (load === 0) return;
 
       const angle = spec.front ? steerAngle : 0, c = Math.cos(angle), s = Math.sin(angle);
@@ -368,7 +366,7 @@ export class Gt3Vehicle extends VehicleBody {
       const onRoad = hit.collider.handle === this.roadColliderHandle;
       const surface = onRoad ? 1 : this.vergeGrip(contact.x, contact.z);
       const wetness = onRoad ? grip.road : surface === tyre.kerb ? grip.kerb : grip.grass;
-      const friction = (spec.front ? tyre.front : tyre.rear) * surface * wetness * this.gripMultiplier
+      const friction = (spec.front ? tyre.front : tyre.rear) * surface * wetness * this.condition.grip[index]
         * (1 - tyre.loadSensitivity * clamp(load / staticLoad - 1, -0.8, 3));
       const limit = load * friction;
 
@@ -382,7 +380,7 @@ export class Gt3Vehicle extends VehicleBody {
 
       // Longitudinal: ABS e controle de tração mantêm a soma dentro do limite.
       const drive = spec.front === (car.driven === 'front') ? engineForce / 2 : 0;
-      const brakeForce = (spec.front ? brakes.front : brakes.rear) * this.brakePedal * this.brakeMultiplier;
+      const brakeForce = (spec.front ? brakes.front : brakes.rear) * this.brakePedal * this.condition.brake[index];
       const rolling = load * (surface === tyre.grass ? 0.12 : 0.013);
       const resist = Math.min(brakeForce + rolling, Math.abs(along) * stopping);
       const wanted = drive - Math.sign(along) * resist;
@@ -391,6 +389,11 @@ export class Gt3Vehicle extends VehicleBody {
       const reserve = limit * share * Math.sqrt(1 - cornering * cornering * (spec.front ? 0.8 : 0.92));
       const longitudinal = clamp(wanted, -reserve, reserve);
       lateral *= Math.sqrt(Math.max(0, 1 - (longitudinal / limit) ** 2));
+
+      // Tração e freada também raspam: até uns 10% da velocidade, no limite do pneu.
+      const pushing = Math.abs(longitudinal);
+      this.strain.tyre[index] = Math.abs(lateral * across) + (0.1 * pushing * pushing * Math.abs(along)) / limit;
+      this.strain.brake[index] = wanted * along < 0 ? Math.min(brakeForce, pushing) * Math.abs(along) : 0;
 
       if (speed > 3) {
         const demand = Math.max(Math.abs(slip) / tyre.peakSlip, Math.min(1, Math.abs(wanted) / limit));

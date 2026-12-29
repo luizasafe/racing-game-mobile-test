@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.99.8). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.99.9). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -47,6 +47,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Limites usados pela linha ideal e pela ajuda de freio: `src/racing/carLimits.ts`, `racingLine.ts`.
 - Ajudas de freio e direção: `src/racing/DrivingAssists.ts`. Linha de frenagem na pista: `src/racing/BrakingGuide.ts`.
 - Aderência, seco ou molhado: `src/racing/roadGrip.ts`.
+- Pneus e freios do Campeonato GT3 (temperatura, vida, perda de freio, sujeira fora do traçado): `src/racing/TyreSystem.ts`. A física mede o trabalho de cada roda em `strain` e obedece a `condition` (`Gt3Vehicle.ts`); nos outros modos `condition` fica em 1. Só o jogador tem desgaste. A transferência de peso já sai da suspensão: não somar outra em `load`. Painel: `src/ui/TyrePanel.ts` e `.css`.
 
 ## Modelo do carro
 - O que todo modelo oferece ao jogo: `src/vehicles/CarVisual.ts`.

@@ -24,6 +24,7 @@ const MIN_SIZE = 0.6, MAX_SIZE = 1.6, STEP = 0.1;
 const PIECES: readonly (readonly [string, string, string])[] = [
   ['panel', 'Painel de voltas', '.lap-display'],
   ['map', 'Mapa', '.track-map'],
+  ['tyres', 'Pneus e freios', '.tyre-panel'],
   ['radar', 'Radar', '.speed-trap'],
   ['flashback', 'Flashback', '.flashback-button'],
   ['mirror', 'Retrovisor', '.mirror-button'],
