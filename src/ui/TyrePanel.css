@@ -19,9 +19,7 @@
 .tyre-panel > div:nth-child(even) { flex-direction: row-reverse; }
 .tyre-panel b { font: italic 800 1.5em/1 var(--display); }
 .tyre-panel .tyre { position: relative; overflow: hidden; width: 1em; height: 2.7em; border-radius: 3px; background: rgba(5, 8, 14, .6); box-shadow: 0 0 0 1px rgba(255, 255, 255, .55); }
-.tyre-panel .tyre i { position: absolute; right: 0; bottom: 0; left: 0; height: 100%; background: #3ddc84; }
-.tyre-panel [data-tyre="cold"] .tyre i { background: #6db8ff; }
-.tyre-panel [data-tyre="hot"] .tyre i { background: #ff5148; }
+.tyre-panel .tyre i { position: absolute; right: 0; bottom: 0; left: 0; height: 100%; background: #3ddc84; transition: background-color .25s linear; }
 .tyre-panel .is-worn b { color: #ff8a80; }
 .tyre-panel .disc { width: .4em; height: 1.7em; border-radius: 2px; background: rgba(255, 255, 255, .6); }
 .tyre-panel [data-brake="warm"] .disc { background: #ffb020; }
