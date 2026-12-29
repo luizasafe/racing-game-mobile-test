@@ -142,6 +142,8 @@ export class Gt3Vehicle extends VehicleBody {
 
   /** Multiplicador extra de grip (pneus, linha de corrida). 1 = normal. */
   gripMultiplier = 1;
+  /** Multiplicador de eficiência do freio. 1 = normal. */
+  brakeMultiplier = 1;
 
   /** O pedal do freio está pressionado. */
   get braking() {
@@ -380,7 +382,7 @@ export class Gt3Vehicle extends VehicleBody {
 
       // Longitudinal: ABS e controle de tração mantêm a soma dentro do limite.
       const drive = spec.front === (car.driven === 'front') ? engineForce / 2 : 0;
-      const brakeForce = (spec.front ? brakes.front : brakes.rear) * this.brakePedal;
+      const brakeForce = (spec.front ? brakes.front : brakes.rear) * this.brakePedal * this.brakeMultiplier;
       const rolling = load * (surface === tyre.grass ? 0.12 : 0.013);
       const resist = Math.min(brakeForce + rolling, Math.abs(along) * stopping);
       const wanted = drive - Math.sign(along) * resist;
