@@ -1,30 +1,27 @@
 import './ProximityRadar.css';
 import type { Nearby } from '../racing/proximity';
 
-// Radar de carros próximos, como o do Automobilista 2: visto de cima, o seu carro no
-// meio e a silhueta dos outros onde eles estão. Branco chegando, amarelo perto,
-// vermelho quase encostando.
+// Radar de carros próximos, como o do Automobilista 2: barrinhas soltas vistas de cima,
+// a sua (cinza) no meio e as dos outros onde eles estão. Branca chegando, laranja perto,
+// vermelha quase encostando.
 
 const CARS = 6;
-/** Pixels por metro: um carro (4,5 × 2 m) fica com 27 × 12. */
-const SCALE = 6;
-/** Silhueta vista de cima, com o bico para cima, centrada em (0, 0). */
-const BODY = 'M-3.5-13.5Q0-14.6 3.5-13.5Q5.6-12.6 5.8-9L6-4L5.4-1L6 5L6 11Q5.8 13 4 13.2H-4Q-5.8 13-6 11V5L-5.4-1L-6-4L-5.8-9Q-5.6-12.6-3.5-13.5Z';
-const DETAILS = '<path class="glass" d="M-3.8-4Q0-6 3.8-4L3 0H-3ZM-3 6H3L3.4 8.5H-3.4Z"/><path class="wing" d="M-7 11.4H7V14H-7Z"/>';
-const car = (name: string) => `<g class="${name}"><path d="${BODY}"/>${DETAILS}</g>`;
+/** Pixels por metro: um carro (4,5 × 2 m) vira uma barrinha de 25 × 11. */
+const SCALE = 5.5;
+const car = (name: string) => `<rect class="${name}" x="-5.5" y="-12.5" width="11" height="25" rx="3"/>`;
 
 export class ProximityRadar {
   private readonly element = document.createElement('div');
-  private readonly others: SVGGElement[];
+  private readonly others: SVGRectElement[];
   private on = true;
 
   constructor(parent: HTMLElement) {
     this.element.className = 'proximity-radar';
     this.element.hidden = true;
     // O carro de exemplo só aparece no Editar layout.
-    this.element.innerHTML = `<svg viewBox="-47 -66 94 132" aria-hidden="true">
-      <g transform="translate(-19 22)">${car('sample close')}</g>${car('other').repeat(CARS)}${car('me')}</svg>`;
-    this.others = [...this.element.querySelectorAll<SVGGElement>('.other')];
+    this.element.innerHTML = `<svg viewBox="-54 -75 108 150" aria-hidden="true">
+      <g transform="translate(16 -8)">${car('sample close')}</g>${car('other').repeat(CARS)}${car('me')}</svg>`;
+    this.others = [...this.element.querySelectorAll<SVGRectElement>('.other')];
     parent.append(this.element);
   }
 
