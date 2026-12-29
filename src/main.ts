@@ -1238,14 +1238,14 @@ const impact = vehicle.takeImpact();
       }
     }
     // Sistema de pneus no Campeonato GT3
-    const inChampRace = running && careerRace && inSeason() && isGt3(carId()) && vehicle instanceof Gt3Vehicle;
+    const inChampRace = running && !raceStart.inMenu && !careerPanel?.isOpen && careerRace && inSeason() && isGt3(carId()) && vehicle instanceof Gt3Vehicle;
     if (inChampRace) {
       tirePanel.show();
       const slip = state.drivetrain?.tyreSlip ?? 0;
-      const brake = vehicle.braking ? 0.5 : 0;
-      tireSystem.update(delta, slip, brake, state.speedKmh / 3.6);
+      const brake = vehicle.braking ? 0.6 : 0;
+      tireSystem.update(delta, slip * 0.9, slip * 1.1, brake, state.speedKmh / 3.6);
       const lineGrip = tireSystem.lineGrip(state.position.x, state.position.z);
-      vehicle.gripMultiplier = tireSystem.gripFactor() * lineGrip * tireSystem.speedFactor();
+      vehicle.gripMultiplier = tireSystem.gripFactor() * lineGrip;
       tirePanel.update(tireSystem.tires);
     } else {
       tirePanel.hide();

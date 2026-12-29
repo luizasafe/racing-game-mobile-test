@@ -4,25 +4,31 @@ import type { TireState } from '../racing/TireSystem';
 export class TirePanel {
   private readonly element = document.createElement('div');
   private readonly bars: HTMLElement[] = [];
+  private readonly temps: HTMLElement[] = [];
 
   constructor(parent: HTMLElement) {
     this.element.className = 'tire-panel';
-    this.element.hidden = true;
+    this.element.style.display = 'none';
     const labels = ['DE', 'DD', 'TE', 'TD'];
-    this.element.innerHTML = labels.map(l => `<div class="tire-bar"><span>${l}</span><i></i></div>`).join('');
-    this.bars.push(...this.element.querySelectorAll('i'));
+    this.element.innerHTML = labels.map(l =>
+      `<div class="tire-bar"><span class="temp">--</span><i></i><span>${l}</span></div>`
+    ).join('');
+    this.temps.push(...Array.from(this.element.querySelectorAll('.temp')) as HTMLElement[]);
+    this.bars.push(...Array.from(this.element.querySelectorAll('i')) as HTMLElement[]);
     parent.append(this.element);
   }
 
-  show() { this.element.hidden = false; }
-  hide() { this.element.hidden = true; }
+  show() { this.element.style.display = 'flex'; }
+  hide() { this.element.style.display = 'none'; }
 
   update(tires: TireState[]) {
     tires.forEach((t, i) => {
       const bar = this.bars[i];
-      if (!bar) return;
-      bar.style.height = `${t.wear * 100}%`;
-      bar.className = t.temp < 65 ? 'cold' : t.temp > 100 ? 'hot' : 'ok';
+      const temp = this.temps[i];
+      if (!bar || !temp) return;
+      bar.style.height = `${Math.max(20, t.wear * 100)}%`;
+      bar.className = t.temp < 60 ? 'cold' : t.temp > 105 ? 'hot' : 'ok';
+      temp.textContent = `${Math.round(t.temp)}°`;
     });
   }
 }
