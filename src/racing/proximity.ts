@@ -8,7 +8,7 @@ const WIDTH = 2;
 /**
  * Até que folga o radar aparece, em metros. Atrás vale mais, porque não se vê.
  */
-const RANGE = { ahead: 8, aside: 6, behind: 12 };
+const RANGE = { ahead: 10, aside: 8, behind: 16 };
 /** Folga em que o aviso fica vermelho (quase encostando) e amarelo. */
 const DANGER = 1.2;
 const CLOSE = 4;
@@ -44,7 +44,7 @@ export function nearbyCars({ position, rotation }: Pose, others: readonly Pose[]
     const gap = Math.hypot(along, across);
     // O alcance muda aos poucos de um lado para o outro.
     const front = Math.cos(Math.atan2(right, ahead));
-    const range = RANGE.aside + (front > 0 ? (RANGE.ahead - RANGE.aside) : (RANGE.aside - RANGE.behind)) * front * front;
+    const range = RANGE.aside + (front > 0 ? (RANGE.ahead - RANGE.aside) : (RANGE.behind - RANGE.aside)) * front * front;
     if (gap >= range) continue;
     const g = heading(other.rotation);
     const turn = Math.atan2(g.z * f.x - g.x * f.z, g.x * f.x + g.z * f.z);
