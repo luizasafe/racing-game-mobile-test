@@ -98,10 +98,11 @@ export class TyreSystem {
     return clamp((Math.max(...this.tyres.map(({ temp }) => temp)) - high) / (burnt - high), 0, 1);
   }
 
-  /** Frio, bom ou quente, para as cores do painel. */
+  /** Para as cores do painel, sem degraus: 0 é frio, 1 é bom, 2 é quente e 3 é quente demais. */
   heatOf({ temp }: TyreState) {
     const [low, high] = this.range.good;
-    return temp < low ? 'cold' : temp > high ? 'hot' : 'good';
+    const share = (from: number, to: number) => clamp((temp - from) / (to - from), 0, 1);
+    return share(low - 20, low) + share(high - 10, high + 5) + share(high + 5, high + 25);
   }
 
   brakeHeatOf(temp: number) {

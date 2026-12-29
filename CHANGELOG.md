@@ -1,3 +1,8 @@
+## [0.100.1] — 2026-12-29
+**Status: implementada e verificada no navegador do computador — teste do Asafe no iPhone e no computador pendente**
+
+- Painel de pneus: azul, verde, amarelo e vermelho, com a cor passando aos poucos de uma para a outra conforme a temperatura. No seco: azul até 50 °C, verde de 70 a 95 °C, amarelo em 110 °C e vermelho a partir de 130 °C; na chuva, tudo mais baixo.
+
 ## [0.100.0] — 2026-12-29
 **Status: implementada, medida em corridas simuladas com o grid completo e verificada no navegador do computador — teste do Asafe no iPhone e no computador pendente**
 
