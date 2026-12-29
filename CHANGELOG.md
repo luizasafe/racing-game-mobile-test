@@ -1,3 +1,8 @@
+## [0.103.1] — 2026-12-29
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Radar de carros próximos: em vez de sumir de uma vez, as barrinhas aparecem e somem aos poucos conforme o carro chega ou se afasta. O alcance ficou um pouco maior. Corrigido: um carro vindo bem atrás não aparecia no radar.
+
 ## [0.103.0] — 2026-12-29
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
