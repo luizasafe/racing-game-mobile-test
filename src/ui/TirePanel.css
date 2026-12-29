@@ -1,33 +1,37 @@
 .tire-panel {
   position: fixed;
-  right: 16px;
-  bottom: 90px;
-  display: flex;
+  right: 12px;
+  bottom: 85px;
+  display: none;
   flex-direction: row;
-  gap: 8px;
-  z-index: 100;
+  gap: 6px;
+  z-index: 50;
   pointer-events: none;
-  background: rgba(0,0,0,0.55);
-  padding: 8px 10px;
-  border-radius: 8px;
+  background: rgba(0,0,0,0.6);
+  padding: 6px 8px;
+  border-radius: 6px;
 }
 .tire-bar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
+  font-size: 8px;
+  color: #bbb;
+}
+.tire-bar .temp {
   font-size: 9px;
-  color: #ccc;
+  color: #fff;
   font-weight: 600;
 }
 .tire-bar i {
   display: block;
-  width: 18px;
-  height: 32px;
-  background: #4a4;
-  border-radius: 3px;
-  min-height: 6px;
+  width: 14px;
+  height: 28px;
+  background: #3a3;
+  border-radius: 2px;
+  transition: height 0.15s, background 0.2s;
 }
-.tire-bar i.cold { background: #4af; }
-.tire-bar i.ok { background: #4f4; }
-.tire-bar i.hot { background: #f44; }
+.tire-bar i.cold { background: #39f; }
+.tire-bar i.ok { background: #3c3; }
+.tire-bar i.hot { background: #e33; }
