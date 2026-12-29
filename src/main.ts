@@ -455,7 +455,7 @@ async function startGame() {
     settingsRow('Volume dos menus', engineAudio.menuSounds.volumeControl),
     settingsRow('Engenheiro de rádio', savedSwitch('racing-lab-engineer', (on) => engineAudio.engineer.setOn(on), { initial: true, labels: ['LIGADO', 'DESLIGADO'] })),
     settingsRow('Volume do engenheiro', engineAudio.engineer.volumeControl),
-    settingsRow('Voz de carro ao lado', savedSwitch('racing-lab-spotter', (on) => engineAudio.engineer.setSpotter(on), { initial: true })),
+    settingsRow('Voz de carro ao lado', savedSwitch('racing-lab-spotter', (on) => engineAudio.engineer.setSpotter(on))),
     settingsRow('Restaurar som padrão', restoreSound),
     engineAudio.music.credit);
   menu.add('view', settingsRow('Câmera', cameraSwitch.menuButton));

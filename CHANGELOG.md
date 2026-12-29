@@ -1,3 +1,8 @@
+## [0.104.1] — 2026-12-29
+**Status: implementada — teste do Asafe no iPhone pendente**
+
+- A voz de carro ao lado ("carro à esquerda/direita") agora vem desligada. Liga em Configurações > Som.
+
 ## [0.104.0] — 2026-12-29
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
