@@ -13,6 +13,7 @@ import { RivalDriver, type Opponent, type Skills } from './RivalDriver';
 import { sectorAt } from './SectorClock';
 import { adaptiveSkills, lapFor, STRENGTH, strengthForLap, type SectorProfile } from './SectorProfile';
 import { around, locateOnTrack } from './trackPosition';
+import { TyreSystem } from './TyreSystem';
 
 // O grid da carreira GT3: nove pilotos no mesmo carro e com a mesma física do
 // jogador, cada um com nome, cor, número e ritmo próprios.
@@ -79,6 +80,8 @@ export const pilotNumber = (pilot: string) => PILOTS.find(({ name }) => name ===
 const FIRST = -14, STEP = 8, LANE = 2.9;
 /** No grid os rápidos tendem a ficar na frente; o sorteio nas vagas põe alguns deles atrás, tendo de passar: mais no fim do campeonato. */
 const SHUFFLE = [4, 9];
+/** Com o pneu quente demais, o piloto alivia até este tanto da aderência para ele não acabar antes da prova. */
+const TYRE_CARE = 0.12;
 const WAITING: DrivingInput = { left: false, right: false, accelerate: false, brake: true, reverse: false };
 /** Só carros a menos que isto contam como tráfego, em metros. */
 const NEARBY = 90;
@@ -95,6 +98,8 @@ interface Entry extends Pilot {
   meters: number;
   /** Metros andados desde a linha. */
   total: number;
+  /** Pneus e freios dele, com as mesmas regras do jogador. */
+  tyres: TyreSystem;
   /** Quem ele está vigiando: 0 é o jogador. */
   watching: number;
 }
@@ -115,6 +120,8 @@ export class RivalPack {
   private readonly length: number;
   /** Etapa da carreira: índice de `FIELD_STEPS`. Vale a partir do próximo `restart`. */
   step = 0;
+  /** Pneus e freios esquentam e gastam, como no campeonato. Vale a partir do próximo `restart`. */
+  wear = false;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -147,7 +154,7 @@ export class RivalPack {
     visual.object.visible = false;
     this.scene.add(visual.object);
     this.entries.push({
-      ...pilot, id: this.entries.length + 1, vehicle, visual, driver,
+      ...pilot, id: this.entries.length + 1, vehicle, visual, driver, tyres: new TyreSystem(this.line.points),
       reaction: null, meters: 0, total: 0, watching: -1,
     });
   }
@@ -192,6 +199,9 @@ export class RivalPack {
       entry.vehicle.setCar(this.player.car);
       entry.vehicle.placeAt(this.slot(slot), 0);
       entry.driver.reset();
+      entry.vehicle.renewTyres();
+      entry.tyres.reset(this.line.grip < 1);
+      entry.driver.tyreGrip = 1;
       entry.reaction = 0.08 + Math.random() * (0.4 - 0.25 * FIELD_STEPS[this.step].craft);
       entry.total = FIRST - slot * STEP;
       entry.meters = this.length + entry.total;
@@ -247,6 +257,12 @@ export class RivalPack {
         if (entry.reaction > 0) { vehicle.drive(WAITING); return; }
         entry.reaction = null;
       }
+      if (this.wear) {
+        entry.tyres.update(delta, vehicle, states[i]);
+        // Vale o eixo que segura menos: é ele que escapa primeiro.
+        const { grip } = vehicle.condition;
+        driver.tyreGrip = Math.min(grip[0] + grip[1], grip[2] + grip[3]) / 2 * (1 - TYRE_CARE * entry.tyres.overheat);
+      }
       const near = spots.filter(({ id, meters }) => id !== entry.id && Math.abs(around(meters - entry.meters, this.length)) < NEARBY);
       const main = this.choose(entry, near);
       if ((main?.id ?? -1) !== entry.watching) {
@@ -267,13 +283,14 @@ export class RivalPack {
   remember(): () => void {
     if (!this.enabled) return () => {};
     const { playerNode } = this;
-    const saved = this.entries.map(({ driver, reaction, meters, total, watching }) => (
-      { restoreDriver: driver.remember(), progress: { reaction, meters, total, watching } }));
+    const saved = this.entries.map(({ driver, tyres, reaction, meters, total, watching }) => (
+      { restoreDriver: driver.remember(), restoreTyres: tyres.remember(), progress: { reaction, meters, total, watching } }));
     return () => {
       this.playerNode = playerNode;
       this.pedals.clear();
-      saved.forEach(({ restoreDriver, progress }, i) => {
+      saved.forEach(({ restoreDriver, restoreTyres, progress }, i) => {
         restoreDriver();
+        restoreTyres();
         Object.assign(this.entries[i], progress);
       });
     };

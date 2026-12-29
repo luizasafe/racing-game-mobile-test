@@ -18,9 +18,12 @@ const MAX_TYRE = 160;
 /** Joules que esquentam em 1 °C o pneu da frente e o de trás, e quanto ele perde por segundo: parado e a mais por m/s. */
 const TYRE_HEAT = [3100, 5200], TYRE_COOLING = [0.012, 0.0006];
 /** Joules que gastam um pneu novo por inteiro, da frente e de trás. Passando do ponto de calor, gasta mais rápido. */
-const TYRE_LIFE = [0.9e7, 1.5e7], OVERHEATED_WEAR = 2;
-/** Até a meia-vida quase não se sente; daí em diante a aderência cai cada vez mais. */
-const WORN_GRIP = { early: 0.02, late: 0.12 };
+const TYRE_LIFE = [0.9e7, 1.5e7], OVERHEATED_WEAR = 1.5;
+/**
+ * Acima de `from` de vida não se sente nada; daí até zero, a aderência cai até perder `front`
+ * e `rear`. Atrás perde mais: o carro solta um pouco na saída das curvas.
+ */
+const WORN_GRIP = { from: 0.7, front: 0.1, rear: 0.12, shape: 0.8 };
 /** Pneu no fim da vida também prende um pouco o carro na reta: parte a mais do arrasto. */
 const WORN_DRAG = 0.1;
 
@@ -69,7 +72,7 @@ export class TyreSystem {
       tyre.temp = clamp(tyre.temp + (strain.tyre[i] / TYRE_HEAT[axle] - cooling * (tyre.temp - AIR)) * delta, AIR, MAX_TYRE);
       const burning = tyre.temp > this.range.good[1] ? OVERHEATED_WEAR : 1;
       tyre.life = Math.max(0, tyre.life - (strain.tyre[i] * burning * delta) / TYRE_LIFE[axle]);
-      condition.grip[i] = clean * this.tyreGrip(tyre);
+      condition.grip[i] = clean * this.tyreGrip(tyre, axle);
 
       const wind = BRAKE_COOLING[0] + BRAKE_COOLING[1] * speed;
       const heat = strain.brake[i] / BRAKE_HEAT[axle];
@@ -84,6 +87,17 @@ export class TyreSystem {
     condition.drag = 1 + WORN_DRAG * (1 - life);
   }
 
+  /** Vida do pneu mais gasto. */
+  get worstLife() {
+    return Math.min(...this.tyres.map(({ life }) => life));
+  }
+
+  /** De 0 a 1: quanto o pneu mais quente passou da faixa boa. */
+  get overheat() {
+    const { good: [, high], burnt } = this.range;
+    return clamp((Math.max(...this.tyres.map(({ temp }) => temp)) - high) / (burnt - high), 0, 1);
+  }
+
   /** Frio, bom ou quente, para as cores do painel. */
   heatOf({ temp }: TyreState) {
     const [low, high] = this.range.good;
@@ -94,11 +108,11 @@ export class TyreSystem {
     return temp > FADE.from ? 'hot' : temp > 350 ? 'warm' : 'good';
   }
 
-  private tyreGrip({ temp, life }: TyreState) {
+  private tyreGrip({ temp, life }: TyreState, axle: number) {
     const { good: [low, high], cold, coldGrip, burnt, hotGrip } = this.range;
     const heat = 1 - (1 - coldGrip) * clamp((low - temp) / (low - cold), 0, 1) - (1 - hotGrip) * clamp((temp - high) / (burnt - high), 0, 1);
-    const worn = 1 - life;
-    return heat * (1 - WORN_GRIP.early * worn - WORN_GRIP.late * Math.max(0, worn - 0.5) * 2);
+    const worn = Math.max(0, 1 - life / WORN_GRIP.from) ** WORN_GRIP.shape;
+    return heat * (1 - (axle ? WORN_GRIP.rear : WORN_GRIP.front) * worn);
   }
 
   /** Distância de lado até o traçado; o ponto mais perto quase sempre é vizinho do anterior. */

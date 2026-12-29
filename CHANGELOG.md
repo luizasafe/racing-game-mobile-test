@@ -1,3 +1,12 @@
+## [0.100.0] — 2026-12-29
+**Status: implementada, medida em corridas simuladas com o grid completo e verificada no navegador do computador — teste do Asafe no iPhone e no computador pendente**
+
+- No Campeonato GT3, os rivais têm pneus e freios próprios, com as mesmas regras do jogador: perdem aderência com pneu frio, quente ou gasto, perdem força com o freio quente e aliviam nas curvas e com o pneu quente demais. Provas simuladas: a última volta deles fica de 0,1 a 1,2 s mais lenta que a melhor, sem mais saídas de pista do que antes.
+- O desgaste do pneu passa a ser sentido abaixo de 70% de vida, mais atrás do que na frente. Em 6 voltas simuladas em ritmo constante, a última fica cerca de 0,6 s mais lenta.
+- Pneu quente demais gasta 1,5 vez mais rápido (antes, 2 vezes).
+- O engenheiro de rádio avisa quando o desgaste começa a ser sentido (70%) e na metade da vida, com quatro falas novas na mesma voz.
+- O flashback devolve também os pneus e os freios dos rivais.
+
 ## [0.99.9] — 2026-12-29
 **Status: implementada, medida em voltas simuladas e verificada no navegador do computador — teste do Asafe no iPhone e no computador pendente**
 
