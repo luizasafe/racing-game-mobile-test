@@ -239,7 +239,7 @@ async function startGame() {
     setWeather(careerRace ? careerRace.event.rain : online?.connected && signal ? signal.wet : rainChoice?.() === 'rain');
     vehicle.reset();
     tireSystem.reset();
-    if (careerRace && isGt3(carId())) tirePanel.show(); else tirePanel.hide();
+    tirePanel.hide();
     vehicle.setGhost(false);
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
     if (rival) {
@@ -1238,7 +1238,8 @@ const impact = vehicle.takeImpact();
       }
     }
     // Sistema de pneus no Campeonato GT3
-    if (running && careerRace && isGt3(carId()) && vehicle instanceof Gt3Vehicle) {
+    const inChampRace = running && careerRace && inSeason() && isGt3(carId()) && vehicle instanceof Gt3Vehicle;
+    if (inChampRace) {
       tirePanel.show();
       const slip = state.drivetrain?.tyreSlip ?? 0;
       const brake = vehicle.braking ? 0.5 : 0;
@@ -1246,9 +1247,9 @@ const impact = vehicle.takeImpact();
       const lineGrip = tireSystem.lineGrip(state.position.x, state.position.z);
       vehicle.gripMultiplier = tireSystem.gripFactor() * lineGrip * tireSystem.speedFactor();
       tirePanel.update(tireSystem.tires);
-    } else if (vehicle instanceof Gt3Vehicle) {
-      vehicle.gripMultiplier = 1;
+    } else {
       tirePanel.hide();
+      if (vehicle instanceof Gt3Vehicle) vehicle.gripMultiplier = 1;
     }
     // Na classificação e na tomada de tempo a tela própria já diz o tempo.
     if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
