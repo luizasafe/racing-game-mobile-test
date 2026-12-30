@@ -1,3 +1,11 @@
+## [0.122.0] — 2026-12-30
+**Status: implementada, medida em corridas simuladas e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Pneus do Campeonato GT3 mais duráveis: um jogo dura cerca de 13 voltas em ritmo forte, em qualquer pista. O desgaste só é sentido na segunda metade da vida (antes, já abaixo de 70%) e tira menos aderência.
+- Temperatura mais tolerante: a faixa boa no seco vai de 62 a 115 °C (antes, 70 a 105), o pneu esquenta mais devagar, e frio ou quente demais ele perde menos aderência. O pneu de chuva muda na mesma medida.
+- O mesmo jogo vale para as duas corridas de cada pista: a 2ª larga com o desgaste da 1ª, para você e para os rivais. Pista nova, pneus novos. Se o tempo muda entre seco e chuva, a 2ª também larga com pneus novos.
+- Pontos novos, do 1º ao 5º: 5, 4, 3, 2 e 1 na 1ª corrida da pista e 8, 7, 5, 3 e 2 na 2ª, que tem mais voltas. Um campeonato em andamento é recontado com eles.
+
 ## [0.121.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 

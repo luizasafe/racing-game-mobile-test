@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.121.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.122.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -36,7 +36,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Carreira
 - Categorias, carros e provas (dados): `src/career/careerData.ts`. Para um carro ou uma prova nova, comece aqui.
 - Telas (categorias, provas, garagem, melhorias): `src/career/CareerPanel.ts` e `CareerPanel.css`. A Carreira abre no campeonato (`open` e `firstTab`); VOLTAR leva às categorias. L1/R1 trocam de aba: `tab` nas ações do controle (`main.ts`) e `stepTab` no painel. A tabela do campeonato é montada em `seasonScreen`. Toda tela tem um botão principal (`.setup-go`): LARGAR, ou CONTINUAR (`continueButton`) onde não se larga.
-- Campeonato GT3: pistas em `CHAMPIONSHIP_TRACKS`, duas corridas em cada (a 1ª com classificação, a 2ª larga na chegada da 1ª: `startCareerRace` em `main.ts`); equipes, pinturas e modelos em `src/racing/teams.ts`; chuva e horário sorteados e ajustes em `CareerProgress.ts` (`skyOf`); corridas em `championship` (`careerData.ts`), pontos e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`: cartões em `raceCard`, linha da temporada em `timeline`, resumo em `situation`; o traçado do cartão vem de `outline`, ligado em `main.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada prova, das três provas de GT3 à Decisão: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
+- Campeonato GT3: pistas em `CHAMPIONSHIP_TRACKS`, duas corridas em cada (a 1ª com classificação, a 2ª larga na chegada da 1ª: `startCareerRace` em `main.ts`); equipes, pinturas e modelos em `src/racing/teams.ts`; chuva e horário sorteados e ajustes em `CareerProgress.ts` (`skyOf`); corridas em `championship` (`careerData.ts`), pontos (tabela da 1ª e da 2ª corrida) e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`: cartões em `raceCard`, linha da temporada em `timeline`, resumo em `situation`; o traçado do cartão vem de `outline`, ligado em `main.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada prova, das três provas de GT3 à Decisão: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
 - Progresso salvo: `src/career/CareerProgress.ts`. Câmera da garagem: `garageCamera.ts`.
 - Ligação com a corrida e troca de carro: `src/main.ts` (`useCar`, `openCareer`, `careerResult`).
 
@@ -49,7 +49,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Limites usados pela linha ideal e pela ajuda de freio: `src/racing/carLimits.ts`, `racingLine.ts`.
 - Ajudas de freio e direção: `src/racing/DrivingAssists.ts`. Linha de frenagem na pista: `src/racing/BrakingGuide.ts`.
 - Aderência, seco ou molhado: `src/racing/roadGrip.ts`.
-- Pneus e freios do Campeonato GT3 (temperatura, vida, perda de freio, sujeira fora do traçado): `src/racing/TyreSystem.ts`. A física mede o trabalho de cada roda em `strain` e obedece a `condition` (`Gt3Vehicle.ts`); nos outros modos `condition` fica em 1. Os rivais têm um `TyreSystem` cada um (`wear` em `RivalPack.ts`) e o piloto alivia conforme `tyreGrip` (`RivalDriver.ts`). Os avisos do engenheiro ficam em `TYRE_CALLS` (`RaceEngineer.ts`). A transferência de peso já sai da suspensão: não somar outra em `load`. Painel: `src/ui/TyrePanel.ts` e `.css`.
+- Pneus e freios do Campeonato GT3 (temperatura, vida, perda de freio, sujeira fora do traçado): `src/racing/TyreSystem.ts`. A física mede o trabalho de cada roda em `strain` e obedece a `condition` (`Gt3Vehicle.ts`); nos outros modos `condition` fica em 1. A 2ª corrida de cada pista larga com os pneus da 1ª: `keepTyres` e `usedTyres` (`CareerProgress.ts`), postos no carro em `lineUp` (`main.ts`). Os rivais têm um `TyreSystem` cada um (`wear` em `RivalPack.ts`) e o piloto alivia conforme `tyreGrip` (`RivalDriver.ts`). Os avisos do engenheiro ficam em `TYRE_CALLS` (`RaceEngineer.ts`). A transferência de peso já sai da suspensão: não somar outra em `load`. Painel: `src/ui/TyrePanel.ts` e `.css`.
 
 ## Modelo do carro
 - O que todo modelo oferece ao jogo: `src/vehicles/CarVisual.ts`.

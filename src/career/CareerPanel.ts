@@ -7,7 +7,7 @@ import type { TrackId } from '../tracks/trackConfigs';
 import { TRACK_CONFIGS } from '../tracks/trackConfigs';
 import { TEAMS, teamLivery, teamOfPilot } from '../racing/teams';
 import { icon } from '../ui/icons';
-import { PLAYER, POINTS } from './championship';
+import { PLAYER, pointsFor } from './championship';
 
 // As telas da carreira, à esquerda, com o carro da categoria à mostra ao lado:
 // primeiro as categorias; dentro de uma, as abas Provas, Garagem e Melhorias. No GT3 há
@@ -267,7 +267,7 @@ export class CareerPanel {
     // Na segunda corrida de cada pista, o grid é a chegada da primeira.
     const grid = next?.round === 2 ? rounds[rounds.length - 1].indexOf(PLAYER) + 1 : 0;
     const note = !open ? `Conclua a prova ${category.events[category.events.length - 1].name} para abrir.`
-      : grid ? `Você larga em ${grid}º, onde terminou a 1ª corrida.` : next ? 'A classificação decide o grid desta corrida.' : won;
+      : grid ? `Você larga em ${grid}º, onde terminou a 1ª corrida, com pneus ${progress.usedTyres(category, progress.skyOf(category, rounds.length).rain) ? 'usados nela' : 'novos'}.` : next ? 'A classificação decide o grid desta corrida.' : won;
     // Só há pódio e diferença depois da primeira corrida.
     const started = rounds.length > 0, leader = standings[0].points;
     const number = this.actions.number(), mate = teamOfPilot(PLAYER);
@@ -309,7 +309,7 @@ export class CareerPanel {
       const mine = team === teamOfPilot(PLAYER), medal = started && i < 3 ? `is-p${i + 1}` : '';
       const stages = tracks.map((_, stage) => {
         const run = rounds.slice(stage * 2, stage * 2 + 2);
-        const sum = run.reduce((total, order) => total + team.pilots.reduce((all, [name]) => all + (POINTS[order.indexOf(name)] ?? 0), 0), 0);
+        const sum = run.reduce((total, order, race) => total + team.pilots.reduce((all, [name]) => all + pointsFor(race, order.indexOf(name)), 0), 0);
         return `<td class="stage-points">${run.length ? sum : '–'}</td>`;
       }).join('');
       return `<tr class="${mine ? 'is-you' : ''}"><td class="pos"><b class="${medal}">${i + 1}</b></td>
@@ -336,7 +336,7 @@ export class CareerPanel {
       const time = TIME_OPTIONS.find(([id]) => id === sky.time)![1];
       // Corrida feita mostra o resultado; a que falta, o céu que vai ter.
       // O desenho já diz se chove: a palavra não cabe ao lado do traçado.
-      const result = finish ? `<em>${finish}º · +${POINTS[finish - 1]}</em>` : '';
+      const result = finish ? `<em>${finish}º · +${pointsFor(i, finish - 1)}</em>` : '';
       const forecast = finish ? '' : ` · <u role="img" aria-label="${sky.rain ? 'Chuva' : 'Seco'}">${icon(sky.rain ? 'rain' : 'sun')}</u> ${time}`;
       return `<small class="season-run${race === next ? ' is-next' : ''}"><i>${race.round}ª</i>${race.laps} voltas${forecast}${result}</small>`;
     }).join('');

@@ -133,6 +133,8 @@ export class RivalPack {
   step = 0;
   /** Pneus e freios esquentam e gastam, como no campeonato. Vale a partir do próximo `restart`. */
   wear = false;
+  /** Vida dos pneus já usados de cada piloto; `null` são novos. Vale a partir do próximo `restart`. */
+  usedTyres: Record<string, number[]> | null = null;
   /** Quantos adversários correm (1 a 9). Vale a partir do próximo `setEnabled`. */
   count = PILOTS.length;
   /** Dificuldade da corrida rápida; `null` é a carreira, com o nível de cada piloto. */
@@ -263,7 +265,7 @@ export class RivalPack {
       entry.vehicle.placeAt(this.slot(slot), 0);
       entry.driver.reset();
       entry.vehicle.renewTyres();
-      entry.tyres.reset(this.line.grip < 1);
+      entry.tyres.reset(this.line.grip < 1, this.usedTyres?.[entry.name]);
       entry.driver.tyreGrip = 1;
       entry.reaction = 0.08 + Math.random() * (0.4 - 0.25 * craft);
       entry.total = FIRST - slot * STEP;
@@ -422,6 +424,11 @@ export class RivalPack {
     if (free === undefined) return;
     entry.vehicle.placeAt(entry.driver.spotAhead(free), 0);
     entry.driver.reset();
+  }
+
+  /** Vida dos pneus de cada piloto. */
+  get tyreLives(): Record<string, number[]> {
+    return Object.fromEntries(this.field.map(({ name, tyres }) => [name, tyres.lives]));
   }
 
   /** Para a posição na corrida e o resultado. */

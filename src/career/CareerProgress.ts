@@ -21,8 +21,18 @@ export interface SeasonRecord {
   titles: number;
   /** Chuva e horário sorteados para cada corrida desta temporada. */
   sky?: Sky[];
+  /** Como os pneus terminaram a primeira corrida da pista: seguem no carro na segunda. */
+  tyres?: UsedTyres;
   /** Formato das corridas guardadas: o de 2 é o de duas por pista. */
   format?: number;
+}
+
+export interface UsedTyres {
+  /** Em que corrida do campeonato foram gastos, e se eram os de chuva. */
+  race: number;
+  wet: boolean;
+  /** Vida de cada pneu, por piloto. */
+  life: Record<string, number[]>;
 }
 
 export interface Sky {
@@ -81,6 +91,7 @@ export class CareerProgress {
           rounds: current ? season.rounds.filter(Array.isArray).slice(0, championship.races.length) : [],
           titles: season.titles || 0,
           sky: current && Array.isArray(season.sky) ? season.sky.filter((sky) => TIMES.includes(sky?.time)) : undefined,
+          tyres: current && season.tyres?.life ? season.tyres : undefined,
           format: FORMAT,
         };
       }
@@ -186,6 +197,20 @@ export class CareerProgress {
     this.save();
   }
 
+  /** Guarda os pneus do fim da primeira corrida de cada pista. */
+  keepTyres(category: Category, race: CareerEvent, wet: boolean, life: UsedTyres['life']) {
+    if (race.round !== 1) return;
+    const index = category.championship!.races.findIndex(({ id }) => id === race.id);
+    this.seasons[category.id] = { ...this.seasonOf(category), tyres: { race: index, wet, life } };
+    this.save();
+  }
+
+  /** O jogo já usado com que se larga na próxima corrida; nulo se ele é novo: pista nova, ou o tempo mudou entre seco e chuva. */
+  usedTyres(category: Category, wet: boolean): UsedTyres['life'] | null {
+    const { rounds, tyres } = this.seasonOf(category);
+    return rounds.length % 2 && tyres?.race === rounds.length - 1 && tyres.wet === wet ? tyres.life : null;
+  }
+
   standings(category: Category) {
     return standingsAfter(this.seasonOf(category).rounds, [PLAYER, ...PILOT_NAMES]);
   }
@@ -197,7 +222,7 @@ export class CareerProgress {
 
   /** Começa outro campeonato; os troféus ficam. */
   newSeason(category: Category) {
-    this.seasons[category.id] = { ...this.seasonOf(category), rounds: [], sky: undefined, format: FORMAT };
+    this.seasons[category.id] = { ...this.seasonOf(category), rounds: [], sky: undefined, tyres: undefined, format: FORMAT };
     this.save();
   }
 

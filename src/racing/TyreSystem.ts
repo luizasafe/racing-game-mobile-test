@@ -9,21 +9,24 @@ import type { LinePoint } from './racingLine';
 export interface TyreState { temp: number; /** Vida: 1 é novo, 0 é gasto. */ life: number }
 
 /** Temperaturas em °C. Fora de `good`, a aderência cai até sobrar `coldGrip` ou `hotGrip`. */
-const DRY = { start: 65, good: [70, 105], cold: 30, coldGrip: 0.88, burnt: 150, hotGrip: 0.84 };
+const DRY = { start: 65, good: [62, 115], cold: 25, coldGrip: 0.93, burnt: 155, hotGrip: 0.9 };
 /** O pneu de chuva é mais macio e trabalha mais frio. */
-const WET = { ...DRY, start: 45, good: [40, 80], cold: 15, burnt: 120 };
+const WET = { ...DRY, start: 45, good: [36, 90], cold: 12, burnt: 130 };
 
 const AIR = 28;
 const MAX_TYRE = 160;
 /** Joules que esquentam em 1 °C o pneu da frente e o de trás, e quanto ele perde por segundo: parado e a mais por m/s. */
-const TYRE_HEAT = [3100, 5200], TYRE_COOLING = [0.012, 0.0006];
-/** Joules que gastam um pneu novo por inteiro, da frente e de trás. Passando do ponto de calor, gasta mais rápido. */
-const TYRE_LIFE = [0.9e7, 1.5e7], OVERHEATED_WEAR = 1.5;
+const TYRE_HEAT = [3500, 5500], TYRE_COOLING = [0.012, 0.0006];
+/**
+ * Joules por metro de volta que gastam um pneu novo por inteiro, da frente e de trás: um jogo dura
+ * cerca de 13 voltas em ritmo forte em qualquer pista. Passando do ponto de calor, gasta mais rápido.
+ */
+const TYRE_LIFE = [2600, 4300], OVERHEATED_WEAR = 1.2;
 /**
  * Acima de `from` de vida não se sente nada; daí até zero, a aderência cai até perder `front`
  * e `rear`. Atrás perde mais: o carro solta um pouco na saída das curvas.
  */
-const WORN_GRIP = { from: 0.7, front: 0.1, rear: 0.12, shape: 0.8 };
+const WORN_GRIP = { from: 0.5, front: 0.08, rear: 0.1, shape: 1 };
 /** Pneu no fim da vida também prende um pouco o carro na reta: parte a mais do arrasto. */
 const WORN_DRAG = 0.1;
 
@@ -44,13 +47,17 @@ export class TyreSystem {
   readonly brakes = [BRAKE_START, BRAKE_START, BRAKE_START, BRAKE_START];
   private range = DRY;
   private nearest = 0;
+  /** Comprimento da volta, em metros. */
+  private readonly lap: number;
 
-  constructor(private readonly line: readonly LinePoint[]) {}
+  constructor(private readonly line: readonly LinePoint[]) {
+    this.lap = line.reduce((sum, { x, z }, i) => sum + Math.hypot(x - line.at(i - 1)!.x, z - line.at(i - 1)!.z), 0);
+  }
 
-  /** Jogo novo de pneus e freios, para a pista seca ou molhada. */
-  reset(wet: boolean) {
+  /** Pneus e freios para a pista seca ou molhada: novos, ou com a vida que sobrou em `used`. */
+  reset(wet: boolean, used?: readonly number[]) {
     this.range = wet ? WET : DRY;
-    for (const tyre of this.tyres) Object.assign(tyre, { temp: this.range.start, life: 1 });
+    this.tyres.forEach((tyre, i) => Object.assign(tyre, { temp: this.range.start, life: clamp(used?.[i] ?? 1, 0, 1) }));
     this.brakes.fill(BRAKE_START);
   }
 
@@ -71,7 +78,7 @@ export class TyreSystem {
       const cooling = TYRE_COOLING[0] + TYRE_COOLING[1] * speed;
       tyre.temp = clamp(tyre.temp + (strain.tyre[i] / TYRE_HEAT[axle] - cooling * (tyre.temp - AIR)) * delta, AIR, MAX_TYRE);
       const burning = tyre.temp > this.range.good[1] ? OVERHEATED_WEAR : 1;
-      tyre.life = Math.max(0, tyre.life - (strain.tyre[i] * burning * delta) / TYRE_LIFE[axle]);
+      tyre.life = Math.max(0, tyre.life - (strain.tyre[i] * burning * delta) / (TYRE_LIFE[axle] * this.lap));
       condition.grip[i] = clean * this.tyreGrip(tyre, axle);
 
       const wind = BRAKE_COOLING[0] + BRAKE_COOLING[1] * speed;
@@ -85,6 +92,11 @@ export class TyreSystem {
     }
     const life = this.tyres.reduce((sum, tyre) => sum + tyre.life, 0) / 4;
     condition.drag = 1 + WORN_DRAG * (1 - life);
+  }
+
+  /** Vida de cada pneu, arredondada, para guardar. */
+  get lives() {
+    return this.tyres.map(({ life }) => Math.round(life * 1000) / 1000);
   }
 
   /** Vida do pneu mais gasto. */
