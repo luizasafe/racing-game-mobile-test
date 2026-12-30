@@ -33,6 +33,9 @@ function specsOf(id: CarId) {
   ] as const;
 }
 
+/** O brilho é feito de traços largos e transparentes: o Safari ignora `filter` dentro do SVG. */
+const neon = (tone: 'cyan' | 'warm', d: string) => ['halo', 'glow', 'core'].map((layer) => `<path class="${tone} ${layer}" d="${d}"/>`).join('');
+
 function cardsOf(progress: CareerProgress, recordKey: string) {
   const best = Number(localStorage.getItem(recordKey));
   const time = best > 0 ? `${Math.floor(best / 60000)}:${((best % 60000) / 1000).toFixed(3).padStart(6, '0').replace('.', ',')}` : '--:--';
@@ -61,7 +64,7 @@ export function dressShowroom(root: HTMLElement, track: Track, progress: CareerP
   const map = document.createElement('div');
   map.className = 'show-map';
   map.innerHTML = `<b><em>Interlagos</em> • ${km} km</b>
-    <svg viewBox="-6 -6 ${width + 12} ${height + 12}"><path class="cyan" d="${path(0, 1)}Z"/><path class="warm" d="${path(0, 0.13)}"/><path class="warm" d="${path(0.45, 0.6)}"/></svg>`;
+    <svg viewBox="-6 -6 ${width + 12} ${height + 12}">${neon('cyan', `${path(0, 1)}Z`)}${neon('warm', path(0, 0.13))}${neon('warm', path(0.45, 0.6))}</svg>`;
 
   const cards = document.createElement('div');
   cards.className = 'show-cards';

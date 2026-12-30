@@ -143,6 +143,8 @@ export class Lobby {
           other = material.clone();
           other.transparent = true;
           other.opacity = 0.13;
+          // Faróis e lanternas acesos no reflexo viravam riscos soltos no piso.
+          if (other instanceof THREE.MeshStandardMaterial) other.emissiveIntensity = 0;
           dimmed.set(material, other);
         }
         return other;
@@ -156,6 +158,10 @@ export class Lobby {
   setQuality(quality: LobbyQuality) {
     this.quality = quality;
     this.step = this.slowMs = this.slowFrames = 0;
+    // O brilho tem outra resolução em cada opção: é refeito no próximo quadro.
+    this.composer?.dispose();
+    this.bloom?.dispose();
+    this.composer = this.bloom = null;
   }
 
   repaint() {
@@ -198,8 +204,7 @@ export class Lobby {
     const { toneMapping, toneMappingExposure } = renderer;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = EXPOSURE;
-    if (this.quality === 'full') this.compose();
-    else renderer.render(this.scene, this.camera);
+    this.compose();
     renderer.toneMapping = toneMapping;
     renderer.toneMappingExposure = toneMappingExposure;
   }
@@ -216,17 +221,20 @@ export class Lobby {
   private compose() {
     const { renderer } = this, size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio();
     const width = Math.round(size.x * ratio), height = Math.round(size.y * ratio);
+    // O brilho vale nas duas opções; em Desempenho, com menos amostras e menor.
+    const full = this.quality === 'full', shrink = full ? 2 : 4;
     if (!this.composer) {
-      this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 }));
+      this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: full ? 4 : 2 }));
       this.composer.setPixelRatio(1);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.22, 0.45, 1.6);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(width / shrink, height / shrink), 0.22, 0.45, 1.6);
       this.composer.addPass(this.bloom);
       this.composer.addPass(new OutputPass());
+      this.bloom.setSize(width / shrink, height / shrink);
     }
     if (this.composer.renderTarget1.width !== width || this.composer.renderTarget1.height !== height) {
       this.composer.setSize(width, height);
-      this.bloom!.setSize(width / 2, height / 2);
+      this.bloom!.setSize(width / shrink, height / shrink);
     }
     this.composer.render();
   }
