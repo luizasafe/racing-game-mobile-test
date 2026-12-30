@@ -6,6 +6,13 @@
 - LARGAR virou o botão laranja cheio, como no menu; RECOMEÇAR ficou afastado dele.
 - A frase do rodapé não aparece mais cortada.
 
+## [0.109.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- O traçado de Interlagos do lobby passou a ficar em um cartão, acima da ficha do carro, escolhido pelo Asafe.
+- O carrinho anda mais devagar: uma volta a cada 12 segundos.
+- Corrigidas as falhas brancas repetidas na linha no iPhone.
+
 ## [0.107.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
