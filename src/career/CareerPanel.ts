@@ -23,6 +23,9 @@ const EMBLEMS: Record<CategoryId, string> = {
     <path d="M12 17h24M14 24h20M17 31h14" stroke="#ff8a4d" stroke-width="3.5" stroke-linecap="round"/></svg>`,
 };
 
+/** A força de cada equipe, na tela de escolha. */
+const STRENGTHS: Record<number, string> = { 1: 'Favorita', 0.5: 'Forte', 0: 'Meio do grid', [-0.5]: 'Em crescimento', [-1]: 'Azarão' };
+
 /** O que é preciso para abrir a próxima prova. */
 export const unlockHint = ({ unlock }: Category) => `Chegue ${unlock > 2 ? `entre os ${unlock} primeiros` : 'em 1º ou 2º'} para abrir a próxima prova.`;
 
@@ -45,8 +48,8 @@ export interface CareerActions {
   race(category: Category, event: CareerEvent): void;
   /** Opcional: pulse no mapa neon ao selecionar prova. */
   onSelect?(): void;
-  /** O carro escolhido aparece na pista, ao lado do menu. */
-  preview(car: CarId): void;
+  /** O carro aparece na pista, ao lado do menu; `team`, com as cores da equipe do campeonato. */
+  preview(car: CarId, team: boolean): void;
   back(): void;
   /** Número escolhido pelo jogador, para a classificação; `null` é o da equipe. */
   number(): string | null;
@@ -83,6 +86,10 @@ export class CareerPanel {
   private sure = false;
   /** Os ajustes do campeonato estão abertos no lugar da classificação. */
   private settings = false;
+  /** A equipe marcada na tela de escolha, antes de assinar. */
+  private marked = '';
+  /** Acabou de assinar: mostra o carro que veio com a equipe. */
+  private signed = false;
   /** Que classificação a tabela mostra. */
   private board: 'pilots' | 'teams' = 'pilots';
 
@@ -115,7 +122,6 @@ export class CareerPanel {
     this.parent.classList.add('is-race-setup');
     const shown = category ?? CATEGORIES.find(({ championship }) => championship)!;
     this.progress.category = shown.id;
-    this.preview(shown);
     this.enter(shown, tab);
   }
 
@@ -139,18 +145,33 @@ export class CareerPanel {
   confirm() {
     if (this.settings) this.press('back', '');
     else if (!this.category) this.press('category', this.progress.category);
+    else if (this.tab === 'season' && this.picking) this.press('sign', '');
+    else if (this.tab === 'season' && this.signed) this.press('seen', '');
     else if (this.tab === 'season') this.press(this.race ? 'race' : this.progress.isSeasonOpen(this.category) ? 'new' : 'tab', 'events');
     else if (this.tab !== 'events') this.press('tab', this.raceTab);
     else this.press('race', '');
   }
 
+  /** Falta escolher a equipe da temporada. */
+  private get picking() {
+    return !!this.category?.championship && !this.progress.seasonOf(this.category).team;
+  }
+
+  /** No campeonato e no acerto, o carro é o da equipe; nas outras abas, o da garagem. */
+  private carShown(category: Category) {
+    const team = (this.tab === 'season' || this.tab === 'setup') && this.progress.seasonOf(category).team ? teamOfPilot(PLAYER) : null;
+    return { car: team ? category.cars.find(({ id }) => id === team.model)! : this.progress.carOf(category), team: !!team };
+  }
+
   private preview(category: Category) {
-    this.actions.preview(this.progress.carOf(category).id);
+    const { car, team } = this.carShown(category);
+    this.actions.preview(car.id, team);
   }
 
   /** A corrida que LARGAR começa na aba aberta. */
   private get race(): CareerEvent | null {
     if (!this.category || this.tab !== 'season') return this.chosen;
+    if (this.picking) return null;
     const next = this.progress.isSeasonOpen(this.category) ? this.progress.nextRace(this.category) : null;
     return next && { ...next, ...this.progress.skyOf(this.category, this.progress.seasonOf(this.category).rounds.length) };
   }
@@ -160,6 +181,9 @@ export class CareerPanel {
     this.tab = tab;
     this.sure = false;
     this.settings = false;
+    this.signed = false;
+    this.marked = '';
+    if (category) this.preview(category);
     // Já deixa marcada a próxima prova a vencer.
     const open = category?.events.filter((event) => this.progress.isOpen(category, event)) ?? [];
     this.chosen = open.find((event) => !this.progress.isDone(category!, event)) ?? open[open.length - 1] ?? null;
@@ -173,7 +197,6 @@ export class CareerPanel {
     else if (action === 'category') {
       const category = CATEGORIES.find((other) => other.id === id)!;
       this.progress.category = category.id;
-      this.preview(category);
       this.enter(category);
     } else if (action === 'settings' || (action === 'back' && this.settings)) {
       this.settings = action === 'settings';
@@ -187,7 +210,20 @@ export class CareerPanel {
       this.draw();
     } else if (action === 'tab') {
       this.settings = false;
+      this.signed = false;
       this.tab = id as Tab;
+      if (this.category) this.preview(this.category);
+      this.draw();
+    } else if (action === 'team') {
+      this.marked = id;
+      this.draw();
+    } else if (action === 'sign') {
+      this.progress.chooseTeam(this.category!, this.marked);
+      this.signed = true;
+      this.preview(this.category!);
+      this.draw();
+    } else if (action === 'seen') {
+      this.signed = false;
       this.draw();
     } else if (action === 'car') {
       this.progress.chooseCar(this.category!, id as CarId);
@@ -203,6 +239,9 @@ export class CareerPanel {
       // Com o campeonato já terminado não há o que perder: começa direto.
       if (sure || !this.progress.nextRace(this.category!)) this.progress.newSeason(this.category!);
       else this.sure = true;
+      this.marked = '';
+      // Começou outro: a equipe volta a ser escolhida.
+      this.preview(this.category!);
       this.draw();
     } else if (this.category) {
       this.enter(null);
@@ -215,7 +254,8 @@ export class CareerPanel {
     const { category } = this;
     const before = this.card.querySelector('.career-body')?.scrollTop ?? 0, sameList = this.card.dataset.tab === this.tab;
     if (this.tab === 'events' || this.tab === 'season') this.raceTab = this.tab;
-    this.overlay.classList.toggle('is-season', !!category && (this.tab === 'season' || this.tab === 'setup'));
+    // Na revelação a tela encolhe, para o carro aparecer ao lado.
+    this.overlay.classList.toggle('is-season', !!category && (this.tab === 'setup' || (this.tab === 'season' && !(this.signed && !this.settings))));
     this.card.innerHTML = category ? this.categoryScreen(category) : this.categoriesScreen();
     this.card.querySelector('[data-colours]')?.append(this.colours);
     // Escolher um carro no fim da lista não a leva de volta ao começo.
@@ -248,7 +288,10 @@ export class CareerPanel {
   private categoryScreen(category: Category) {
     // Os nomes dos botões de cima do controle só aparecem com ele no comando.
     const tabs = `<i class="pad-hint is-left" aria-hidden="true"></i>${tabsOf(category).map(([id, label]) => `<button type="button" data-do="tab" data-id="${id}" aria-pressed="${id === this.tab}">${label}</button>`).join('')}<i class="pad-hint is-right" aria-hidden="true"></i>`;
-    if (this.tab === 'season') return this.settings ? this.settingsScreen(category) : this.seasonScreen(category, tabs);
+    if (this.tab === 'season') {
+      return this.settings ? this.settingsScreen(category) : this.picking ? this.teamPicker(category, tabs)
+        : this.signed ? this.reveal(category) : this.seasonScreen(category, tabs);
+    }
     if (this.tab === 'setup') return this.setupScreen(category, tabs);
     const body = this.tab === 'events' ? this.eventList(category) : this.tab === 'garage' ? this.garage(category)
       : `<div class="career-note"><strong>Em breve</strong><p>Aqui você vai poder melhorar motor, freios e pneus do seu carro. Por enquanto, ele corre como saiu da oficina.</p></div>`;
@@ -267,9 +310,38 @@ export class CareerPanel {
   private setupScreen(category: Category, tabs: string) {
     return `<header class="season-head">${EMBLEMS[category.id]}<h2>${category.name}</h2>
         <div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div></header>
-      <div class="career-body tune">${setupRows(this.progress, this.setupTrack(category), this.progress.carOf(category).id)}</div>
+      <div class="career-body tune">${setupRows(this.progress, this.setupTrack(category), this.carShown(category).car.id)}</div>
       <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
         <p class="career-hint">Só para você e só no campeonato: os rivais correm com o carro padrão. Cada pista guarda o seu acerto.</p>${this.continueButton('season')}</div>`;
+  }
+
+  /** Começo da temporada: a escolha da equipe. O carro só aparece depois de assinar. */
+  private teamPicker(category: Category, tabs: string) {
+    // Começa marcada a equipe da temporada anterior: ficar ou mudar.
+    const { previous } = this.progress.seasonOf(category);
+    this.marked ||= previous ?? TEAMS[0].name;
+    const teams = TEAMS.map((team) => {
+      // O companheiro que o jogador terá: o primeiro piloto da equipe.
+      const mate = team.pilots.find(([name]) => name !== PLAYER)![0];
+      return `<button type="button" class="team-card" data-do="team" data-id="${team.name}" aria-pressed="${team.name === this.marked}"
+        style="--base:${team.base};--accent-car:${team.accent};--ink:${team.light}">
+        <strong>${team.name}</strong><em>${STRENGTHS[team.power]}${team.name === previous ? ' · sua equipe' : ''}</em><small>Companheiro: ${mate}</small>
+        <span>${team.sponsors.map((sponsor) => `<i>${sponsor}</i>`).join('')}</span></button>`;
+    }).join('');
+    return `<header class="season-head">${EMBLEMS[category.id]}<h2>Escolha sua equipe</h2>
+        <div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div></header>
+      <div class="career-body team-pick">${teams}</div>
+      <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
+        <p class="career-hint">Vale a temporada toda. O carro é surpresa: você só conhece depois de assinar.</p>
+        <button type="button" data-do="settings">AJUSTES</button><button type="button" class="setup-go" data-do="sign">ASSINAR</button></div>`;
+  }
+
+  /** A surpresa: o carro que veio com a equipe, à mostra ao lado. */
+  private reveal(category: Category) {
+    const team = teamOfPilot(PLAYER), { car } = this.carShown(category);
+    return `<h2>Seu carro</h2><div class="career-body"><div class="career-note"><strong>${car.name}</strong>
+        <p>Você assinou com a ${team.name}. É este o carro da temporada, sem troca.</p><p>${car.style}</p></div></div>
+      <div class="setup-actions"><button type="button" class="setup-go" data-do="seen">CONTINUAR</button></div>`;
   }
 
   private seasonScreen(category: Category, tabs: string) {
@@ -408,6 +480,6 @@ export class CareerPanel {
     const chosen = this.progress.carOf(category);
     const rows = category.cars.map((car) => `<button type="button" class="career-event" data-do="car" data-id="${car.id}" aria-pressed="${car === chosen}">
         <span><strong>${car.name}</strong><small>${car.about}</small>${car === chosen ? `<small>${car.style}</small>` : ''}</span><em>${car === chosen ? 'Escolhido' : ''}</em></button>`).join('');
-    return rows;
+    return category.championship ? `${rows}<p class="career-hint">No campeonato o carro é o da equipe; este vale para as provas e os outros modos.</p>` : rows;
   }
 }

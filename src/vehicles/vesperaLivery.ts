@@ -112,7 +112,7 @@ export function createVesperaGlass(anisotropy: number, team: Team) {
   c.fillStyle = '#f4f6f8';
   c.font = `italic 900 9.5px ${FONT}`;
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('VELKARO', 0, 0, 62);
+  c.fillText(team.sponsors?.[0] ?? 'VELKARO', 0, 0, 62);
   c.restore();
   // Vidro do motor, com a travessa da gaiola por baixo.
   c.strokeStyle = '#2c343d'; c.lineWidth = 0.03;
