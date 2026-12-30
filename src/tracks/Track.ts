@@ -2,7 +2,8 @@ import type { TrackGate } from '../racing/LapTimer';
 import { INTERLAGOS_CENTERLINE } from './interlagosData';
 import { MONZA_CENTERLINE } from './monzaData';
 import { NURBURGRING_CENTERLINE } from './nurburgringData';
-import { TRACK, useTrackConfig, type TrackId } from './trackConfigs';
+import { SPA_CENTERLINE } from './spaData';
+import { TRACK, useTrackConfig, type Runoff, type TrackId } from './trackConfigs';
 
 export interface TrackNode {
   x: number;
@@ -22,6 +23,9 @@ export interface TrackNode {
   /** Distância do centro até o muro de cada lado. */
   wallLeft: number;
   wallRight: number;
+  /** Áreas de escape medidas de cada lado, nas pistas que as têm. */
+  escapeLeft?: Runoff;
+  escapeRight?: Runoff;
 }
 
 export interface WallSegment {
@@ -103,9 +107,12 @@ function computeWalls(nodes: TrackNode[], side: 1 | -1) {
   const half = (node: TrackNode) => (side === 1 ? node.left : node.right);
   const corner = nodes.map((node) => (-side * node.curvature > CORNER_CURVATURE ? 1 : 0));
   const spread = windowed(windowed(corner, 14, (s) => Math.max(...s)), 10, average);
+  // Onde a área de escape foi medida, vale a largura dela.
+  const measured = TRACK.scenery.runoffs
+    && windowed(nodes.map((node) => (side === 1 ? node.escapeLeft : node.escapeRight)?.width ?? straight), 3, average);
   const fitted = nodes.map((node, i) => {
     const minimum = half(node) + 1.5;
-    let distance = half(node) + straight + (outside - straight) * spread[i];
+    let distance = half(node) + (measured ? measured[i] : straight + (outside - straight) * spread[i]);
     for (; distance > minimum; distance -= 1) {
       const point = offsetPoint(node, side * distance);
       const free = nodes.every((other, j) => {
@@ -124,6 +131,7 @@ function computeWalls(nodes: TrackNode[], side: 1 | -1) {
 
 const CENTERLINES: Record<TrackId, string> = {
   interlagos: INTERLAGOS_CENTERLINE, monza: MONZA_CENTERLINE, nurburgring: NURBURGRING_CENTERLINE,
+  spa: SPA_CENTERLINE,
 };
 
 /** O contorno de uma pista para um desenho pequeno ("x,z x,z …"), sem montar a pista. */
@@ -154,6 +162,12 @@ export function createTrack(id: TrackId): Track {
     ...point, ...heading[i], curvature: curvature[i], wallLeft: 0, wallRight: 0,
     grade: (points[wrap(i + 1, count)].y - points[wrap(i - 1, count)].y) / (2 * spacing),
   }));
+
+  for (const escape of TRACK.scenery.runoffs ?? []) {
+    for (let i = Math.round(escape.from / spacing); i <= Math.round(escape.to / spacing); i++) {
+      nodes[wrap(i, count)][escape.side === 1 ? 'escapeLeft' : 'escapeRight'] = escape;
+    }
+  }
 
   // Muros calculados em um nó a cada dois e interpolados no intermediário.
   const coarse = nodes.filter((_, i) => i % 2 === 0);

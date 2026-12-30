@@ -94,7 +94,47 @@ function treeGeometry(seed: number, trunkHeight: number, trunkRadius: number, pu
   return merged;
 }
 
+/** Abeto das Ardenas: saias de ramos caídos em volta de um miolo escuro, em ponta. */
+function spruceGeometry(seed: number, height: number, width: number) {
+  const random = createRandom(seed), parts: THREE.BufferGeometry[] = [], tiers = 7, skirt = 1.2;
+  // Verde mais escuro e frio que o das outras árvores.
+  const paint = (geometry: THREE.BufferGeometry, shade: (y: number) => number, tint = [0.5, 0.68, 0.56]) => {
+    const { position } = geometry.attributes, colors = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++) tint.forEach((part, k) => { colors[i * 3 + k] = part * shade(position.getY(i)); });
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    parts.push(geometry.index ? geometry.toNonIndexed() : geometry);
+  };
+  const trunk = new THREE.CylinderGeometry(0.16, 0.26, skirt + 1.5, 5, 1, true).translate(0, (skirt + 1.5) / 2, 0);
+  const trunkUv = trunk.attributes.uv;
+  for (let i = 0; i < trunkUv.count; i++) trunkUv.setX(i, 0.55 + trunkUv.getX(i) * 0.4);
+  paint(trunk, () => 0.8, [1, 1, 1]);
+  const core = new THREE.ConeGeometry(width * 0.62, height - skirt, 7, 1, true).translate(0, skirt + (height - skirt) / 2, 0);
+  core.attributes.uv.array.fill(0.25);
+  paint(core, (y) => 0.4 + 0.3 * (y / height));
+  for (let tier = 0; tier < tiers; tier++) {
+    const t = tier / tiers, y = skirt + (height - skirt) * (t * 0.94 + 0.09), reach = width * (1.02 - t) + 0.25, branches = tier < 4 ? 7 : 5;
+    for (let i = 0; i < branches; i++) {
+      const card = new THREE.PlaneGeometry(reach * 1.25, reach * 1.35).rotateX(-Math.PI / 2).translate(0, 0, reach * 0.62);
+      const { uv, normal } = card.attributes;
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, 0.02 + uv.getX(k) * 0.46, 0.03 + uv.getY(k) * 0.94);
+      const around = (i / branches) * 6.283 + tier * 0.9 + random() * 0.35;
+      card.rotateX(0.62 + random() * 0.22).rotateY(around).translate(0, y, 0);
+      const out = new THREE.Vector3(Math.sin(around), 0.75, Math.cos(around)).normalize();
+      for (let k = 0; k < normal.count; k++) normal.setXYZ(k, out.x, out.y, out.z);
+      paint(card, () => 0.72 + 0.4 * t + random() * 0.1);
+    }
+  }
+  const merged = mergeGeometries(parts);
+  parts.forEach((part) => part.dispose());
+  return merged;
+}
+
 function species() {
+  // Nas Ardenas, duas de cada três árvores são abetos.
+  if (TRACK.scenery.conifers) return [
+    spruceGeometry(4, 13, 2.7), spruceGeometry(5, 16.5, 3),
+    treeGeometry(2, 3, 0.28, [{ x: 0.2, y: 4.8, z: 0, radius: 2.3 }, { x: -0.7, y: 6.4, z: 0.4, radius: 1.7 }], 17),
+  ];
   return [
     // Copa larga e baixa.
     treeGeometry(1, 3.4, 0.34, [

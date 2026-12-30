@@ -1,9 +1,20 @@
 // O que muda de uma pista para outra: setores, radar, ritmo dos adversários e cenário.
 // Este arquivo só tem dados. O traçado fica no arquivo de cada pista e a montagem em `Track.ts`.
 
-export type TrackId = 'interlagos' | 'monza' | 'nurburgring';
+export type TrackId = 'interlagos' | 'monza' | 'nurburgring' | 'spa';
 /** Força do piloto e o tempo dele, em segundos, em cada setor. */
 export type PaceTable = ReadonlyArray<readonly [strength: number, ...seconds: number[]]>;
+
+export interface Runoff {
+  side: 1 | -1;
+  from: number;
+  to: number;
+  /** Metros de asfalto a partir da borda da pista. */
+  paved: number;
+  /** Metros da borda da pista até o muro. */
+  width: number;
+  flag?: boolean;
+}
 
 export interface TrackConfig {
   id: TrackId;
@@ -21,12 +32,16 @@ export interface TrackConfig {
   gateHalfWidth: number;
   /** Volta rápida: metros antes da linha em que o carro aparece já embalado; tem de ser na reta. */
   runUp: number;
+  /** Velocidade com que ele aparece ali, em km/h; sem ela, 170. */
+  runUpSpeed?: number;
   /** Medidos em simulação: se o carro ou o traçado mudarem, é preciso medir de novo. */
   pace: {
     /** De 0 a 1: quanto do controle de volante do muito difícil todos os níveis têm. Sem ele, saem nas curvas mais fechadas. */
     steadiness: number;
     /** Curvas fechadas e muito largas: o traçado ideal conta a distância entre os pontos (`racingLine.ts`). */
     wideCorners?: boolean;
+    /** Relevo forte: a velocidade ideal conta o peso a mais nas compressões e a menos nas cristas. */
+    relief?: boolean;
     /** Volta média de cada nível fixo, em ms. */
     levels: { easy: number; medium: number; hard: number; expert: number };
     /** Ritmo do adversário adaptativo antes de o jogador mostrar o dele, em ms. */
@@ -43,12 +58,23 @@ export interface TrackConfig {
     pitSide: 1 | -1;
     /** Trecho dos boxes, em metros. Aqui e abaixo, negativo é antes da linha. */
     pits: readonly [from: number, to: number];
+    /** Um segundo prédio de boxes, do mesmo lado, em outro trecho. */
+    oldPits?: readonly [from: number, to: number];
     /** Passarelas que cruzam a pista, em metros. */
     footbridges: readonly number[];
     /** Metro em que o oval antigo passa por cima da pista, ou `null`. */
     ovalBridge: number | null;
     /** Do asfalto ao muro, em metros: nas retas e no lado de fora das curvas. */
     runoff: readonly [straight: number, corner: number];
+    /**
+     * Áreas de escape medidas: metros de asfalto a partir da borda da pista, depois brita até `width`,
+     * onde fica o muro. Com esta lista, só há brita nelas. `flag` pinta o asfalto com as cores da Bélgica.
+     */
+    runoffs?: readonly Runoff[];
+    /** As duas cores das zebras; sem elas, vermelho e branco. */
+    kerbs?: readonly [string, string];
+    /** Mata de coníferas, como nas Ardenas. */
+    conifers?: boolean;
     /** Módulos de arquibancada, em metros. Cada grupo só é desenhado quando está à vista. */
     stands: ReadonlyArray<{ side: 1 | -1; at: readonly number[] }>;
     /** Trechos com alambrado diante delas, em metros. */
@@ -242,6 +268,95 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
       ],
       brakingRadius: 60,
       trees: { count: 1300, spread: 160 },
+      forest: true,
+    },
+  },
+  spa: {
+    id: 'spa',
+    recordId: 'spa',
+    sectorsId: '',
+    name: 'Spa-Francorchamps',
+    // A linha e os dois pontos de cronometragem de verdade: no fim da reta Kemmel e depois de Stavelot.
+    sectorStarts: [0, 2128, 4948],
+    // No fim da reta Kemmel, antes da freada de Les Combes.
+    speedTrap: 2110,
+    // A reta Kemmel e a subida de Stavelot para Blanchimont.
+    radioZones: [[1420, 1800], [5300, 5620]],
+    gateHalfWidth: 14,
+    runUp: 270,
+    // A saída da chicane fica logo antes: dali não dá para vir mais rápido.
+    runUpSpeed: 130,
+    pace: {
+      steadiness: 1,
+      wideCorners: true,
+      relief: true,
+      levels: { easy: 174800, medium: 162600, hard: 154300, expert: 144800 },
+      firstLap: 158000,
+      sectors: {
+        dry: [
+          [0.7, 45.42, 92.35, 50.38], [0.8, 43.13, 83.18, 47.22], [0.9, 41.39, 76.27, 44.72], [1, 40.27, 71.09, 42.68],
+          [1.25, 39.8, 69.3, 41.9], [1.5, 39.28, 67.94, 41.15], [1.75, 38.85, 66.67, 40.5], [2, 38.65, 65.75, 40.34],
+        ],
+        wet: [
+          [0.7, 52.52, 111.85, 60.73], [0.8, 49.5, 100.17, 55.85], [0.9, 47.15, 91.52, 52.23], [1, 45.37, 84.88, 49.52],
+          [1.25, 45, 83.13, 48.96], [1.5, 44.63, 82.07, 48.42], [1.75, 44.33, 81, 47.97], [2, 44.08, 80.11, 47.61],
+        ],
+      },
+      expertCorners: [
+        [274, 1.21], [1022, 1.19], [2306, 1.27], [2382, 1.09], [2538, 1.13], [2974, 1.07], [3176, 1.24], [3726, 1.12],
+        [3808, 1.59], [4395, 1.19], [4543, 1.09], [4835, 1.23], [5061, 1.12], [6077, 1.15], [6631, 1.55], [6683, 1.19],
+      ],
+      hatches: { trovao: 1.44, solenne: 1.47, bravor: 1.39, agata: 1.41, faisca: 1.46 },
+    },
+    scenery: {
+      pitSide: -1,
+      // Os boxes da F1, e na descida para a Eau Rouge os de endurance.
+      pits: [-152, 150],
+      oldPits: [560, 868],
+      footbridges: [],
+      ovalBridge: null,
+      runoff: [7, 12],
+      runoffs: [
+        // La Source.
+        { side: 1, from: 200, to: 275, paved: 14, width: 26 },
+        { side: 1, from: 275, to: 450, paved: 2, width: 17 },
+        // Eau Rouge e Raidillon, com as cores da Bélgica.
+        { side: 1, from: 970, to: 1130, paved: 24, width: 24, flag: true },
+        { side: -1, from: 1152, to: 1385, paved: 20, width: 20, flag: true },
+        // Les Combes e Malmedy.
+        { side: 1, from: 2225, to: 2325, paved: 12, width: 24 },
+        { side: -1, from: 2335, to: 2560, paved: 2, width: 14 },
+        { side: 1, from: 2500, to: 2680, paved: 2, width: 20 },
+        // Bruxelles e a curva sem nome.
+        { side: 1, from: 2860, to: 3085, paved: 11, width: 25 },
+        { side: -1, from: 3165, to: 3290, paved: 3, width: 11 },
+        // Pouhon.
+        { side: -1, from: 3690, to: 4240, paved: 13, width: 32 },
+        // Fagnes.
+        { side: 1, from: 4340, to: 4470, paved: 2, width: 26 },
+        { side: -1, from: 4480, to: 4660, paved: 1, width: 14 },
+        // Stavelot e Paul Frère.
+        { side: 1, from: 4820, to: 5200, paved: 6, width: 23 },
+        { side: 1, from: 5200, to: 5640, paved: 13, width: 25 },
+        // Blanchimont.
+        { side: -1, from: 5700, to: 6330, paved: 9, width: 23 },
+        // A chicane e a saída para a reta.
+        { side: 1, from: 6555, to: 6640, paved: 14, width: 24 },
+        { side: -1, from: 6655, to: 6760, paved: 9, width: 9, flag: true },
+      ],
+      kerbs: ['#b92d2e', '#e0b428'],
+      conifers: true,
+      // Nas posições das de verdade: F1, La Source, Silver 1, Endurance e Raidillon.
+      stands: [
+        { side: 1, at: [-112, -84, -56, -28] },
+        { side: 1, at: [476, 504, 532, 560] },
+        { side: 1, at: [596, 624, 652, 680] },
+        { side: 1, at: [1092, 1118, 1144, 1170, 1200, 1230] },
+      ],
+      fences: [[1, -130, -10], [1, 460, 695], [1, 970, 1245], [-1, 1150, 1385]],
+      clearings: [[-160, 160, 75], [230, 300, 60], [460, 880, 60], [1080, 1245, 75]],
+      brakingRadius: 60,
+      trees: { count: 1900, spread: 150 },
       forest: true,
     },
   },

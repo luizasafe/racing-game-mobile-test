@@ -120,15 +120,28 @@ export function buildRacingLine(nodes: TrackNode[], limits: (car: CarModel, grip
   return line;
 }
 
+/** Quanto a rampa muda por metro: positivo na compressão, negativo na crista. */
+function verticalCurvature(nodes: TrackNode[], points: LinePoint[]) {
+  const count = nodes.length, reach = 4;
+  return nodes.map((_, i) => {
+    const a = (i - reach + count) % count, b = (i + reach) % count;
+    return (nodes[b].grade - nodes[a].grade) / Math.hypot(points[b].x - points[a].x, points[b].z - points[a].z);
+  });
+}
+
 /** Velocidade máxima em cada ponto de um traçado, para um carro com estes limites. */
 export function speedsOf(nodes: TrackNode[], points: LinePoint[], curvature: number[], car: CarLimits) {
   const count = points.length;
+  const vertical = TRACK.pace.relief ? verticalCurvature(nodes, points) : null, hold = car.lateralAccel(0) / G;
+  /** Aderência de lado no ponto `i`, com o peso que o relevo põe ou tira. */
+  const lateral = (speed: number, i: number) => (vertical
+    ? Math.max(0.35 * hold * G, car.lateralAccel(speed) + hold * vertical[i] * speed * speed) : car.lateralAccel(speed));
 
   // Limite em cada curva. A aderência pode depender da velocidade (asas), por isso repete.
-  const maxSpeed = curvature.map((k) => {
+  const maxSpeed = curvature.map((k, i) => {
     let speed = car.topSpeed;
     for (let pass = 0; pass < 12; pass++) {
-      const corner = k > 1e-5 ? Math.sqrt(car.lateralAccel(speed) / k) : car.topSpeed;
+      const corner = k > 1e-5 ? Math.sqrt(lateral(speed, i) / k) : car.topSpeed;
       speed = (speed + Math.min(car.topSpeed, corner)) / 2;
     }
     return speed;
@@ -141,7 +154,7 @@ export function speedsOf(nodes: TrackNode[], points: LinePoint[], curvature: num
     const length = Math.hypot(points[j].x - points[i].x, points[j].z - points[i].z);
     const next = maxSpeed[j];
     // Parte da aderência já está ocupada fazendo a curva; subida ajuda a frear.
-    const used = Math.min(0.95, next * next * curvature[j] / car.lateralAccel(next));
+    const used = Math.min(0.95, next * next * curvature[j] / lateral(next, j));
     const decel = car.brakeDecel(next) * Math.sqrt(1 - used * used) + G * nodes[i].grade;
     maxSpeed[i] = Math.min(maxSpeed[i], Math.sqrt(next * next + 2 * Math.max(1, decel) * length));
   }

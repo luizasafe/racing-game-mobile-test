@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.118.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.119.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -9,7 +9,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Lobby, o fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, giro por modo em `POSE`, reflexo, qualidade) e `showroom.ts` (a imagem da garagem, o recorte dela na tela e a cor do céu de cada modo, na ordem dos modos do menu). O que ele mostra em cada tela: `lobbyView` em `main.ts`. No menu inicial, traçado, próximo evento, melhor volta e ficha do carro: `showroomHud.ts` e `showroom.css`. Imagens em `src/lobby/assets` (`showroom.webp` e a máscara do céu, `showroom-sky.webp`). A sala antiga (`room.ts`, `trackLight.ts`, `moods.ts`, `light-*.webp`) só é montada para o carro a refletir.
 - Transição de tela inteira: `src/ui/ScreenTransition.ts` e `.css`; para usar em uma tela nova, chame `travel` em `main.ts`.
 - Tela de carregamento: `#boot` em `index.html` (estilo junto, aparece antes do jogo); quem a apaga é `finishBoot` em `main.ts`.
-- Cartão de pista do lobby (sorteio e desenhos, inclusive pistas que ainda vão entrar): `src/lobby/trackOutlines.ts`; desenho e animação em `showroomHud.ts`.
+- Cartão de pista do lobby (sorteio e desenhos; pista nova entra em `OUTLINES`): `src/lobby/trackOutlines.ts`; desenho e animação em `showroomHud.ts`.
 - Escolha do carro da corrida rápida: `src/lobby/GarageScreen.ts` e `.css`.
 - `garageView` (`src/career/garageCamera.ts`) só aparece se o lobby não carregar e no Editar layout.
 - Abertura, troca de carro e tela inicial: `src/main.ts` (lê `?carro=antigo` para o carro clássico).
@@ -113,8 +113,8 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Corrida online e largada comum: `src/online/OnlineRace.ts`. Carro do amigo: `FriendCar.ts`.
 
 ## Pista
-- O que muda de uma pista para outra (setores, radar, trechos do engenheiro, ritmo medido dos adversários, boxes, passarelas, áreas de escape, arquibancadas, trechos sem árvores): `src/tracks/trackConfigs.ts`. A pista carregada é `TRACK`. Pista nova: um arquivo de traçado, uma entrada em `TRACK_CONFIGS` e uma linha em `CENTERLINES` (`Track.ts`); depois, medir o ritmo em simulação. A volta rápida começa `runUp` metros antes da linha, que têm de ser reta. `wideCorners` liga, em `racingLine.ts`, o traçado ideal para curva fechada e larga; em Interlagos e Monza fica desligado, porque mudaria o ritmo já medido.
-- Traçados (dados): `interlagosData.ts`, `monzaData.ts` e `nurburgringData.ts` (Interlagos e Nürburgring também têm o relevo em volta e os prédios; Nürburgring, os bosques, lidos por `woods.ts`). Montagem: `Track.ts` (`createTrack`).
+- O que muda de uma pista para outra (setores, radar, trechos do engenheiro, ritmo medido dos adversários, boxes, passarelas, áreas de escape, arquibancadas, trechos sem árvores): `src/tracks/trackConfigs.ts`. A pista carregada é `TRACK`. Pista nova: um arquivo de traçado, uma entrada em `TRACK_CONFIGS` e uma linha em `CENTERLINES` (`Track.ts`); depois, medir o ritmo em simulação. A volta rápida começa `runUp` metros antes da linha, que têm de ser reta. `wideCorners` liga, em `racingLine.ts`, o traçado ideal para curva fechada e larga; em Interlagos e Monza fica desligado, porque mudaria o ritmo já medido. Só em Spa: `relief` (a velocidade ideal conta compressões e cristas), `runoffs` (áreas de escape medidas, com asfalto que segura quase como a pista, `RUNOFF_GRIP` em `Gt3Vehicle.ts`; desenho em `addEscapes`, `TrackScene.ts`), `kerbs` (cores das zebras), `conifers` (abetos em `Trees.ts` e `Forest.ts`) e `oldPits` (segundo prédio de boxes).
+- Traçados (dados): `interlagosData.ts`, `monzaData.ts`, `nurburgringData.ts` e `spaData.ts` (todas menos Monza têm o relevo em volta e os prédios; Nürburgring e Spa, os bosques, lidos por `woods.ts`). Montagem: `Track.ts` (`createTrack`).
 - Escolha da pista: linha "Pista" do `RaceSetup` (`main.ts`) e `src/tracks/trackChoice.ts`. Trocar recarrega o jogo e volta à mesma tela (`switchTrack`). Carreira e corrida com amigos são só em Interlagos: abrir uma delas em outra pista troca sozinho.
 - Chave salva que não leva o nome da pista passa por `trackKey`; em Interlagos a chave não muda. O nome usado é `recordId`: se o traçado mudar, troque-o para os recordes recomeçarem. Se só as divisas dos setores mudarem, troque `sectorsId`, que recomeça só os melhores setores.
 - Cena da pista: `src/tracks/TrackScene.ts`, `ribbon.ts`, `mirrorTrack.ts`.

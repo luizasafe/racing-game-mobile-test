@@ -77,7 +77,7 @@ export class TimeTrial {
     const from = points[index], to = points[index + 2];
     // Apontado para onde o traçado vai, e não para o meio da pista: sem isso ele sai corrigindo o volante.
     const yaw = Math.atan2(from.x - to.x, from.z - to.z);
-    this.vehicle.placeAt({ ...this.driver.spotAhead(-TRACK.runUp), yaw }, rolling ? ROLLING_SPEED : 0);
+    this.vehicle.placeAt({ ...this.driver.spotAhead(-TRACK.runUp), yaw }, rolling ? (TRACK.runUpSpeed ? TRACK.runUpSpeed / 3.6 : ROLLING_SPEED) : 0);
   }
 
   /** Comandos do piloto automático; `null` quando quem dirige é o jogador. Chame antes de a física andar. */
