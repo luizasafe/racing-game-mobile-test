@@ -3,6 +3,7 @@ import {
   INTERLAGOS_BUILDINGS, INTERLAGOS_LAKE, INTERLAGOS_TERRAIN,
 } from './interlagosData';
 import { NURBURGRING_BUILDINGS, NURBURGRING_TERRAIN } from './nurburgringData';
+import { SPA_BUILDINGS, SPA_TERRAIN } from './spaData';
 import { offsetPoint, type Track, type TrackNode } from './Track';
 import { TRACK, type TrackId } from './trackConfigs';
 import { createRandom, smoothstep } from './sceneTools';
@@ -20,7 +21,7 @@ interface Terrain { x: number; y: number; width: number; depth: number; cell: nu
 const AROUND = { margin: 300, cell: 20 };
 
 /** Relevo medido em volta de cada pista que o tem. */
-const RELIEF: Partial<Record<TrackId, typeof INTERLAGOS_TERRAIN>> = { interlagos: INTERLAGOS_TERRAIN, nurburgring: NURBURGRING_TERRAIN };
+const RELIEF: Partial<Record<TrackId, typeof INTERLAGOS_TERRAIN>> = { interlagos: INTERLAGOS_TERRAIN, nurburgring: NURBURGRING_TERRAIN, spa: SPA_TERRAIN };
 
 function createTerrain(track: Track): Terrain {
   const relief = RELIEF[track.id];
@@ -58,8 +59,9 @@ export interface Ground {
 
 /** Se o nó fica no trecho dos boxes. */
 function inPits(track: Track, index: number) {
-  const [from, to] = TRACK.scenery.pits, count = track.nodes.length, i = index % count;
+  const { pits: [from, to], oldPits } = TRACK.scenery, count = track.nodes.length, i = index % count;
   const meters = (i > count / 2 ? i - count : i) * track.spacing;
+  if (oldPits && meters >= oldPits[0] - 4 && meters <= oldPits[1]) return true;
   return meters >= Math.min(from - 4, 0) && meters <= to;
 }
 
@@ -223,6 +225,11 @@ function parseBlocks(text: string, unknownHeight: () => number): Block[] {
 /** Hotéis, pavilhões e casas em volta de Nürburgring, nas posições reais. */
 export const nurburgringBuildings = (): Block[] => parseBlocks(NURBURGRING_BUILDINGS, () => 6).map((block) => ({
   ...block, modern: block.height > 15 ? 'hotel' : block.width * block.depth > 1500 ? 'hall' : undefined,
+}));
+
+/** Hotéis, escola de pilotagem e casas em volta de Spa, nas posições reais. */
+export const spaBuildings = (): Block[] => parseBlocks(SPA_BUILDINGS, () => 6).map((block) => ({
+  ...block, modern: block.width * block.depth > 900 ? 'hall' : undefined,
 }));
 
 /** Bairros em volta: prédios reais até 300 m e blocos genéricos mais longe. */
@@ -392,7 +399,14 @@ function garageTexture() {
 
 /** Boxes ao longo da reta e as passarelas que cruzam a pista. */
 export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.Material) {
-  const { pits: [from, to], footbridges } = TRACK.scenery;
+  const { pits, oldPits, footbridges } = TRACK.scenery;
+  addPitRow(scene, track, asphalt, pits, footbridges);
+  if (oldPits) addPitRow(scene, track, asphalt, oldPits, []);
+}
+
+function addPitRow(
+  scene: THREE.Scene, track: Track, asphalt: THREE.Material, [from, to]: readonly [number, number], footbridges: readonly number[],
+) {
   const first = Math.round(from / track.spacing), last = Math.round(to / track.spacing);
   const nodeAt = (index: number) => track.nodes[(index + track.nodes.length) % track.nodes.length];
   const setback = 12, depth = 17, height = 9.5, side = TRACK.scenery.pitSide;

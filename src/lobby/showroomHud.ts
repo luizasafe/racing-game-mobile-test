@@ -138,8 +138,7 @@ export function dressShowroom(root: HTMLElement, progress: CareerProgress, recor
   map.className = 'show-map';
   map.innerHTML = `<b><em>${track.name}</em> • ${km} km</b>
     <svg viewBox="-6 -6 ${MAP_WIDTH + 12} ${MAP_HEIGHT + 12}">${neon('cyan', `${path(0, 1)}Z`)}${track.sectors.map((from, i) =>
-      `<g class="sector">${neon('warm', path(from, track.sectors[i + 1] ?? 1) + (i === track.sectors.length - 1 ? `L${screen[0]}` : ''))}</g>`).join('')}</svg>
-    ${track.ready ? '' : '<span class="show-soon">Em breve</span>'}`;
+      `<g class="sector">${neon('warm', path(from, track.sectors[i + 1] ?? 1) + (i === track.sectors.length - 1 ? `L${screen[0]}` : ''))}</g>`).join('')}</svg>`;
 
   const cards = document.createElement('div');
   cards.className = 'show-cards';

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createRandom } from './sceneTools';
 import type { Ground } from './Surroundings';
 import { offsetPoint, type Track } from './Track';
+import { TRACK } from './trackConfigs';
 import { trackWoods } from './woods';
 
 // A mata que fecha o horizonte de uma pista dentro de um parque: duas cortinas de
@@ -20,7 +21,8 @@ function forestTexture() {
   const c = canvas.getContext('2d')!, random = createRandom(4122);
   c.fillStyle = 'rgba(38,54,26,0.01)'; c.fillRect(0, 0, width, height);
   // De trás para a frente: as copas de trás são mais altas e mais claras.
-  for (let layer = 0; layer < 3; layer++) for (let x = 0; x < width; x += 26 + random() * 22) {
+  if (TRACK.scenery.conifers) paintSpruces(c, width, height, random);
+  else for (let layer = 0; layer < 3; layer++) for (let x = 0; x < width; x += 26 + random() * 22) {
     const top = 26 + layer * 34 + random() * 46, radius = 26 + random() * 20;
     const hue = 78 + random() * 26, light = 24 - layer * 4 + random() * 5;
     for (let i = 0; i < 90; i++) {
@@ -44,6 +46,27 @@ function forestTexture() {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
+}
+
+/** Abetos lado a lado: pontas de alturas diferentes e ramos caídos dos dois lados do tronco. */
+function paintSpruces(c: CanvasRenderingContext2D, width: number, height: number, random: () => number) {
+  for (let layer = 0; layer < 3; layer++) for (let x = 0; x < width; x += 17 + random() * 17) {
+    const top = 8 + layer * 26 + random() * 52, half = 20 + random() * 12, hue = 96 + random() * 34, light = 21 - layer * 3.5 + random() * 4;
+    for (const shift of [-width, 0, width]) {
+      c.fillStyle = `hsl(${hue},24%,${light * 0.55}%)`;
+      c.beginPath(); c.moveTo(x + shift, top); c.lineTo(x + shift - half, height); c.lineTo(x + shift + half, height); c.fill();
+    }
+    for (let y = top; y < height; y += 5) {
+      const reach = half * Math.min(1, (y - top + 5) / (height * 0.62)) + 2;
+      for (const side of [-1, 1]) {
+        const tip = reach * (0.75 + random() * 0.45), drop = 4 + random() * 7;
+        c.strokeStyle = `hsl(${hue},${22 + random() * 10}%,${light + random() * 7 - 2}%)`; c.lineWidth = 3 + random() * 2.5;
+        for (const shift of [-width, 0, width]) {
+          c.beginPath(); c.moveTo(x + shift, y); c.quadraticCurveTo(x + shift + side * tip * 0.6, y + drop * 0.3, x + shift + side * tip, y + drop); c.stroke();
+        }
+      }
+    }
+  }
 }
 
 export function addForest(scene: THREE.Scene, track: Track, ground: Ground) {

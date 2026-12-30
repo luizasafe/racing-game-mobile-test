@@ -1,3 +1,18 @@
+## [0.119.0] — 2026-12-30
+**Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
+
+- Quarta pista: Spa-Francorchamps, com os 7.004 m oficiais. Vale para corrida rápida, classificação e volta rápida, com recordes próprios. O "Em breve" saiu do cartão da pista no lobby.
+- Traçado e larguras de dados públicos, conferidos com 24 imagens do satélite Sentinel-2 (2023 a 2025).
+- Relevo real, com 102 m de diferença entre o ponto mais baixo e o mais alto, medido com os carros de F1 no GP da Bélgica de 2025. Eau Rouge e Raidillon sobem até 15%.
+- Compressões e lombadas agora mudam a aderência calculada para os adversários; só em Spa.
+- Largada no lugar real, setores nos pontos em que a F1 cronometra e radar no fim da Kemmel.
+- Áreas de escape medidas curva a curva, asfalto ou brita. O asfalto de escape segura um pouco menos que a pista. Zebras amarelas e vermelhas e as faixas da Bélgica no Raidillon e na saída da chicane.
+- Boxes novos e antigos, arquibancadas, prédios e a floresta das Ardenas, com pinheiros, nas posições reais.
+- Adversários medidos em simulação, no seco, na chuva e com todos os carros.
+- Interlagos, Monza e Nürburgring não mudaram.
+- Diferenças que ficam: largada e chegada são uma linha só (a chegada real fica 124 m antes); as curvas não têm inclinação lateral; as barreiras são de um tipo só; largura mínima de 10 m; os adversários passam no Raidillon mais devagar que os GT3 reais, e o mais rápido ainda erra às vezes na chicane.
+- Carreira e corrida com amigos continuam só em Interlagos.
+
 ## [0.118.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
