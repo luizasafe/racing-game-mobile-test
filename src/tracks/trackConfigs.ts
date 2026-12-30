@@ -19,7 +19,7 @@ export interface TrackConfig {
   gateHalfWidth: number;
   /** Medidos em simulação: se o carro ou o traçado mudarem, é preciso medir de novo. */
   pace: {
-    /** De 0 a 1: quanto do controle de volante do muito difícil todos os níveis têm. Sem ele, saem nas chicanes fechadas. */
+    /** De 0 a 1: quanto do controle de volante do muito difícil todos os níveis têm. Sem ele, saem nas curvas mais fechadas. */
     steadiness: number;
     /** Volta média de cada nível fixo, em ms. */
     levels: { easy: number; medium: number; hard: number; expert: number };
@@ -69,23 +69,23 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
     radioZones: [[780, 1000], [3725, 4050]],
     gateHalfWidth: 12,
     pace: {
-      steadiness: 0,
-      levels: { easy: 122000, medium: 114000, hard: 108000, expert: 97500 },
+      steadiness: 1,
+      levels: { easy: 122000, medium: 114000, hard: 108000, expert: 98400 },
       // A melhor volta que o Asafe mandou em 23/12/2026.
       firstLap: 110134,
       sectors: {
         dry: [
-          [0.7, 28.94, 72.62, 26.62], [0.8, 26.57, 65.55, 24.92], [0.9, 24.77, 59.98, 23.82], [1, 23.31, 56.38, 23.3],
-          [1.25, 22.87, 54.83, 22.98], [1.5, 22.53, 53.88, 22.83], [1.75, 22.27, 53.12, 22.7], [2, 22.03, 52.65, 22.55],
+          [0.7, 29.2, 73.54, 26.78], [0.8, 26.79, 66.14, 25.17], [0.9, 24.88, 60.62, 24.05], [1, 23.38, 56.61, 23.5],
+          [1.25, 22.84, 55.43, 23.27], [1.5, 22.49, 54.5, 23.05], [1.75, 22.23, 53.8, 22.88], [2, 22.06, 53.52, 22.77],
         ],
         wet: [
-          [0.7, 34.8, 88.25, 31.68], [0.8, 31.62, 78.97, 29.53], [0.9, 29.39, 72.5, 27.95], [1, 27.51, 67.45, 26.83],
-          [1.25, 27.2, 66.07, 26.58], [1.5, 26.99, 65.53, 26.42], [1.75, 26.8, 64.8, 26.28], [2, 26.62, 64.17, 26.17],
+          [0.7, 35.11, 89.69, 31.8], [0.8, 31.93, 80.33, 29.78], [0.9, 29.49, 73.28, 28.25], [1, 27.48, 67.91, 27.15],
+          [1.25, 27.2, 66.96, 26.93], [1.5, 26.88, 66.25, 26.72], [1.75, 26.63, 65.73, 26.55], [2, 26.5, 65.14, 26.45],
         ],
       },
       expertCorners: [
-        [374, 0.96], [466, 1.31], [631, 1.035], [1419, 1.16], [1616, 1.065], [2028, 1.3], [2162, 1.095],
-        [2324, 1.13], [2456, 1.125], [2777, 1.03], [2915, 1.03], [3011, 1.11], [3265, 1.19],
+        [372, 0.99], [460, 1.51], [641, 1.19], [1420, 1.19], [2036, 1.43], [2159, 1.07], [2327, 1.27],
+        [2454, 1.15], [2779, 1.03], [2912, 0.95], [3014, 1.03], [3265, 1.35],
       ],
       hatches: { trovao: 1.31, solenne: 1.34, bravor: 1.28, agata: 1.28, faisca: 1.36 },
     },

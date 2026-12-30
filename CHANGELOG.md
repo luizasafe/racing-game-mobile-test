@@ -1,3 +1,11 @@
+## [0.112.0] — 2026-12-30
+**Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
+
+- Interlagos, a pedido do Asafe: as curvas lentas voltaram a ficar fechadas como no traçado original, em arcos lisos, sem os bicos corrigidos na 0.36.1. S do Senna de 34 para 26 m de raio, Descida do Lago de 40 para 34, Ferradura de 62 para 45, Laranjinha de 30 para 26, Pinheirinho de 34 para 32, Bico de Pato de 26 para 20, Mergulho de 77 para 63 e Junção de 33 para 28.
+- A volta passou de 4.286 para 4.302 m (a real tem 4.309 m).
+- Adversários medidos de novo, no seco e na chuva; os três níveis fixos mais baixos seguram melhor o carro nas curvas fechadas.
+- Relevo, larguras e setores não mudaram. Os recordes de Interlagos foram mantidos, mas a volta ficou mais lenta: cerca de 1 s no nível muito difícil.
+
 ## [0.111.0] — 2026-12-30
 **Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
 
