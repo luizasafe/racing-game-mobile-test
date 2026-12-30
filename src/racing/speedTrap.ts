@@ -1,12 +1,8 @@
-// Radar de velocidade no fim da reta principal, pouco antes da freada do S do Senna:
+// Radar de velocidade no fim da reta principal, pouco antes da primeira freada:
 // a velocidade de cada passagem e o recorde do jogador.
 
-/** Metros depois da linha de chegada. Padrão Interlagos; sobrescrito por pista. */
-export let SPEED_TRAP_METERS = 130;
+import { TRACK } from '../tracks/trackConfigs';
 
-export function setSpeedTrapMeters(meters: number) {
-  SPEED_TRAP_METERS = meters;
-}
 /** Um salto maior que isto entre dois quadros é o carro sendo reposto, não uma passagem. */
 const JUMP = 60;
 
@@ -51,7 +47,7 @@ export class SpeedTrap {
     const before = this.previous;
     this.previous = meters;
     if (before === null || meters <= before || meters - before > JUMP) return null;
-    const lap = (at: number) => Math.floor((at - SPEED_TRAP_METERS) / this.trackLength);
+    const lap = (at: number) => Math.floor((at - TRACK.speedTrap) / this.trackLength);
     if (lap(meters) <= lap(before)) return null;
     const speed = Math.round(speedKmh);
     // De ré ou quase parado não é passagem.

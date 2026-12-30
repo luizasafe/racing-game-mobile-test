@@ -1,6 +1,7 @@
 import { rotateVector, type DrivingInput, type VehicleState } from '../physics/VehicleBody';
 import type { CarModel } from '../physics/carSpecs';
 import type { Track } from '../tracks/Track';
+import { TRACK } from '../tracks/trackConfigs';
 import { expertSpeeds } from './expertPace';
 import { laneSpeed } from './laneSpeeds';
 import type { RacingLine } from './racingLine';
@@ -370,7 +371,7 @@ export class RivalDriver {
       this.turning += (turned - this.turning) * Math.min(1, delta / EXPERT_STEERING.smooth);
     }
     // Fora do traçado a curva é mais fechada e a frente escorrega mais: no pelotão todos corrigem.
-    const care = this.inPack ? 1 : this.expertise;
+    const care = this.inPack ? 1 : Math.max(this.expertise, TRACK.pace.steadiness);
     if (!care) return 0;
     const { slip, turn } = EXPERT_STEERING;
     return care * (slip * speed * speed * curvature + turn * (curvature * speed - this.turning));

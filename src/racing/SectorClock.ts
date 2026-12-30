@@ -1,15 +1,11 @@
 // Os três setores da volta e um cronômetro para eles. O adversário adaptativo
 // compara o jogador e ele mesmo setor a setor.
 
-/** Metro em que cada setor começa. Valores padrão de Interlagos; sobrescritos por pista. */
-export let SECTOR_STARTS: readonly number[] = [0, 1000, 3130];
+import { TRACK } from '../tracks/trackConfigs';
+
 export const SECTORS = 3;
 
-export function setSectorStarts(starts: readonly number[]) {
-  SECTOR_STARTS = starts;
-}
-
-export const sectorAt = (meters: number) => SECTOR_STARTS.filter((start) => meters >= start).length - 1;
+export const sectorAt = (meters: number) => TRACK.sectorStarts.filter((start) => meters >= start).length - 1;
 
 /** Entrou no setor mais devagar que isto (largada, rodada): o tempo não diz o ritmo dele. */
 const ROLLING_KMH = 120;

@@ -5,8 +5,9 @@ import { ribbon, type Offset } from './ribbon';
 import { addBarriers, addGrassTufts } from './Trackside';
 import { addGrandstands } from './Grandstands';
 import { addCity, addPitBuilding, addTerrain, createCity } from './Surroundings';
+import { addForest } from './Forest';
 import { addTrees } from './Trees';
-import { SPEED_TRAP_METERS } from '../racing/speedTrap';
+import { TRACK } from './trackConfigs';
 import { createGroundMaterials } from '../graphics/groundMaterials';
 
 const CORNER = 1 / 130;
@@ -42,7 +43,7 @@ function radarTexture() {
 /** Início das curvas que pedem freada forte, em índice de nó. */
 export function findBrakingZones(track: Track) {
   const zones: number[] = [];
-  const sharp = 1 / 45, count = track.nodes.length, straight = Math.round(130 / track.spacing);
+  const sharp = 1 / TRACK.scenery.brakingRadius, count = track.nodes.length, straight = Math.round(130 / track.spacing);
   track.nodes.forEach((node, i) => {
     if (Math.abs(node.curvature) < sharp) return;
     for (let j = 1; j <= straight; j++) {
@@ -132,7 +133,7 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   }
 
   // Placa do radar, sobre o muro da esquerda, de frente para quem vem.
-  const trap = nodes[Math.round(SPEED_TRAP_METERS / track.spacing)];
+  const trap = nodes[Math.round(TRACK.speedTrap / track.spacing)];
   const trapPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3, 0.16), steel);
   place(trapPost, trap, trap.wallLeft + 0.3, 1.5);
   trapPost.castShadow = true;
@@ -157,15 +158,11 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   const setGrassReach = addGrassTufts(scene, track);
   addPitBuilding(scene, track, materials.apron);
   addGrandstands(scene, track);
-  // Cenário especial (relevo, cidade, lago) só para Interlagos nesta versão.
-  if (track.id === 'interlagos') {
-    const city = createCity(ground);
-    addCity(scene, ground, city);
-    addTrees(scene, ground, track, city);
-  } else {
-    // Monza: árvores simples ao longo da pista (já em addTrees se chamada, mas sem city).
-    addTrees(scene, ground, track, []);
-  }
+  // Só Interlagos fica no meio da cidade.
+  const city = track.id === 'interlagos' ? createCity(ground) : [];
+  if (city.length) addCity(scene, ground, city);
+  if (TRACK.scenery.forest) addForest(scene, track, ground);
+  addTrees(scene, ground, track, city);
   addMirrorTrack(scene);
   return { setWet: materials.setWet, setGrassReach };
 }

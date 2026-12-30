@@ -63,6 +63,15 @@ export class ModeRow {
     this.animate();
   }
 
+  /** Marca um modo pelo nome, sem animação. */
+  jump(id: string) {
+    const index = this.modes.findIndex((mode) => mode.id === id);
+    if (index < 0 || index === this.index) return;
+    this.index = this.shown = index;
+    this.onChange();
+    this.draw();
+  }
+
   /** Chame quando o menu volta à tela: escondido, ele não tem medidas. */
   measure() {
     if (!this.element.offsetParent) return;

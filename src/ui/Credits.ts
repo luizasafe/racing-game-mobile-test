@@ -36,7 +36,7 @@ const SOURCES: { name: string; role: string; text: string }[] = [
   {
     name: 'Pista',
     role: 'Dados de Interlagos e Monza',
-    text: 'Traçados derivados de TUMFTM/racetrack-database (LGPL-3.0), com dados © colaboradores do OpenStreetMap (ODbL), reamostrados e suavizados. Interlagos: SaoPaulo.csv. Monza: Monza.csv (primeira versão, relevo plano). Prédios e lago: Overture Maps, com dados © colaboradores do OpenStreetMap (ODbL), simplificados.',
+    text: 'Traçados derivados de TUMFTM/racetrack-database (LGPL-3.0), com dados © colaboradores do OpenStreetMap (ODbL), reamostrados e suavizados. Interlagos: SaoPaulo.csv. Monza: Monza.csv. Prédios e lago: Overture Maps, com dados © colaboradores do OpenStreetMap (ODbL), simplificados.',
   },
   {
     name: 'Relevo',

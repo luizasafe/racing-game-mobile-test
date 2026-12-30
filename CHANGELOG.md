@@ -1,3 +1,12 @@
+## [0.110.0] — 2026-12-30
+**Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
+
+- Segunda pista: Monza, com 5,8 km, escolhida na linha "Pista" de Configurar corrida. Vale para corrida rápida, classificação e volta rápida. Trocar de pista recarrega o jogo e volta à mesma tela.
+- Primeira versão feita pelo Grok (dados do traçado, escolha e configuração por pista); revisada e completada pelo Claude: largada no lugar certo, chão, boxes à direita, arquibancadas, mata, placas, radar, chicanes um pouco mais abertas e ritmo dos adversários medido em simulação.
+- Recordes, setores, radar e histórico da volta rápida são separados por pista. Os de Interlagos não mudam, e a pista também não.
+- Carreira e corrida com amigos continuam só em Interlagos.
+- Monza está plana, sem relevo.
+
 ## [0.108.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone e do computador — teste do Asafe no iPhone pendente**
 
