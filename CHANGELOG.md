@@ -1,3 +1,8 @@
+## [0.107.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- No lobby, um carrinho com rastro dá a volta no traçado de Interlagos a cada 6 segundos, o setor em que ele está acende, há a marca de largada/chegada e a linha pulsa de leve.
+
 ## [0.106.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 

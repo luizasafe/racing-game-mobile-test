@@ -21,8 +21,8 @@
 .show-map .core { stroke-width: 2.8; }
 .show-map .cyan { stroke: #19c8ff; }
 .show-map .warm { stroke: #ff6a14; }
-.show-map .cyan.core { stroke: #d6f9ff; }
-.show-map .warm.core { stroke: #ffd9bd; }
+.show-map .cyan.core { stroke: #6fd9f7; }
+.show-map .warm.core { stroke: #ffa66b; }
 .show-cards, .show-specs { position: absolute; font-family: var(--display); color: #fff; pointer-events: none; }
 .show-cards { top: 76px; left: var(--side-left); display: flex; flex-direction: column; gap: 6px; width: 172px; }
 .show-cards > div, .show-specs { padding: 7px 10px; border-radius: 8px; background: rgba(8, 11, 18, .66); box-shadow: inset 0 0 0 1px rgba(127, 230, 255, .22); }
@@ -38,6 +38,19 @@
 .is-showroom .lobby-go::before { order: 1; content: '›'; font-size: 38px; }
 /* Na tomada de tempo, o histórico fica no canto de cima: o traçado sai. */
 .is-showroom[data-mode="trial"]:has(.trial-history div) .show-map { display: none; }
+/* O carrinho e o rastro (uma volta a cada 6 s), o setor que acende e a linha respirando de leve. */
+.show-map .runner { stroke: #fff; }
+.show-map .sector { opacity: 0; transition: opacity .35s ease; }
+.show-map .sector.is-on { opacity: 1; }
+.show-map .car-halo { fill: #fff; opacity: .22; }
+.show-map .car-body { fill: #fff; }
+.show-map .car-stripe { fill: #ff6a14; }
+.show-map .car-glass, .show-map .car-wheels, .show-map .car-wing { fill: #10141d; }
+.show-map .flag-light { fill: #fff; }
+.show-map .flag-dark { fill: #10141d; }
+.show-map .cyan:is(.halo, .glow) { animation: show-breathe 3s ease-in-out infinite alternate; }
+@keyframes show-breathe { from { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .show-map .runner, .show-map .car { display: none; } .show-map .cyan { animation: none; } }
 .show-map .warm.is-pulse { animation: show-pulse 0.7s ease-out; }
 @keyframes show-pulse { 40% { stroke-width: 11; stroke-opacity: .9; } }
 /* Na troca de modo o menu não apaga: com os painéis, parecia a tela piscando. */
