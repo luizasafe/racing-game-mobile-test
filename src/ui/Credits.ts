@@ -25,6 +25,11 @@ const PEOPLE: { name: string; role: string; text: string }[] = [
     text: 'Gerou as falas do engenheiro que acompanha a corrida, com a voz Joel. elevenlabs.io',
   },
   {
+    name: 'Tripo',
+    role: 'Forma do Carmim GT',
+    text: 'Gerou o modelo 3D de onde saiu a carroceria do Carmim GT, a partir da imagem do conceito. tripo3d.ai',
+  },
+  {
     name: 'Erick Terrinha',
     role: 'Colaborador de ajustes',
     text: 'Deu opiniões que ajudaram a ajustar o jogo.',

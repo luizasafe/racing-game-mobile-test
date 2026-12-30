@@ -31,7 +31,7 @@ const HIDE_MS = 1500;
 const GHOST = { hidden: 2.5, full: 8, opacity: 0.5 };
 
 /** O modelo viaja junto com o freio, para as versões anteriores do jogo continuarem lendo a mensagem. */
-const BRAKE_CODE: Record<Gt3Id, [free: number, braking: number]> = { gt3: [0, 1], velkaro: [-1, 2], lacerta: [-2, 3] };
+const BRAKE_CODE: Record<Gt3Id, [free: number, braking: number]> = { gt3: [0, 1], velkaro: [-1, 2], lacerta: [-2, 3], carmim: [-3, 4] };
 const modelOf = (braking: number) => (Object.keys(BRAKE_CODE) as Gt3Id[]).find((id) => BRAKE_CODE[id].includes(braking)) ?? 'gt3';
 
 export function pack({ slot, run, time, state, motion, braking, total, model }: CarReport) {
