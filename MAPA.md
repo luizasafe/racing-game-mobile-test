@@ -111,12 +111,12 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Corrida online e largada comum: `src/online/OnlineRace.ts`. Carro do amigo: `FriendCar.ts`.
 
 ## Pista
-- O que muda de uma pista para outra (setores, radar, trechos do engenheiro, ritmo medido dos adversários, boxes, arquibancadas, árvores): `src/tracks/trackConfigs.ts`. A pista carregada é `TRACK`. Pista nova: um arquivo de traçado, uma entrada em `TRACK_CONFIGS` e uma linha em `CENTERLINES` (`Track.ts`); depois, medir o ritmo em simulação.
+- O que muda de uma pista para outra (setores, radar, trechos do engenheiro, ritmo medido dos adversários, boxes, passarelas, áreas de escape, arquibancadas, trechos sem árvores): `src/tracks/trackConfigs.ts`. A pista carregada é `TRACK`. Pista nova: um arquivo de traçado, uma entrada em `TRACK_CONFIGS` e uma linha em `CENTERLINES` (`Track.ts`); depois, medir o ritmo em simulação.
 - Traçados (dados): `interlagosData.ts` e `monzaData.ts`. Montagem: `Track.ts` (`createTrack`).
 - Escolha da pista: linha "Pista" do `RaceSetup` (`main.ts`) e `src/tracks/trackChoice.ts`. Trocar recarrega o jogo e volta à mesma tela (`switchTrack`). Carreira e corrida com amigos são só em Interlagos: abrir uma delas em outra pista troca sozinho.
-- Chave salva que não leva o nome da pista passa por `trackKey`; em Interlagos a chave não muda.
+- Chave salva que não leva o nome da pista passa por `trackKey`; em Interlagos a chave não muda. O nome usado é `recordId`: se o traçado mudar, troque-o para os recordes recomeçarem.
 - Cena da pista: `src/tracks/TrackScene.ts`, `ribbon.ts`, `mirrorTrack.ts`.
-- Arredores, árvores, arquibancadas, box: `Surroundings.ts`, `Trees.ts`, mata no horizonte `Forest.ts`, `Grandstands.ts`, `Trackside.ts`.
+- Arredores, árvores, arquibancadas, box: `Surroundings.ts`, `Trees.ts`, mata no horizonte `Forest.ts`, viaduto do oval de Monza (`addOvalBridge`, em `Surroundings.ts`), `Grandstands.ts`, `Trackside.ts`.
 - Ferramentas de cena: `sceneTools.ts`.
 - Setores: `src/racing/SectorClock.ts` (inícios em `sectorStarts`, de `trackConfigs.ts`).
 

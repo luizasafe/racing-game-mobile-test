@@ -7,6 +7,8 @@ export type PaceTable = ReadonlyArray<readonly [strength: number, ...seconds: nu
 
 export interface TrackConfig {
   id: TrackId;
+  /** Nome da pista nas chaves salvas. Muda quando o traçado muda, para os recordes antigos não valerem. */
+  recordId: string;
   name: string;
   /** Metro em que cada setor começa; o primeiro é a linha. Sempre três. */
   sectorStarts: readonly number[];
@@ -31,12 +33,22 @@ export interface TrackConfig {
     hatches: { trovao: number; solenne: number; bravor: number; agata: number; faisca: number };
   };
   scenery: {
-    /** Lado dos boxes na reta: 1 é a esquerda. As arquibancadas ficam em frente. */
+    /** Lado dos boxes na reta: 1 é a esquerda. */
     pitSide: 1 | -1;
-    /** Módulos de arquibancada, em metros, em dois grupos: a reta e outro trecho. */
-    stands: readonly [main: readonly number[], other: readonly number[]];
-    /** Trechos com alambrado diante delas, em metros; negativo é antes da linha. */
-    fences: ReadonlyArray<[from: number, to: number]>;
+    /** Trecho dos boxes, em metros. Aqui e abaixo, negativo é antes da linha. */
+    pits: readonly [from: number, to: number];
+    /** Passarelas que cruzam a pista, em metros. */
+    footbridges: readonly number[];
+    /** Metro em que o oval antigo passa por cima da pista, ou `null`. */
+    ovalBridge: number | null;
+    /** Do asfalto ao muro, em metros: nas retas e no lado de fora das curvas. */
+    runoff: readonly [straight: number, corner: number];
+    /** Módulos de arquibancada, em metros. Cada grupo só é desenhado quando está à vista. */
+    stands: ReadonlyArray<{ side: 1 | -1; at: readonly number[] }>;
+    /** Trechos com alambrado diante delas, em metros. */
+    fences: ReadonlyArray<[side: 1 | -1, from: number, to: number]>;
+    /** Trechos sem árvores a menos de `radius` metros da pista. */
+    clearings: ReadonlyArray<[from: number, to: number, radius: number]>;
     /** Curva com raio menor que este, depois de uma reta, ganha placas de distância, em metros. */
     brakingRadius: number;
     trees: { count: number; spread: number };
@@ -48,6 +60,7 @@ export interface TrackConfig {
 export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
   interlagos: {
     id: 'interlagos',
+    recordId: 'interlagos',
     name: 'Interlagos',
     // A linha, o meio da Reta Oposta e a chegada da Junção.
     sectorStarts: [0, 1000, 3130],
@@ -78,9 +91,17 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
     },
     scenery: {
       pitSide: 1,
+      pits: [4, 288],
+      footbridges: [300],
+      ovalBridge: null,
+      runoff: [7, 17],
       // As da reta, na posição real, e as da Reta Oposta.
-      stands: [[-56, -28, 0, 28, 62, 90, 118, 146, 174, 202, 230, 258], [760, 788, 816, 844]],
-      fences: [[-130, 330], [735, 880]],
+      stands: [
+        { side: -1, at: [-56, -28, 0, 28, 62, 90, 118, 146, 174, 202, 230, 258] },
+        { side: -1, at: [760, 788, 816, 844] },
+      ],
+      fences: [[-1, -130, 330], [-1, 735, 880]],
+      clearings: [[0, 298, 75], [740, 865, 42]],
       brakingRadius: 45,
       trees: { count: 900, spread: 210 },
       forest: false,
@@ -88,37 +109,59 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
   },
   monza: {
     id: 'monza',
+    recordId: 'monza-2',
     name: 'Monza',
-    // A linha, a chegada da Variante della Roggia e o fim da reta do Serraglio.
-    sectorStarts: [0, 1600, 3400],
-    speedTrap: 400,
+    // A linha e os dois pontos de cronometragem de verdade: antes da Roggia e antes da Ascari.
+    sectorStarts: [0, 1600, 3420],
+    speedTrap: 370,
     // As retas do Serraglio e dos boxes.
     radioZones: [[2700, 3050], [5200, 5500]],
     gateHalfWidth: 14,
     pace: {
       steadiness: 1,
-      levels: { easy: 128600, medium: 121500, hard: 117800, expert: 110400 },
-      firstLap: 119500,
+      levels: { easy: 130000, medium: 123500, hard: 118800, expert: 111500 },
+      firstLap: 121000,
       sectors: {
         dry: [
-          [0.7, 34.65, 47.47, 54.07], [0.8, 32.93, 44.37, 50.86], [0.9, 31.62, 41.98, 48.43], [1, 30.83, 40, 46.47],
-          [1.25, 30.4, 39.12, 45.57], [1.5, 30.03, 38.37, 44.75], [1.75, 29.75, 37.73, 44.07], [2, 29.57, 37.28, 43.52],
+          [0.7, 35.12, 48.62, 53.8], [0.8, 33.37, 45.43, 50.66], [0.9, 32.23, 42.96, 48.3], [1, 31.37, 40.97, 46.37],
+          [1.25, 30.98, 39.97, 45.25], [1.5, 30.67, 39.13, 44.27], [1.75, 30.43, 38.45, 43.48], [2, 30.32, 38.02, 43.15],
         ],
         wet: [
-          [0.7, 41.03, 56.25, 63.05], [0.8, 38.63, 52.07, 58.65], [0.9, 36.68, 48.78, 55.3], [1, 35.07, 46.13, 52.68],
-          [1.25, 34.35, 45.38, 51.95], [1.5, 34.02, 44.72, 51.32], [1.75, 33.7, 44.07, 50.72], [2, 33.42, 43.5, 50.25],
+          [0.7, 41.67, 57.77, 62.81], [0.8, 39.12, 53.46, 58.49], [0.9, 37.1, 50.05, 55.22], [1, 35.45, 47.33, 52.58],
+          [1.25, 35.03, 46.42, 51.61], [1.5, 34.75, 45.57, 50.73], [1.75, 34.49, 44.92, 49.95], [2, 34.37, 44.5, 49.38],
         ],
       },
       expertCorners: [
-        [664, 1.57], [1830, 1.7], [1880, 1.42], [2231, 1.07], [2568, 1.25], [3637, 1.49], [3723, 1.01], [3827, 1.59], [4906, 1.05],
+        [624, 1.43], [1837, 1.75], [1879, 1.51], [2237, 1.13], [2573, 1.35], [3645, 1.67], [3755, 1.11], [3833, 1.8], [4918, 1.11],
       ],
-      hatches: { trovao: 1.48, solenne: 1.5, bravor: 1.41, agata: 1.44, faisca: 1.51 },
+      hatches: { trovao: 1.47, solenne: 1.49, bravor: 1.4, agata: 1.43, faisca: 1.5 },
     },
     scenery: {
       pitSide: -1,
-      // Em frente aos boxes e antes da Parabolica.
-      stands: [[-140, -112, -84, -56, -28, 0, 28, 62, 90, 118, 146, 174], [4620, 4648, 4676, 4704]],
-      fences: [[-180, 220], [4595, 4730]],
+      pits: [-301, 35],
+      footbridges: [4127, 4420],
+      ovalBridge: 3294,
+      runoff: [7, 24],
+      // Nas posições das de verdade: Central, Laterais e Piscina; Vedano; Alta Velocidade e Prima
+      // Variante; Roggia; Ascari; e a Parabolica, por fora e por dentro.
+      stands: [
+        { side: 1, at: [-256, -228, -200, -172, -144, -116, -88, -60, -26, 2, 30, 62, 90, 118, 164, 192, 220] },
+        { side: 1, at: [-502, -474, -446, -418, -390] },
+        { side: -1, at: [73, 101, 366, 394, 422, 462, 490, 518] },
+        { side: 1, at: [382, 410, 700, 728, 756, 784, 812] },
+        { side: -1, at: [1977] },
+        { side: -1, at: [3634, 3836, 3864, 3982, 4010, 4044, 4075] },
+        { side: 1, at: [4572, 4600, 4650, 4678, 4709, 4750, 4790, 4832, 4860] },
+        { side: -1, at: [5253, 5281, 5319] },
+      ],
+      fences: [
+        [1, -520, 240], [1, 365, 430], [1, 680, 830], [-1, 55, 120], [-1, 350, 535], [-1, 1960, 1995],
+        [-1, 3615, 3655], [-1, 3820, 3880], [-1, 3965, 4092], [1, 4555, 4880], [-1, 5235, 5335],
+      ],
+      clearings: [
+        [-520, 240, 75], [350, 535, 45], [680, 830, 45], [1960, 1995, 42], [3275, 3313, 30],
+        [3615, 3655, 42], [3820, 3880, 42], [3965, 4092, 42], [4555, 4880, 42], [5235, 5335, 42],
+      ],
       brakingRadius: 70,
       // O autódromo fica dentro de um parque: mata perto da pista.
       trees: { count: 1500, spread: 85 },
@@ -134,4 +177,4 @@ export let TRACK = TRACK_CONFIGS.interlagos;
 export const useTrackConfig = (id: TrackId) => { TRACK = TRACK_CONFIGS[id]; };
 
 /** Complemento das chaves salvas que já existiam antes da segunda pista: em Interlagos elas não mudam. */
-export const trackKey = (key: string) => (TRACK.id === 'interlagos' ? key : `${key}-${TRACK.id}`);
+export const trackKey = (key: string) => (TRACK.id === 'interlagos' ? key : `${key}-${TRACK.recordId}`);
