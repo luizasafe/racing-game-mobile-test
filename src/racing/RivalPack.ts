@@ -15,6 +15,7 @@ import { adaptiveSkills, lapFor, STRENGTH, strengthForLap, type SectorProfile } 
 import { CARS, isGt3, type CarId } from '../physics/carSpecs';
 import { around, locateOnTrack } from './trackPosition';
 import { TyreSystem } from './TyreSystem';
+import { PACE_EDGE, teamCar } from './teams';
 import { TRACK } from '../tracks/trackConfigs';
 
 // O grid de vários carros: até nove pilotos no mesmo carro e com a mesma física do
@@ -106,6 +107,8 @@ interface Entry extends Pilot {
   visuals: Map<CarId, CarVisual>;
   /** Diferença de força dele em relação ao nível escolhido, na corrida rápida. */
   offset: number;
+  /** Força da equipe no campeonato; 0 fora dele. */
+  power: number;
   /** Segundos até reagir à largada; nulo depois que saiu. */
   reaction: number | null;
   meters: number;
@@ -148,7 +151,7 @@ export class RivalPack {
   /** Quem está no box, na classificação: não corre nem aparece. */
   private readonly boxed = new Set<number>();
   /** No campeonato, o carro e a pintura de cada piloto; `null` usa os de sempre. Vale a partir do próximo `restart`. */
-  lineup: ((pilot: string) => { team: Team; car: CarId | null }) | null = null;
+  lineup: ((pilot: string) => { team: Team; car: CarId; power: number }) | null = null;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -194,7 +197,7 @@ export class RivalPack {
     visual.object.visible = false;
     this.scene.add(visual.object);
     this.entries.push({
-      ...pilot, id: this.entries.length + 1, vehicle, visual, visuals: new Map([[car, visual]]), offset: 0,
+      ...pilot, id: this.entries.length + 1, vehicle, visual, visuals: new Map([[car, visual]]), offset: 0, power: 0,
       driver, tyres: new TyreSystem(this.line.points),
       reaction: null, meters: 0, total: 0, watching: -1,
     });
@@ -217,8 +220,9 @@ export class RivalPack {
   private useCar(entry: Entry) {
     const own = this.lineup?.(entry.name), car = own?.car ?? this.model;
     entry.team = own?.team ?? PILOTS[entry.id - 1].team;
-    // O acerto é só do jogador: eles correm com o carro padrão.
-    entry.vehicle.setCar(CARS[this.player.car.spec.id]);
+    // O acerto é só do jogador: eles correm com o carro padrão, preparado pela equipe no campeonato.
+    entry.power = own?.power ?? 0;
+    entry.vehicle.setCar(own ? teamCar(CARS[own.car], own.power) : CARS[this.player.car.spec.id]);
     let visual = entry.visuals.get(car);
     if (!visual) {
       visual = this.createVisual(entry.team, car);
@@ -352,13 +356,14 @@ export class RivalPack {
     const wet = this.line.grip < 1;
     // Na carreira cada piloto tem o nível dele, o mesmo com que vai correr.
     if (!this.level) return this.entries.slice(0, this.count).map(({ name, ability }) => {
+      const edge = 1 - PACE_EDGE * (this.lineup?.(name).power ?? 0);
       let strength: number;
       if (ability === 'adaptive') strength = strengthForLap(wet, this.profile.lapMs);
       else {
         const { pace, expertise = 0 } = improved(ability, this.step, wet);
         strength = pace + expertise;
       }
-      return { name, ms: Math.round(lapFor(wet, strength) * (1 + (random() * 2 - 1) * 0.006)) };
+      return { name, ms: Math.round(lapFor(wet, strength) * edge * (1 + (random() * 2 - 1) * 0.006)) };
     });
     const level = this.level ?? 'adaptive';
     const base = level === 'adaptive' ? strengthForLap(wet, this.profile.lapMs) : LEVELS[level].pace + (LEVELS[level].expert ? 1 : 0);
@@ -370,7 +375,7 @@ export class RivalPack {
     });
   }
 
-  private setPace({ ability, driver, meters, offset }: Entry) {
+  private setPace({ ability, driver, meters, offset, power }: Entry) {
     if (this.level) {
       const sector = sectorAt(meters % this.length);
       const chosen = this.level === 'adaptive' ? null : LEVELS[this.level];
@@ -388,6 +393,7 @@ export class RivalPack {
       const { skills, pace, expertise = 0 } = improved(ability, this.step, this.line.grip < 1);
       Object.assign(driver, { skills, pace, expertise });
     }
+    driver.pace *= 1 + PACE_EDGE * power;
     driver.racer = driver.expertise > 0;
     driver.craft = this.craft;
   }

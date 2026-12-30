@@ -7,7 +7,7 @@ const LENGTH = 4.6, GIRTH = 3.4;
 const WIDTH_PX = 2048, HEIGHT_PX = 1536;
 
 /** Cores da equipe fictícia do jogo. */
-export interface Team { base: string; dark: string; light: string; accent: string; number: string; /** Número escolhido pelo jogador. */ custom?: boolean }
+export interface Team { base: string; dark: string; light: string; accent: string; number: string; /** Número escolhido pelo jogador. */ custom?: boolean; /** Patrocinadores fictícios da equipe do campeonato. */ sponsors?: readonly [string, string, string] }
 export const TEAM: Team = CAR_COLOURS.laranja.team;
 
 export function liveryUv(z: number, arc: number): [number, number] {
@@ -103,9 +103,10 @@ export function createLiveryTexture(anisotropy: number, team = TEAM, scale = 1) 
     c.lineWidth = 0.05; c.lineJoin = 'round';
     c.beginPath(); c.rect(door * -front - 0.24, 1.0, 0.48, 0.3); c.fill(); c.stroke();
     text(team.number, door * -front, 1.16, 0.36, team.dark);
-    text('INTERLAB', 0.32 * -front, 1.49, 0.12, team.light);
-    text('RACING LAB', 1.74 * -front, 0.9, 0.075, team.light);
-    text('APEX', -1.99 * -front, 1.04, 0.1, team.light);
+    const [main, second, third] = team.sponsors ?? ['INTERLAB', 'RACING LAB', 'APEX'];
+    text(main, 0.32 * -front, 1.49, 0.12, team.light);
+    text(second, 1.74 * -front, 0.9, 0.075, team.light);
+    text(third, -1.99 * -front, 1.04, 0.1, team.light);
     c.restore();
   }
   // Número no capô.
@@ -136,7 +137,7 @@ export function createGlassTexture(anisotropy: number, team = TEAM, scale = 1) {
   // Faixa no alto do para-brisa.
   c.fillStyle = team.dark; c.fillRect(z(-0.34), -0.62, 0.24, 1.24);
   c.fillStyle = team.accent; c.fillRect(z(-0.355), -0.62, 0.018, 1.24);
-  text('RACING LAB', z(-0.23), 0, 0.115, team.light, FROM_FRONT);
+  text(team.sponsors?.[0] ?? 'RACING LAB', z(-0.23), 0, 0.115, team.light, FROM_FRONT);
   return toTexture(canvas, anisotropy);
 }
 

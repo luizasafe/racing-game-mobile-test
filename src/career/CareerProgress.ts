@@ -4,6 +4,7 @@ import { readSetup, type Setup } from '../physics/carSetup';
 import { isTrackId, type TrackId } from '../tracks/trackConfigs';
 import { PILOT_NAMES } from '../racing/RivalPack';
 import { PLAYER, standingsAfter } from './championship';
+import { FIRST_SEATS, isSeats, isTeam, joinTeam, movedSeats } from '../racing/teams';
 import type { TimeOfDay } from '../graphics/Atmosphere';
 import { CATEGORIES, type CareerCar, type CareerEvent, type Category, type CategoryId } from './careerData';
 
@@ -25,7 +26,13 @@ export interface SeasonRecord {
   sky?: Sky[];
   /** Como os pneus terminaram a primeira corrida da pista: seguem no carro na segunda. */
   tyres?: UsedTyres;
-  /** Formato das corridas guardadas: o de 2 é o de duas por pista. */
+  /** A equipe do jogador nesta temporada; sem ela, ainda falta escolher. */
+  team?: string;
+  /** A equipe da temporada anterior, marcada na hora de escolher. */
+  previous?: string;
+  /** Quem está em cada vaga das equipes nesta temporada. */
+  seats?: string[];
+  /** Formato das corridas guardadas: o de 3 é o com equipe escolhida. */
   format?: number;
 }
 
@@ -53,7 +60,7 @@ export const TIME_OPTIONS = [['random', 'Aleatório'], ['morning', 'Manhã'], ['
 /** No clima aleatório, a chance de chover em cada corrida. */
 const RAIN_CHANCE = 0.25;
 const TIMES: TimeOfDay[] = ['morning', 'afternoon', 'night'];
-const FORMAT = 2;
+const FORMAT = 3;
 
 interface Stored {
   category: CategoryId;
@@ -90,15 +97,19 @@ export class CareerProgress {
       for (const { id, championship } of CATEGORIES) {
         const season = stored?.seasons?.[id];
         if (!championship || !Array.isArray(season?.rounds)) continue;
-        // Um campeonato começado no formato antigo, de quatro corridas, recomeça; os troféus ficam.
+        // Um campeonato começado em um formato antigo recomeça; os troféus ficam.
         const current = season.format === FORMAT;
         this.seasons[id] = {
           rounds: current ? season.rounds.filter(Array.isArray).slice(0, championship.races.length) : [],
           titles: season.titles || 0,
           sky: current && Array.isArray(season.sky) ? season.sky.filter((sky) => TIMES.includes(sky?.time)) : undefined,
           tyres: current && season.tyres?.life ? season.tyres : undefined,
+          team: current && isTeam(season.team) ? season.team : undefined,
+          previous: isTeam(season.previous) ? season.previous : undefined,
+          seats: isSeats(season.seats) ? season.seats : undefined,
           format: FORMAT,
         };
+        joinTeam(this.seasons[id]!.team, this.seasons[id]!.seats);
       }
       const { weather, time } = stored?.options ?? {} as Partial<SeasonOptions>;
       if (WEATHER_OPTIONS.some(([id]) => id === weather)) this.options.weather = weather!;
@@ -181,6 +192,15 @@ export class CareerProgress {
     this.save();
   }
 
+  /** Assina com uma equipe no começo da temporada; depois não troca mais. */
+  chooseTeam(category: Category, team: string) {
+    const season = this.seasonOf(category);
+    if (season.team || !isTeam(team)) return;
+    this.seasons[category.id] = { ...season, team, format: FORMAT };
+    joinTeam(team, season.seats);
+    this.save();
+  }
+
   /** Chuva e horário da corrida: o que o ajuste fixar e, no aleatório, o sorteio da temporada. */
   skyOf(category: Category, index: number): Sky {
     const season = this.seasonOf(category), count = category.championship!.races.length;
@@ -236,9 +256,13 @@ export class CareerProgress {
     return !this.nextRace(category) && this.standings(category)[0].name === PLAYER;
   }
 
-  /** Começa outro campeonato; os troféus ficam. */
+  /** Começa outro campeonato: os troféus ficam, a equipe volta a ser escolhida e alguns pilotos mudam. */
   newSeason(category: Category) {
-    this.seasons[category.id] = { ...this.seasonOf(category), rounds: [], sky: undefined, tyres: undefined, format: FORMAT };
+    const season = this.seasonOf(category), previous = season.team ?? season.previous;
+    // Sem corrida nem equipe, a temporada anterior não aconteceu: os pilotos ficam onde estão.
+    const seats = season.rounds.length ? movedSeats(season.seats ?? FIRST_SEATS) : season.seats;
+    this.seasons[category.id] = { ...season, rounds: [], sky: undefined, tyres: undefined, team: undefined, previous, seats, format: FORMAT };
+    joinTeam(undefined, seats);
     this.save();
   }
 

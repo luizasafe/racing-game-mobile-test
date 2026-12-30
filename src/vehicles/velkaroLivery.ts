@@ -104,8 +104,8 @@ export function createVelkaroLivery(anisotropy: number, team: Team, scale = 1) {
     c.beginPath(); c.roundRect(handle - 0.07, height - 0.013, 0.14, 0.026, 0.012); c.fill();
     roundel(c, ...place(-0.08, 0.56), 0.16, team);
     plate(c, 'VELKARO', ...place(-0.08, 0.292), 0.42, 0.072, '#f3f4f6', team.dark);
-    plate(c, 'NIMBRA OIL', ...place(-0.71, 0.62), 0.27, 0.068, '#c41e2a', '#ffffff');
-    plate(c, 'ORZUN', ...place(1.80, 0.665), 0.2, 0.058, '#f4bd1f', '#101114');
+    plate(c, team.sponsors?.[1] ?? 'NIMBRA OIL', ...place(-0.71, 0.62), 0.27, 0.068, '#c41e2a', '#ffffff');
+    plate(c, team.sponsors?.[2] ?? 'ORZUN', ...place(1.80, 0.665), 0.2, 0.058, '#f4bd1f', '#101114');
     c.restore();
   }
   return toTexture(canvas, anisotropy);
@@ -122,6 +122,6 @@ export function createVelkaroGlass(anisotropy: number, team: Team) {
   const from = 1.6;
   c.fillStyle = team.dark; c.fillRect(from, 0.25, 0.27, 0.9);
   c.fillStyle = team.accent; c.fillRect(from + 0.27, 0.25, 0.014, 0.9);
-  write(c, 'VELKARO', from + 0.175, 0.7, 0.115, team.light, { turn: -Math.PI / 2 });
+  write(c, team.sponsors?.[0] ?? 'VELKARO', from + 0.175, 0.7, 0.115, team.light, { turn: -Math.PI / 2 });
   return toTexture(canvas, anisotropy);
 }
