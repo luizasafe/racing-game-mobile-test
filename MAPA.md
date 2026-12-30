@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.117.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.118.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -35,7 +35,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## Carreira
 - Categorias, carros e provas (dados): `src/career/careerData.ts`. Para um carro ou uma prova nova, comece aqui.
-- Telas (categorias, provas, garagem, melhorias): `src/career/CareerPanel.ts` e `CareerPanel.css`. L1/R1 trocam de aba: `tab` nas ações do controle (`main.ts`) e `stepTab` no painel. A tabela do campeonato é montada em `seasonScreen`. Toda tela tem um botão principal (`.setup-go`): LARGAR, ou CONTINUAR (`continueButton`) onde não se larga.
+- Telas (categorias, provas, garagem, melhorias): `src/career/CareerPanel.ts` e `CareerPanel.css`. A Carreira abre no campeonato (`open` e `firstTab`); VOLTAR leva às categorias. L1/R1 trocam de aba: `tab` nas ações do controle (`main.ts`) e `stepTab` no painel. A tabela do campeonato é montada em `seasonScreen`. Toda tela tem um botão principal (`.setup-go`): LARGAR, ou CONTINUAR (`continueButton`) onde não se larga.
 - Campeonato GT3: corridas em `championship` (`careerData.ts`), pontos e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`: cartões em `raceCard`, linha da temporada em `timeline`, resumo em `situation`; o traçado do cartão vem de `outline`, ligado em `main.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada prova, das três provas de GT3 à Decisão: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
 - Progresso salvo: `src/career/CareerProgress.ts`. Câmera da garagem: `garageCamera.ts`.
 - Ligação com a corrida e troca de carro: `src/main.ts` (`useCar`, `openCareer`, `careerResult`).
