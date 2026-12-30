@@ -84,11 +84,11 @@ export const CATEGORIES: Category[] = [
   {
     id: 'gt3', name: 'GT3', about: 'Carros de corrida com V8 e aerodinâmica.',
     cars: [
-      { id: 'gt3', name: 'GT3 Racing Lab', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Corrida de verdade, com aerodinâmica e tração traseira.' },
-      { id: 'velkaro', name: 'Velkaro GT3', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'A mesma mecânica do GT3 Racing Lab, com outra carroceria.' },
-      { id: 'lacerta', name: 'Lacerta GT', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Facetado, em verde-ácido e carbono, com a mesma mecânica do GT3 Racing Lab.' },
-      { id: 'carmim', name: 'Carmim GT', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Curvo e baixo, em carmim com faixas prateadas, com a mesma mecânica do GT3 Racing Lab.' },
-      { id: 'vespera', name: 'Vespera GT', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Largo e musculoso, em amarelo e carbono, com a mesma mecânica do GT3 Racing Lab.' },
+      { id: 'gt3', name: 'GT3 Racing Lab', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Equilibrado: bom em tudo, sem ponto fraco.' },
+      { id: 'velkaro', name: 'Velkaro GT3', about: '6.3 V8 · 545 cv · 1.258 kg', style: 'Ágil: forte nas curvas rápidas. A traseira é mais sensível.' },
+      { id: 'lacerta', name: 'Lacerta GT', about: '6.3 V8 · 540 cv · 1.312 kg', style: 'Estável: fácil de guiar, freia tarde e poupa pneu.' },
+      { id: 'carmim', name: 'Carmim GT', about: '6.3 V8 · 565 cv · 1.299 kg', style: 'Forte na reta: o que mais acelera. Perde um pouco nas curvas.' },
+      { id: 'vespera', name: 'Vespera GT', about: '6.3 V8 · 550 cv · 1.271 kg', style: 'Tração: forte nas curvas lentas e na freada. Perde no fim da reta.' },
     ],
     events: [
       { id: 'gt3-1', name: 'Sprint de Abertura', about: '10 carros', rain: false, laps: 3 },

@@ -1,3 +1,15 @@
+## [0.127.0] — 2026-12-30
+**Status: implementada, medida em voltas simuladas nas quatro pistas e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Os cinco GT3 agora dirigem diferente. O GT3 Racing Lab é a referência e não mudou.
+- Velkaro: mais leve e com mais downforce, forte nas curvas rápidas; perde um pouco na reta.
+- Lacerta: mais pesado e menos potente, freia mais forte, corre solto na reta e gasta menos pneu.
+- Carmim: o mais potente e o mais rápido na reta; segura um pouco menos nas curvas.
+- Vespera: mais aderência nas curvas lentas e na freada; perde no fim da reta.
+- As diferenças ficam abaixo de 1 segundo por volta, e nenhum carro é o mais rápido em todas as pistas.
+- No campeonato, os rivais correm com o carro da equipe deles, com as mesmas diferenças, somadas à força da equipe. O acerto soma com o jeito de cada carro.
+- O ponto forte de cada carro aparece na garagem e na carreira.
+
 ## [0.126.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 

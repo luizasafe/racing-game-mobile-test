@@ -1,4 +1,4 @@
-import { CARS, carModel, pullAt, type CarModel, type CarSpec, type Gt3Id } from './carSpecs';
+import { CARS, ABS, carModel, FULL_ABS, levelSpeed, type CarModel, type CarSpec, type Gt3Id } from './carSpecs';
 
 // O acerto do carro no Campeonato GT3: cinco ajustes de três níveis. O do meio é o carro
 // como saiu da oficina, sem conta nenhuma. Os outros mudam a ficha do carro (`CarSpec`), e a
@@ -22,7 +22,8 @@ const aero = (spec: CarSpec, downforce: number, drag: number): CarSpec => (
 /** Muda a parte da frente sem mudar a força total; `abs` é quanto da aderência cada eixo usa na freada. */
 const bias = (spec: CarSpec, front: number, abs: [number, number]): CarSpec => {
   const total = spec.brakes.front + spec.brakes.rear;
-  return { ...spec, brakes: { front: total * front, rear: total * (1 - front), abs } };
+  const [ownFront, ownRear] = spec.brakes.abs ?? [ABS, ABS];
+  return { ...spec, brakes: { front: total * front, rear: total * (1 - front), abs: [Math.min(FULL_ABS, abs[0] * ownFront / ABS), Math.min(FULL_ABS, abs[1] * ownRear / ABS)] } };
 };
 const gears = (spec: CarSpec, factor: number, pull: [number, number]): CarSpec => ({ ...spec, pull, gearTops: spec.gearTops.map((top) => top * factor) });
 const tyre = (spec: CarSpec, change: Partial<CarSpec['tyre']>, grip = 1): CarSpec => (
@@ -52,9 +53,9 @@ export const SETUP: { key: SetupKey; label: string; levels: [Level, Level, Level
     { name: 'Rígida', gain: 'firme nas curvas rápidas', loss: 'perde nas lentas e nas zebras', apply: (spec) => aero(tyre(springs(spec, 1.06, 1.1), { kerb: 0.9 }, 0.99), 1.14, 1) },
   ] },
   { key: 'pressure', label: 'Pressão', levels: [
-    { name: 'Baixa', gain: 'mais aderência', loss: 'esquenta e gasta mais rápido', apply: (spec) => tyre(spec, { peakSlip: spec.tyre.peakSlip * 1.04, wear: 1.2, heat: 1.15, rolling: 0.015 }, 1.012) },
+    { name: 'Baixa', gain: 'mais aderência', loss: 'esquenta e gasta mais rápido', apply: (spec) => tyre(spec, { peakSlip: spec.tyre.peakSlip * 1.04, wear: 1.2 * (spec.tyre.wear ?? 1), heat: 1.15, rolling: 0.015 }, 1.012) },
     { name: 'Média', gain: '', loss: '' },
-    { name: 'Alta', gain: 'dura mais e corre solto na reta', loss: 'menos aderência', apply: (spec) => tyre(spec, { peakSlip: spec.tyre.peakSlip * 0.96, wear: 0.75, heat: 0.9, rolling: 0.009 }, 0.99) },
+    { name: 'Alta', gain: 'dura mais e corre solto na reta', loss: 'menos aderência', apply: (spec) => tyre(spec, { peakSlip: spec.tyre.peakSlip * 0.96, wear: 0.75 * (spec.tyre.wear ?? 1), heat: 0.9, rolling: 0.009 }, 0.99) },
   ] },
 ];
 
@@ -63,18 +64,6 @@ export function readSetup(saved: Partial<Setup> | null | undefined): Setup {
   const setup = { ...STANDARD };
   for (const { key } of SETUP) if ([0, 1, 2].includes(saved?.[key] as number)) setup[key] = saved![key]!;
   return setup;
-}
-
-/** Velocidade em que o motor e o arrasto empatam na reta plana, em m/s. */
-function levelSpeed(spec: CarSpec) {
-  const { gearing, torqueAt } = carModel(spec);
-  let speed = 40;
-  for (; speed < 110; speed += 0.05) {
-    const push = Math.max(...gearing.map((ratio) => torqueAt((speed * ratio * 30) / Math.PI) * ratio)) * spec.engine.efficiency * pullAt(spec, speed);
-    const drag = spec.aero.drag * speed * speed + (spec.tyre.rolling ?? 0.013) * (spec.mass * 9.81 + spec.aero.downforce * speed * speed);
-    if (push < drag) break;
-  }
-  return speed;
 }
 
 const tuned = new Map<string, CarModel>();

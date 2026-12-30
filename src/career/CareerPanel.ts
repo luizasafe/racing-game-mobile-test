@@ -340,7 +340,7 @@ export class CareerPanel {
   private reveal(category: Category) {
     const team = teamOfPilot(PLAYER), { car } = this.carShown(category);
     return `<h2>Seu carro</h2><div class="career-body"><div class="career-note"><strong>${car.name}</strong>
-        <p>Você assinou com a ${team.name}. É este o carro da temporada, sem troca.</p></div></div>
+        <p>Você assinou com a ${team.name}. É este o carro da temporada, sem troca.</p><p>${car.style}</p></div></div>
       <div class="setup-actions"><button type="button" class="setup-go" data-do="seen">CONTINUAR</button></div>`;
   }
 

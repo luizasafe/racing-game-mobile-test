@@ -194,12 +194,17 @@ export class RivalDriver {
   /** O jogador está fazendo este carro andar mais devagar. */
   heldUp = false;
 
-  constructor(private readonly track: Track, private readonly line: RacingLine, private readonly random = Math.random) {
+  constructor(private readonly track: Track, private line: RacingLine, private readonly random = Math.random) {
     this.studyCar();
     this.lineOffset = line.points.map((point, i) => {
       const node = track.nodes[i];
       return (point.x - node.x) * node.tz - (point.z - node.z) * node.tx;
     });
+  }
+
+  /** As velocidades do carro que ele vai usar, no mesmo traçado. Chame `reset` em seguida. */
+  useLine(line: RacingLine) {
+    this.line = line;
   }
 
   /** Outro carro tem outras velocidades: acha as curvas de novo. */
