@@ -1,6 +1,7 @@
 import type { TrackGate } from '../racing/LapTimer';
 import { INTERLAGOS_CENTERLINE } from './interlagosData';
 import { MONZA_CENTERLINE } from './monzaData';
+import { NURBURGRING_CENTERLINE } from './nurburgringData';
 import { TRACK, useTrackConfig, type TrackId } from './trackConfigs';
 
 export interface TrackNode {
@@ -121,7 +122,9 @@ function computeWalls(nodes: TrackNode[], side: 1 | -1) {
     .map((distance, i) => Math.max(distance, half(nodes[i]) + 1.2));
 }
 
-const CENTERLINES: Record<TrackId, string> = { interlagos: INTERLAGOS_CENTERLINE, monza: MONZA_CENTERLINE };
+const CENTERLINES: Record<TrackId, string> = {
+  interlagos: INTERLAGOS_CENTERLINE, monza: MONZA_CENTERLINE, nurburgring: NURBURGRING_CENTERLINE,
+};
 
 /** Monta a pista e passa a valer a configuração dela (`TRACK`). */
 export function createTrack(id: TrackId): Track {

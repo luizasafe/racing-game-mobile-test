@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import {
   INTERLAGOS_BUILDINGS, INTERLAGOS_LAKE, INTERLAGOS_TERRAIN,
 } from './interlagosData';
+import { NURBURGRING_BUILDINGS, NURBURGRING_TERRAIN } from './nurburgringData';
 import { offsetPoint, type Track, type TrackNode } from './Track';
-import { TRACK } from './trackConfigs';
+import { TRACK, type TrackId } from './trackConfigs';
 import { createRandom, smoothstep } from './sceneTools';
 
 /** Largura plana ao lado do muro antes de o chão seguir o relevo natural. */
@@ -18,19 +19,23 @@ interface Terrain { x: number; y: number; width: number; depth: number; cell: nu
 /** Chão em volta de uma pista sem grade de altitudes: margem e lado de cada quadrado, em metros. */
 const AROUND = { margin: 300, cell: 20 };
 
+/** Relevo medido em volta de cada pista que o tem. */
+const RELIEF: Partial<Record<TrackId, typeof INTERLAGOS_TERRAIN>> = { interlagos: INTERLAGOS_TERRAIN, nurburgring: NURBURGRING_TERRAIN };
+
 function createTerrain(track: Track): Terrain {
-  if (track.id !== 'interlagos') {
+  const relief = RELIEF[track.id];
+  if (!relief) {
     const xs = track.nodes.map(({ x }) => x), ys = track.nodes.map(({ z }) => -z), { margin, cell } = AROUND;
     const x = Math.min(...xs) - margin, y = Math.min(...ys) - margin;
     return { x, y, width: Math.max(...xs) + margin - x, depth: Math.max(...ys) + margin - y, cell, height: null };
   }
-  const { x, y, step, columns, rows } = INTERLAGOS_TERRAIN;
-  return { x, y, width: (columns - 1) * step, depth: (rows - 1) * step, cell: CELL, height: interlagosHeights() };
+  const { x, y, step, columns, rows } = relief;
+  const cell = track.id === 'interlagos' ? CELL : AROUND.cell;
+  return { x, y, width: (columns - 1) * step, depth: (rows - 1) * step, cell, height: reliefHeights(relief) };
 }
 
 /** Relevo natural, da grade de altitudes. Fora dela, repete a borda. */
-function interlagosHeights() {
-  const { x: x0, y: y0, step, columns, rows, heights } = INTERLAGOS_TERRAIN;
+function reliefHeights({ x: x0, y: y0, step, columns, rows, heights }: typeof INTERLAGOS_TERRAIN) {
   const values = heights.trim().split(/\s+/).map((value) => Number(value) / 10);
   return (x: number, z: number) => {
     const u = Math.max(0, Math.min(columns - 1.001, (x - x0) / step));
@@ -206,15 +211,24 @@ function parsePairs(text: string) {
   });
 }
 
-export interface Block { x: number; z: number; width: number; depth: number; angle: number; height: number }
+export interface Block { x: number; z: number; width: number; depth: number; angle: number; height: number; /** Prédio grande e claro: hotel, com janelas, ou pavilhão. */ modern?: 'hotel' | 'hall' }
+
+function parseBlocks(text: string, unknownHeight: () => number): Block[] {
+  return text.trim().split(/\s+/).map((entry) => {
+    const [x, y, width, depth, angle, height] = entry.split(',').map(Number);
+    return { x, z: -y, width, depth, angle: (angle * Math.PI) / 180, height: height || unknownHeight() };
+  });
+}
+
+/** Hotéis, pavilhões e casas em volta de Nürburgring, nas posições reais. */
+export const nurburgringBuildings = (): Block[] => parseBlocks(NURBURGRING_BUILDINGS, () => 6).map((block) => ({
+  ...block, modern: block.height > 15 ? 'hotel' : block.width * block.depth > 1500 ? 'hall' : undefined,
+}));
 
 /** Bairros em volta: prédios reais até 300 m e blocos genéricos mais longe. */
 export function createCity(ground: Ground): Block[] {
   const random = createRandom(554);
-  const blocks: Block[] = INTERLAGOS_BUILDINGS.trim().split(/\s+/).map((entry) => {
-    const [x, y, width, depth, angle, height] = entry.split(',').map(Number);
-    return { x, z: -y, width, depth, angle: (angle * Math.PI) / 180, height: height || 3 + random() * 5 };
-  }).filter((block) => ground.gap(block.x, block.z) > Math.max(block.width, block.depth) / 2 + 6);
+  const blocks: Block[] = parseBlocks(INTERLAGOS_BUILDINGS, () => 3 + random() * 5).filter((block) => ground.gap(block.x, block.z) > Math.max(block.width, block.depth) / 2 + 6);
 
   const { x: x0, y: y0, step, columns, rows } = INTERLAGOS_TERRAIN;
   for (let i = 0; i < 2600; i++) {
@@ -284,11 +298,12 @@ function sheetTexture() {
 export function addCity(scene: THREE.Scene, ground: Ground, blocks: Block[]) {
   const random = createRandom(23);
   const wallColors = [0xe3ddd0, 0xd2c3ab, 0xc58f6d, 0xb7785a, 0xcfd2d3, 0xe9e7e1, 0xb9b1a4].map((c) => new THREE.Color(c));
+  const pale = new THREE.Color(0xe4e6e6);
   const roofColors = [0xa4583b, 0xb06a49, 0x8f8d88, 0xa9a7a1, 0x7e4a38].map((c) => new THREE.Color(c));
   const walls = { position: [] as number[], uv: [] as number[], color: [] as number[], index: [] as number[] };
   const sheds = { position: [] as number[], uv: [] as number[], color: [] as number[], index: [] as number[] };
   const roofs = { position: [] as number[], color: [] as number[], index: [] as number[] };
-  for (const { x, z, width, depth, angle, height } of blocks) {
+  for (const { x, z, width, depth, angle, height, modern } of blocks) {
     const c = Math.cos(angle), s = Math.sin(angle);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
       const u = (a * width) / 2, v = (b * depth) / 2;
@@ -296,10 +311,10 @@ export function addCity(scene: THREE.Scene, ground: Ground, blocks: Block[]) {
     });
     const levels = corners.map((corner) => ground.height(corner.x, corner.z));
     const bottom = Math.min(...levels) - 1.5, top = levels.reduce((sum, y) => sum + y, 0) / 4 + height;
-    const wall = wallColors[Math.floor(random() * wallColors.length)];
+    const picked = wallColors[Math.floor(random() * wallColors.length)], wall = modern ? pale : picked;
     const roof = height > 14 ? roofColors[3] : roofColors[Math.floor(random() * roofColors.length)];
     const shade = 0.85 + random() * 0.15;
-    const large = width * depth > 1500, target = large ? sheds : walls;
+    const large = width * depth > 1500 && modern !== 'hotel', target = large ? sheds : walls;
     corners.forEach((from, i) => {
       const to = corners[(i + 1) % 4], n = target.position.length / 3, wide = i % 2 ? depth : width;
       const u = large ? wide / 8 : Math.max(1, Math.round(wide / 3.4)) / WINDOWS;

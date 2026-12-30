@@ -1,5 +1,6 @@
 import { CARS, type CarModel } from '../physics/carSpecs';
 import type { TrackNode } from '../tracks/Track';
+import { TRACK } from '../tracks/trackConfigs';
 
 /** O que o carro consegue fazer. Velocidades em m/s, acelerações em m/s². */
 export interface CarLimits {
@@ -29,6 +30,25 @@ const G = 9.81;
 /** Distância mínima entre o centro da linha e a borda do asfalto: meio carro e folga. */
 const EDGE_MARGIN = 1.3;
 
+/**
+ * Onde o ponto `i` deixa a curva mais aberta, contando a distância entre os pontos. Sem isso, em curva
+ * fechada e larga, os pontos apertados na borda de dentro escondem uma quina.
+ */
+function smoothest(
+  x: (i: number) => number, z: (i: number) => number, a: number, b: number, i: number, c: number, d: number,
+): [number, number] {
+  const gap = (m: number, n: number) => Math.max(0.3, Math.hypot(x(n) - x(m), z(n) - z(m)));
+  const ab = gap(a, b), bi = gap(b, i), ic = gap(i, c), cd = gap(c, d);
+  const before = 2 / (ab + bi), here = 2 / (bi + ic), after = 2 / (ic + cd), turn = 1 / bi + 1 / ic;
+  const weight = before / (bi * bi) + here * turn * turn + after / (ic * ic);
+  const along = (p: (i: number) => number) => (
+    (before / bi) * (p(b) / bi + (p(b) - p(a)) / ab)
+    + here * turn * (p(b) / bi + p(c) / ic)
+    + (after / ic) * (p(c) / ic - (p(d) - p(c)) / cd)
+  ) / weight;
+  return [along(x), along(z)];
+}
+
 /** Traçado ideal: dentro do asfalto, o caminho com as curvas mais abertas. */
 function idealPath(nodes: TrackNode[]): LinePoint[] {
   const count = nodes.length;
@@ -45,8 +65,12 @@ function idealPath(nodes: TrackNode[]): LinePoint[] {
       for (let k = 0; k < n; k++) {
         const a = at(k - 2), b = at(k - 1), i = ids[k], c = at(k + 1), d = at(k + 2);
         const node = nodes[i];
-        const targetX = (4 * (x(b) + x(c)) - x(a) - x(d)) / 6;
-        const targetZ = (4 * (z(b) + z(c)) - z(a) - z(d)) / 6;
+        let targetX: number, targetZ: number;
+        if (TRACK.pace.wideCorners) [targetX, targetZ] = smoothest(x, z, a, b, i, c, d);
+        else {
+          targetX = (4 * (x(b) + x(c)) - x(a) - x(d)) / 6;
+          targetZ = (4 * (z(b) + z(c)) - z(a) - z(d)) / 6;
+        }
         const wanted = (targetX - node.x) * node.tz - (targetZ - node.z) * node.tx;
         offset[i] = Math.max(-Math.max(0, node.right - EDGE_MARGIN),
           Math.min(Math.max(0, node.left - EDGE_MARGIN), wanted));

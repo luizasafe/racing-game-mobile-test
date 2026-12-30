@@ -12,7 +12,7 @@ O Racing Lab está sendo desenvolvido com foco em uma experiência de condução
 
 ## Sobre o projeto
 
-O jogo roda no Safari do iPhone, na horizontal. Já tem física de veículo, direção por toque ou inclinação, voltas cronometradas e as pistas de Interlagos e Monza, com relevo real.
+O jogo roda no Safari do iPhone, na horizontal. Já tem física de veículo, direção por toque ou inclinação, voltas cronometradas e as pistas de Interlagos, Monza e Nürburgring (circuito de GP), com relevo real.
 
 ## Tecnologias
 
@@ -54,11 +54,11 @@ As entregas e mudanças relevantes estão documentadas no [CHANGELOG.md](./CHANG
 
 Os colaboradores aparecem no jogo, no fim das Configurações.
 
-- Traçados de Interlagos e Monza derivados de [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database), sob [LGPL-3.0](./licenses/LGPL-3.0.txt), com dados © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Os dados foram reamostrados e suavizados.
+- Traçados de Interlagos, Monza e Nürburgring derivados de [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database), sob [LGPL-3.0](./licenses/LGPL-3.0.txt), com dados © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Os dados foram reamostrados e suavizados.
 - Centro e larguras de Interlagos medidos em imagens CBERS-4A/WPM do [INPE](http://www.obt.inpe.br/OBT/assuntos/catalogo-cbers-amz-1), sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - Altitudes do terreno derivadas do Copernicus DEM GLO-30, © DLR e.V. 2010-2014 e © Airbus Defence and Space GmbH 2014-2018, fornecido no âmbito do COPERNICUS pela União Europeia e ESA; todos os direitos reservados. Suavizadas e reamostradas.
-- Altitudes do asfalto de Monza e de Interlagos derivadas da telemetria dos GPs da Itália e de São Paulo de 2025, por [FastF1](https://github.com/theOehrly/Fast-F1) e [TracingInsights](https://github.com/TracingInsights-Archive/2025) (Apache-2.0). Posição das arquibancadas: Overture Maps.
-- Prédios e lago derivados de [Overture Maps](https://overturemaps.org/), que inclui dados © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Simplificados. O arquivo `src/tracks/interlagosData.ts` fica sob ODbL na parte derivada desses dados.
+- Altitudes do asfalto de Monza e de Interlagos derivadas da telemetria dos GPs da Itália e de São Paulo de 2025, por [FastF1](https://github.com/theOehrly/Fast-F1) e [TracingInsights](https://github.com/TracingInsights-Archive/2025) (Apache-2.0). As de Nürburgring, do GP de Eifel de [2020](https://github.com/TracingInsights-Archive/2020). Posição das arquibancadas: Overture Maps.
+- Prédios, bosques e lago derivados de [Overture Maps](https://overturemaps.org/), que inclui dados © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Simplificados. Os arquivos `src/tracks/interlagosData.ts` e `src/tracks/nurburgringData.ts` ficam sob ODbL na parte derivada desses dados.
 
 ---
 

@@ -4,7 +4,7 @@ import { addMirrorTrack } from './mirrorTrack';
 import { ribbon, type Offset } from './ribbon';
 import { addBarriers, addGrassTufts } from './Trackside';
 import { addGrandstands } from './Grandstands';
-import { addCity, addOvalBridge, addPitBuilding, addTerrain, createCity } from './Surroundings';
+import { addCity, addOvalBridge, addPitBuilding, addTerrain, createCity, nurburgringBuildings } from './Surroundings';
 import { addForest } from './Forest';
 import { addTrees } from './Trees';
 import { TRACK } from './trackConfigs';
@@ -159,8 +159,8 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   addPitBuilding(scene, track, materials.apron);
   if (TRACK.scenery.ovalBridge !== null) addOvalBridge(scene, track, TRACK.scenery.ovalBridge);
   addGrandstands(scene, track);
-  // Só Interlagos fica no meio da cidade.
-  const city = track.id === 'interlagos' ? createCity(ground) : [];
+  // Interlagos fica no meio da cidade; Nürburgring tem hotéis, pavilhões e uma vila.
+  const city = track.id === 'interlagos' ? createCity(ground) : track.id === 'nurburgring' ? nurburgringBuildings() : [];
   if (city.length) addCity(scene, ground, city);
   if (TRACK.scenery.forest) addForest(scene, track, ground);
   addTrees(scene, ground, track, city);
