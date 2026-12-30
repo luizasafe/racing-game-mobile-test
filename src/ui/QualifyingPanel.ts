@@ -30,12 +30,15 @@ export class QualifyingPanel {
     this.card.hidden = true;
   }
 
-  showResult({ playerMs, rivalMs, playerOnPole }: QualifyingResult) {
-    const rows = [`Você · ${formatLapTime(playerMs)}`, `Rival · ${formatLapTime(rivalMs)}`];
-    if (!playerOnPole) rows.reverse();
-    this.card.querySelector('ol')!.replaceChildren(...rows.map((text) => {
+  showResult({ grid }: QualifyingResult) {
+    const list = this.card.querySelector('ol')!;
+    // Grid cheio em duas colunas, para caber na altura do celular.
+    this.card.classList.toggle('is-full', grid.length > 5);
+    list.style.setProperty('--rows', String(Math.ceil(grid.length / 2)));
+    list.replaceChildren(...grid.map(({ name, ms, you }) => {
       const item = document.createElement('li');
-      item.textContent = text;
+      item.textContent = `${name} · ${formatLapTime(ms)}`;
+      item.classList.toggle('is-you', you);
       return item;
     }));
     this.card.hidden = false;

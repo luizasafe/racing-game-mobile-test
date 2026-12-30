@@ -13,14 +13,25 @@ export interface Choice<T extends string> {
   onChange?(value: T): void;
 }
 
+export interface Stepper {
+  key: string;
+  label: string;
+  values: readonly number[];
+  text(value: number): string;
+  initial: number;
+  /** Maior valor que vale agora; o escolhido além dele é cortado, sem ser esquecido. */
+  limit?(): number;
+  onChange?(value: number): void;
+}
+
 export class RaceSetup {
   /**
    * Roda entre o botão LARGAR e o grid: uma tomada de tempo, por exemplo, pode
    * acontecer aqui e só depois chamar `go`.
    */
   beforeStart: (go: () => void) => void = (go) => go();
-  /** Quem larga na frente; `null` põe os dois lado a lado. */
-  pole: 'player' | 'rival' | null = null;
+  /** Grid decidido pela classificação: a vaga do jogador (0 é a pole) e a ordem dos outros. */
+  qualified: { slot: number; order: string[] } | null = null;
   /** Enquanto definido, REINICIAR chama isto em vez de repetir a largada. */
   restart: (() => void) | null = null;
   /** O jogador voltou ao menu: abandone o que estiver em andamento. */
@@ -68,6 +79,52 @@ export class RaceSetup {
   /** Uma linha pronta, com o próprio controle. */
   add(element: HTMLElement) {
     this.rows.append(element);
+  }
+
+  /**
+   * Uma linha com duas setas e o valor no meio, para escolhas com muitos valores.
+   * A lista pode mudar de tamanho (`limit` diz até onde ir agora).
+   */
+  addStepper({ key, label, values, text, initial, limit, onChange }: Stepper): { read(): number; refresh(): void } {
+    const storageKey = `racing-lab-race-${key}`;
+    let value = initial;
+    try {
+      const stored = Number(localStorage.getItem(storageKey) ?? NaN);
+      if (values.includes(stored)) value = stored;
+    } catch { /* armazenamento bloqueado */ }
+
+    const output = document.createElement('output');
+    const allowed = () => values.filter((v) => v <= (limit?.() ?? Infinity));
+    const read = () => Math.min(value, limit?.() ?? Infinity);
+    const refresh = () => { output.textContent = text(read()); };
+    const arrow = (symbol: string, name: string, step: number) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = symbol;
+      button.setAttribute('aria-label', `${label}: ${name}`);
+      button.addEventListener('click', () => {
+        const list = allowed();
+        value = list[(list.indexOf(read()) + step + list.length) % list.length];
+        try { localStorage.setItem(storageKey, String(value)); } catch { /* sem salvar */ }
+        refresh();
+        onChange?.(value);
+      });
+      return button;
+    };
+    const group = document.createElement('div');
+    group.className = 'difficulty-control';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', label);
+    group.append(arrow('‹', 'anterior', -1), output, arrow('›', 'próximo', 1));
+    refresh();
+    const row = document.createElement('div');
+    row.className = 'setup-row';
+    row.dataset.key = key;
+    const name = document.createElement('span');
+    name.textContent = label;
+    row.append(name, group);
+    this.add(row);
+    return { read, refresh };
   }
 
   /** Uma linha de botões, um por opção. Devolve a função que lê a escolha atual. */

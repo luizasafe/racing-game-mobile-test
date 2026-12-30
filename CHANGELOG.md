@@ -1,3 +1,15 @@
+## [0.115.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Mais opções na configuração da corrida do modo Correr, a pedido do Asafe.
+- **Adversários:** de nenhum a 9. Com um, é o rival de sempre. Com mais de um, os pilotos do campeonato, todos perto da dificuldade escolhida.
+- **Largar em:** a posição de largada quando a classificação está desligada, ou aleatória. O padrão é o último lugar.
+- **Clima:** seco, chuva ou aleatório (o sorteio é feito ao largar).
+- **Horário:** manhã, tarde ou noite. À noite o carro acende os faróis e não há sombra de sol.
+- A classificação agora disputa o grid com todos os adversários escolhidos.
+- O liga e desliga "Adversário" saiu do menu de pausa: virou a opção "Nenhum".
+- Carreira, volta rápida e corrida com amigos continuam como antes.
+
 ## [0.114.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone e internet lenta — teste do Asafe no iPhone pendente**
 
