@@ -9,6 +9,8 @@ export interface TrackConfig {
   id: TrackId;
   /** Nome da pista nas chaves salvas. Muda quando o traçado muda, para os recordes antigos não valerem. */
   recordId: string;
+  /** Entra no nome dos melhores setores salvos: muda quando as divisas mudam. */
+  sectorsId: string;
   name: string;
   /** Metro em que cada setor começa; o primeiro é a linha. Sempre três. */
   sectorStarts: readonly number[];
@@ -61,31 +63,32 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
   interlagos: {
     id: 'interlagos',
     recordId: 'interlagos',
+    sectorsId: '-2',
     name: 'Interlagos',
-    // A linha, o meio da Reta Oposta e a chegada da Junção.
-    sectorStarts: [0, 1000, 3130],
+    // A linha e os dois pontos de cronometragem de verdade: antes da Descida do Lago e antes da Junção.
+    sectorStarts: [0, 1210, 3140],
     speedTrap: 130,
     // O começo da Reta Oposta e a subida dos boxes.
     radioZones: [[780, 1000], [3725, 4050]],
     gateHalfWidth: 12,
     pace: {
       steadiness: 1,
-      levels: { easy: 122000, medium: 114000, hard: 108000, expert: 98400 },
+      levels: { easy: 120900, medium: 111200, hard: 104800, expert: 98100 },
       // A melhor volta que o Asafe mandou em 23/12/2026.
       firstLap: 110134,
       sectors: {
         dry: [
-          [0.7, 29.2, 73.54, 26.78], [0.8, 26.79, 66.14, 25.17], [0.9, 24.88, 60.62, 24.05], [1, 23.38, 56.61, 23.5],
-          [1.25, 22.84, 55.43, 23.27], [1.5, 22.49, 54.5, 23.05], [1.75, 22.23, 53.8, 22.88], [2, 22.06, 53.52, 22.77],
+          [0.7, 32.88, 72.07, 26.85], [0.8, 30.29, 64.76, 25.21], [0.9, 28.22, 59.22, 23.93], [1, 26.58, 54.79, 23.11],
+          [1.25, 26.05, 53.24, 22.87], [1.5, 25.57, 52.05, 22.67], [1.75, 25.25, 51.17, 22.47], [2, 25.18, 50.59, 22.37],
         ],
         wet: [
-          [0.7, 35.11, 89.69, 31.8], [0.8, 31.93, 80.33, 29.78], [0.9, 29.49, 73.28, 28.25], [1, 27.48, 67.91, 27.15],
-          [1.25, 27.2, 66.96, 26.93], [1.5, 26.88, 66.25, 26.72], [1.75, 26.63, 65.73, 26.55], [2, 26.5, 65.14, 26.45],
+          [0.7, 39.47, 87.75, 31.84], [0.8, 36.07, 78.53, 29.78], [0.9, 33.33, 71.57, 28.23], [1, 31.18, 66.11, 27.04],
+          [1.25, 30.77, 64.98, 26.87], [1.5, 30.4, 64.08, 26.68], [1.75, 30.17, 63.26, 26.48], [2, 29.97, 62.55, 26.37],
         ],
       },
       expertCorners: [
-        [372, 0.99], [460, 1.51], [641, 1.19], [1420, 1.19], [2036, 1.43], [2159, 1.07], [2327, 1.27],
-        [2454, 1.15], [2779, 1.03], [2912, 0.95], [3014, 1.03], [3265, 1.35],
+        [367, 1.05], [452, 1.77], [556, 1.03], [1424, 1.15], [1600, 1.03], [2014, 1.67], [2149, 1.15], [2323, 1.27],
+        [2428, 1.19], [2506, 1.03], [2741, 1.15], [2924, 1.03], [3002, 1.19], [3251, 1.35], [3663, 0.95],
       ],
       hatches: { trovao: 1.31, solenne: 1.34, bravor: 1.28, agata: 1.28, faisca: 1.36 },
     },
@@ -110,6 +113,7 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
   monza: {
     id: 'monza',
     recordId: 'monza-2',
+    sectorsId: '',
     name: 'Monza',
     // A linha e os dois pontos de cronometragem de verdade: antes da Roggia e antes da Ascari.
     sectorStarts: [0, 1600, 3420],

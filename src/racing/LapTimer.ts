@@ -1,3 +1,5 @@
+import { TRACK } from '../tracks/trackConfigs';
+
 export interface TrackGate {
   x: number;
   z: number;
@@ -80,7 +82,7 @@ export class LapTimer {
     }
     let saved: unknown = null;
     try {
-      saved = JSON.parse(localStorage.getItem(`${this.storageKey}-sectors`) ?? 'null');
+      saved = JSON.parse(localStorage.getItem(`${this.storageKey}-sectors${TRACK.sectorsId}`) ?? 'null');
     } catch {
       // Sem os setores guardados, eles são aprendidos de novo.
     }
@@ -110,7 +112,7 @@ export class LapTimer {
     if (!record) return;
     this.bestSectors[index] = ms;
     try {
-      localStorage.setItem(`${this.storageKey}-sectors`, JSON.stringify(this.bestSectors));
+      localStorage.setItem(`${this.storageKey}-sectors${TRACK.sectorsId}`, JSON.stringify(this.bestSectors));
     } catch {
       // Falha de persistência não deve interromper a corrida.
     }
