@@ -11,13 +11,16 @@
   background: var(--go-fill) !important; box-shadow: var(--go-edge);
 }
 .is-showroom .lobby-go::after { display: none; }
-.show-map { position: absolute; top: 58px; left: 52%; width: 208px; text-align: center; pointer-events: none; }
-.show-map b { color: #7fe6ff; font: italic 800 14px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
-.show-map em { color: #ff9347; }
-.show-map svg { display: block; width: 100%; max-height: 112px; margin-top: 5px; overflow: visible; }
+.show-map {
+  position: absolute; top: 55px; right: calc(var(--side-right) - 10px); box-sizing: border-box; width: 150px; padding: 7px 10px 9px;
+  border-radius: 8px; background: rgba(8, 11, 18, .66); box-shadow: inset 0 0 0 1px rgba(127, 230, 255, .22); pointer-events: none;
+}
+.show-map b { display: block; color: #7fe6ff; font: 700 10px/1.3 var(--display); text-transform: uppercase; letter-spacing: .05em; }
+.show-map em { color: #ff9347; font-style: normal; }
+.show-map svg { display: block; width: 100%; max-height: 88px; margin-top: 7px; overflow: visible; }
 .show-map path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.show-map .halo { stroke-width: 12; stroke-opacity: .2; }
-.show-map .glow { stroke-width: 7; stroke-opacity: .5; }
+.show-map .halo { stroke-width: 12; stroke-opacity: .12; }
+.show-map .glow { stroke-width: 7; stroke-opacity: .28; }
 .show-map .core { stroke-width: 2.8; }
 .show-map .cyan { stroke: #19c8ff; }
 .show-map .warm { stroke: #ff6a14; }
@@ -38,7 +41,7 @@
 .is-showroom .lobby-go::before { order: 1; content: '›'; font-size: 38px; }
 /* Na tomada de tempo, o histórico fica no canto de cima: o traçado sai. */
 .is-showroom[data-mode="trial"]:has(.trial-history div) .show-map { display: none; }
-/* O carrinho e o rastro (uma volta a cada 6 s), o setor que acende e a linha respirando de leve. */
+/* O carrinho e o rastro, o setor que acende e a linha respirando de leve. */
 .show-map .runner { stroke: #fff; }
 .show-map .sector { opacity: 0; transition: opacity .35s ease; }
 .show-map .sector.is-on { opacity: 1; }
@@ -56,4 +59,4 @@
 /* Na troca de modo o menu não apaga: com os painéis, parecia a tela piscando. */
 .start-menu.is-showroom.is-switching { opacity: 1; }
 /* Telas baixas (iPhone SE): os painéis encolhem. */
-@media (max-height: 380px) { .show-map { top: 52px; } .show-map svg { max-height: 92px; } .show-cards { top: 66px; } .show-specs { bottom: 74px; } }
+@media (max-height: 380px) { .show-map { top: 50px; } .show-map svg { max-height: 76px; } .show-cards { top: 66px; } .show-specs { bottom: 74px; } }

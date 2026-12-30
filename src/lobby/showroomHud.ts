@@ -39,7 +39,9 @@ const neon = (tone: 'cyan' | 'warm', d: string) => ['halo', 'glow', 'core'].map(
 
 /** Rastro atrás do carrinho, em [comprimento na volta, largura, opacidade]. */
 const TRAIL = [[0.16, 2.8, 0.3], [0.1, 3.4, 0.5], [0.045, 4.2, 0.85]];
-const LAP_MS = 6000;
+const LAP_MS = 12000;
+/** Pontos do traçado guardados para desenhar o rastro. */
+const SAMPLES = 360;
 
 /** O carrinho visto de cima, com o bico para a direita. */
 const CAR = `<ellipse class="car-halo" rx="13" ry="9"/>
@@ -56,22 +58,30 @@ const FLAG = [0, 1, 2, 3, 4, 5].flatMap((row) => [0, 1].map((column) =>
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** O carrinho dá a volta no traçado, e o setor em que ele está acende. */
-function animateLap(menu: HTMLElement, svg: SVGSVGElement, lap: string, sectors: number[]) {
+function animateLap(menu: HTMLElement, svg: SVGSVGElement, sectors: number[]) {
   const element = (tag: string, name: string) => {
     const node = document.createElementNS(SVG, tag);
     node.setAttribute('class', name);
     svg.append(node);
     return node;
   };
+  // O rastro é desenhado ponto a ponto: com `stroke-dasharray`, o Safari repete o
+  // traço ao longo de um caminho comprido e aparecem falhas na linha.
   const trail = TRAIL.map(([share, width, opacity]) => {
     const path = element('path', 'runner') as SVGPathElement;
-    path.setAttribute('d', lap);
-    const total = path.getTotalLength(), length = total * share;
-    path.style.cssText = `stroke-width:${width};stroke-opacity:${opacity};stroke-dasharray:${length} ${total - length}`;
-    return { path, length };
+    path.style.cssText = `stroke-width:${width};stroke-opacity:${opacity}`;
+    return { path, share };
   });
-  const line = trail[0].path, total = line.getTotalLength();
+  const line = svg.querySelector<SVGPathElement>('.core')!, total = line.getTotalLength();
   const at = (along: number) => line.getPointAtLength((along + total) % total);
+  const samples = Array.from({ length: SAMPLES }, (_, i) => at((i / SAMPLES) * total));
+  const xy = ({ x, y }: DOMPoint) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  const tail = (share: number, lengthShare: number) => {
+    const points = [at((share - lengthShare) * total)];
+    for (let i = Math.floor((share - lengthShare) * SAMPLES) + 1; i < share * SAMPLES; i++) points.push(samples[(i + SAMPLES) % SAMPLES]);
+    points.push(at(share * total));
+    return 'M' + points.map(xy).join('L');
+  };
   const place = (node: Element, along: number) => {
     const point = at(along), before = at(along - 2), after = at(along + 2);
     const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
@@ -89,7 +99,7 @@ function animateLap(menu: HTMLElement, svg: SVGSVGElement, lap: string, sectors:
     // Com o menu fora da tela (na corrida), não custa nada.
     if (menu.hidden || still.matches) return;
     const share = (now % LAP_MS) / LAP_MS, along = share * total;
-    for (const { path, length } of trail) path.style.strokeDashoffset = `${length - along}`;
+    for (const trace of trail) trace.path.setAttribute('d', tail(share, trace.share));
     place(car, along);
     lit.forEach((sector, i) => sector.classList.toggle('is-on', share >= sectors[i] && share < (sectors[i + 1] ?? 1)));
   };
@@ -135,7 +145,7 @@ export function dressShowroom(root: HTMLElement, track: Track, progress: CareerP
   const panel = document.createElement('div');
   panel.className = 'show-specs';
   menu.append(map, cards, panel);
-  animateLap(menu, map.querySelector('svg')!, `${path(0, 1)}Z`, shares);
+  animateLap(menu, map.querySelector('svg')!, shares);
   let shown: CarId | null = null;
   // Carro, prova e melhor volta mudam fora daqui; o menu escondido não precisa de nada.
   setInterval(() => {
