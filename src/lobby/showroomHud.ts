@@ -1,6 +1,7 @@
 import './showroom.css';
 import { CATEGORIES } from '../career/careerData';
 import type { CareerProgress } from '../career/CareerProgress';
+import { SECTOR_STARTS } from '../racing/SectorClock';
 import { CARS, isGt3, type CarId } from '../physics/carSpecs';
 import type { Track } from '../tracks/Track';
 
@@ -36,6 +37,65 @@ function specsOf(id: CarId) {
 /** O brilho é feito de traços largos e transparentes: o Safari ignora `filter` dentro do SVG. */
 const neon = (tone: 'cyan' | 'warm', d: string) => ['halo', 'glow', 'core'].map((layer) => `<path class="${tone} ${layer}" d="${d}"/>`).join('');
 
+/** Rastro atrás do carrinho, em [comprimento na volta, largura, opacidade]. */
+const TRAIL = [[0.16, 2.8, 0.3], [0.1, 3.4, 0.5], [0.045, 4.2, 0.85]];
+const LAP_MS = 6000;
+
+/** O carrinho visto de cima, com o bico para a direita. */
+const CAR = `<ellipse class="car-halo" rx="13" ry="9"/>
+  <path class="car-wheels" d="M-7.5-6h4v2h-4zM-7.5 4h4v2h-4zM3.5-6h4v2h-4zM3.5 4h4v2h-4z"/>
+  <path class="car-body" d="M10 0C10-3 8-4.5 4-4.8L-6-5C-9-5-9.5-3.5-9.5 0S-9 5-6 5L4 4.800C8 4.500 10 3 10 0Z"/>
+  <path class="car-stripe" d="M-9-1.200H9.500V1.200H-9z"/>
+  <path class="car-glass" d="M3-3L-2.500-3.200V3.200L3 3C4.200 1 4.200-1 3-3Z"/>
+  <path class="car-wing" d="M-10-5.500h1.800v11h-1.800z"/>`;
+
+/** Marca de largada e chegada: um quadriculado atravessado na linha. */
+const FLAG = [0, 1, 2, 3, 4, 5].flatMap((row) => [0, 1].map((column) =>
+  `<rect class="${(row + column) % 2 ? 'flag-dark' : 'flag-light'}" x="${column * 2.6 - 2.6}" y="${row * 2.6 - 7.8}" width="2.6" height="2.6"/>`)).join('');
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** O carrinho dá a volta no traçado, e o setor em que ele está acende. */
+function animateLap(menu: HTMLElement, svg: SVGSVGElement, lap: string, sectors: number[]) {
+  const element = (tag: string, name: string) => {
+    const node = document.createElementNS(SVG, tag);
+    node.setAttribute('class', name);
+    svg.append(node);
+    return node;
+  };
+  const trail = TRAIL.map(([share, width, opacity]) => {
+    const path = element('path', 'runner') as SVGPathElement;
+    path.setAttribute('d', lap);
+    const total = path.getTotalLength(), length = total * share;
+    path.style.cssText = `stroke-width:${width};stroke-opacity:${opacity};stroke-dasharray:${length} ${total - length}`;
+    return { path, length };
+  });
+  const line = trail[0].path, total = line.getTotalLength();
+  const at = (along: number) => line.getPointAtLength((along + total) % total);
+  const place = (node: Element, along: number) => {
+    const point = at(along), before = at(along - 2), after = at(along + 2);
+    const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+    node.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+  };
+  const flag = element('g', 'flag');
+  flag.innerHTML = FLAG;
+  place(flag, 0);
+  const car = element('g', 'car');
+  car.innerHTML = CAR;
+  const lit = [...svg.querySelectorAll('.sector')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const frame = (now: number) => {
+    requestAnimationFrame(frame);
+    // Com o menu fora da tela (na corrida), não custa nada.
+    if (menu.hidden || still.matches) return;
+    const share = (now % LAP_MS) / LAP_MS, along = share * total;
+    for (const { path, length } of trail) path.style.strokeDashoffset = `${length - along}`;
+    place(car, along);
+    lit.forEach((sector, i) => sector.classList.toggle('is-on', share >= sectors[i] && share < (sectors[i + 1] ?? 1)));
+  };
+  requestAnimationFrame(frame);
+}
+
 function cardsOf(progress: CareerProgress, recordKey: string) {
   const best = Number(localStorage.getItem(recordKey));
   const time = best > 0 ? `${Math.floor(best / 60000)}:${((best % 60000) / 1000).toFixed(3).padStart(6, '0').replace('.', ',')}` : '--:--';
@@ -60,17 +120,22 @@ export function dressShowroom(root: HTMLElement, track: Track, progress: CareerP
   const count = track.nodes.length;
   const path = (from: number, to: number) => 'M' + points.slice(Math.floor(from * count), Math.ceil(to * count))
     .map((node) => `${((node.x - minX) * scale).toFixed(1)} ${((node.z - minZ) * scale).toFixed(1)}`).join('L');
+  /** Onde cada setor começa, em fração da volta. */
+  const shares = SECTOR_STARTS.map((meters) => meters / (count * track.spacing));
+  const first = path(0, 1 / count).slice(1).split('L')[0];
   const km = ((count * track.spacing) / 1000).toFixed(3).replace('.', ',');
   const map = document.createElement('div');
   map.className = 'show-map';
   map.innerHTML = `<b><em>Interlagos</em> • ${km} km</b>
-    <svg viewBox="-6 -6 ${width + 12} ${height + 12}">${neon('cyan', `${path(0, 1)}Z`)}${neon('warm', path(0, 0.13))}${neon('warm', path(0.45, 0.6))}</svg>`;
+    <svg viewBox="-6 -6 ${width + 12} ${height + 12}">${neon('cyan', `${path(0, 1)}Z`)}${shares.map((from, i) =>
+      `<g class="sector">${neon('warm', path(from, shares[i + 1] ?? 1) + (i === shares.length - 1 ? `L${first}` : ''))}</g>`).join('')}</svg>`;
 
   const cards = document.createElement('div');
   cards.className = 'show-cards';
   const panel = document.createElement('div');
   panel.className = 'show-specs';
   menu.append(map, cards, panel);
+  animateLap(menu, map.querySelector('svg')!, `${path(0, 1)}Z`, shares);
   let shown: CarId | null = null;
   // Carro, prova e melhor volta mudam fora daqui; o menu escondido não precisa de nada.
   setInterval(() => {
