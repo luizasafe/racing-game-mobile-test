@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import carmimUrl from './assets/carmim.bin?url';
 import lacertaUrl from './assets/lacerta.bin?url';
 import velkaroUrl from './assets/velkaro.bin?url';
+import vesperaUrl from './assets/vespera.bin?url';
 import type { Gt3Id } from '../physics/carSpecs';
 import { TEAM } from './gt3Livery';
 
@@ -9,7 +10,7 @@ import { TEAM } from './gt3Livery';
 
 /** GT3 com carroceria em arquivo; a do primeiro é montada em código. */
 export type FileBodyId = Exclude<Gt3Id, 'gt3'>;
-const FILES: Record<FileBodyId, string> = { velkaro: velkaroUrl, lacerta: lacertaUrl, carmim: carmimUrl };
+const FILES: Record<FileBodyId, string> = { velkaro: velkaroUrl, lacerta: lacertaUrl, carmim: carmimUrl, vespera: vesperaUrl };
 
 const BODY_PARTS = ['shell', 'windows', 'carbon', 'black', 'grilles', 'painted', 'pods', 'headlights', 'tailLights'] as const;
 /** `rim` só vem no arquivo de quem tem roda própria. */

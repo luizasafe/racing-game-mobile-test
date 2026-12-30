@@ -26,8 +26,8 @@ const PEOPLE: { name: string; role: string; text: string }[] = [
   },
   {
     name: 'Tripo',
-    role: 'Forma do Carmim GT',
-    text: 'Gerou o modelo 3D de onde saiu a carroceria do Carmim GT, a partir da imagem do conceito. tripo3d.ai',
+    role: 'Forma do Carmim GT e do Vespera GT',
+    text: 'Gerou os modelos 3D de onde saíram as carrocerias do Carmim GT e do Vespera GT, a partir das imagens dos conceitos. tripo3d.ai',
   },
   {
     name: 'Erick Terrinha',

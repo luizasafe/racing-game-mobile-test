@@ -9,13 +9,14 @@ import { NOT_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
 import { DRIVER_EYE, Gt3Cockpit } from './Gt3Cockpit';
 import { createVelkaroGlass, createVelkaroLivery } from './velkaroLivery';
 import { carmimTeam, createCarmimGlass, createCarmimLivery } from './carmimLivery';
+import { createVesperaGlass, createVesperaLivery } from './vesperaLivery';
 import { createLacertaGlass, createLacertaLivery, lacertaTeam } from './lacertaLivery';
 import { bodyShapes } from './bodyFile';
 import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM, type Team } from './gt3Livery';
 
 const MAX_STEER = 0.42;
 /** Carros com o teto mais baixo que o interior: por dentro, mostram a lataria do primeiro GT3. */
-const LOW_ROOF: ReadonlySet<Gt3Id> = new Set(['lacerta', 'carmim']);
+const LOW_ROOF: ReadonlySet<Gt3Id> = new Set(['lacerta', 'carmim', 'vespera']);
 
 /** Folga entre a sombra de contato e o asfalto. */
 export const CONTACT_LIFT = 0.035;
@@ -127,6 +128,8 @@ export class Gt3Car implements CarVisual {
       ? (colours) => ({ paint: createLacertaLivery(anisotropy, colours, detail), glass: createLacertaGlass(anisotropy, colours) })
       : model === 'carmim'
       ? (colours) => ({ paint: createCarmimLivery(anisotropy, colours, detail), glass: createCarmimGlass(anisotropy, colours) })
+      : model === 'vespera'
+      ? (colours) => ({ paint: createVesperaLivery(anisotropy, colours, detail), glass: createVesperaGlass(anisotropy, colours) })
       : model === 'velkaro'
       ? (colours) => ({ paint: createVelkaroLivery(anisotropy, colours, detail), glass: createVelkaroGlass(anisotropy, colours) })
       : (colours) => ({ paint: createLiveryTexture(anisotropy, colours, detail), glass: createGlassTexture(anisotropy, colours, detail) });
@@ -139,6 +142,9 @@ export class Gt3Car implements CarVisual {
     const mesh = new THREE.MeshStandardMaterial({ envMap, map: textures.mesh, roughness: 0.6, envMapIntensity: 0.6 });
     const rubber = new THREE.MeshStandardMaterial({ envMap, map: textures.tyre, roughness: 0.86, envMapIntensity: 0.55 });
     const alloy = new THREE.MeshStandardMaterial({ envMap, vertexColors: true, metalness: 0.7, roughness: 0.34, side: THREE.DoubleSide });
+    // No Vespera as rodas são pretas, como no desenho original.
+    const rims = model === 'vespera' ? alloy.clone() : alloy;
+    if (model === 'vespera') rims.color.set(0x34373c);
     const lamp = new THREE.MeshStandardMaterial({ envMap, color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 1.6 });
     this.brakeLight = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff1a10, emissiveIntensity: 0.55 });
 
@@ -187,7 +193,7 @@ export class Gt3Car implements CarVisual {
 
     // As quatro rodas saem em uma chamada por material; as pinças de freio não giram.
     const { tyre, metal, caliper } = shape;
-    this.wheelMeshes = [new THREE.InstancedMesh(tyre, rubber, 4), new THREE.InstancedMesh(metal, alloy, 4)];
+    this.wheelMeshes = [new THREE.InstancedMesh(tyre, rubber, 4), new THREE.InstancedMesh(metal, rims, 4)];
     this.wheelMeshes[0].castShadow = true;
     this.calipers = new THREE.InstancedMesh(caliper, alloy, 4);
     for (const instances of [...this.wheelMeshes, this.calipers]) {
