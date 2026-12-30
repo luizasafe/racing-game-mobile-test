@@ -32,7 +32,7 @@ export interface Championship {
 }
 
 /** As pistas do campeonato, na ordem; a última é a decisão. Cada uma tem duas corridas. */
-export const CHAMPIONSHIP_TRACKS: TrackId[] = ['interlagos', 'monza', 'nurburgring'];
+export const CHAMPIONSHIP_TRACKS: TrackId[] = ['interlagos', 'monza', 'nurburgring', 'spa'];
 /** Voltas da primeira e da segunda corrida de cada pista. */
 const ROUND_LAPS = [3, 5] as const;
 
