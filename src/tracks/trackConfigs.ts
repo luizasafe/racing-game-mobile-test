@@ -1,7 +1,7 @@
 // O que muda de uma pista para outra: setores, radar, ritmo dos adversários e cenário.
 // Este arquivo só tem dados. O traçado fica no arquivo de cada pista e a montagem em `Track.ts`.
 
-export type TrackId = 'interlagos' | 'monza';
+export type TrackId = 'interlagos' | 'monza' | 'nurburgring';
 /** Força do piloto e o tempo dele, em segundos, em cada setor. */
 export type PaceTable = ReadonlyArray<readonly [strength: number, ...seconds: number[]]>;
 
@@ -19,10 +19,14 @@ export interface TrackConfig {
   /** Trechos retos em que o engenheiro pode falar, em metros. A primeira fala é sempre no primeiro. */
   radioZones: ReadonlyArray<[from: number, to: number]>;
   gateHalfWidth: number;
+  /** Volta rápida: metros antes da linha em que o carro aparece já embalado; tem de ser na reta. */
+  runUp: number;
   /** Medidos em simulação: se o carro ou o traçado mudarem, é preciso medir de novo. */
   pace: {
     /** De 0 a 1: quanto do controle de volante do muito difícil todos os níveis têm. Sem ele, saem nas curvas mais fechadas. */
     steadiness: number;
+    /** Curvas fechadas e muito largas: o traçado ideal conta a distância entre os pontos (`racingLine.ts`). */
+    wideCorners?: boolean;
     /** Volta média de cada nível fixo, em ms. */
     levels: { easy: number; medium: number; hard: number; expert: number };
     /** Ritmo do adversário adaptativo antes de o jogador mostrar o dele, em ms. */
@@ -71,6 +75,7 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
     // O começo da Reta Oposta e a subida dos boxes.
     radioZones: [[780, 1000], [3725, 4050]],
     gateHalfWidth: 12,
+    runUp: 540,
     pace: {
       steadiness: 1,
       levels: { easy: 120900, medium: 111200, hard: 104800, expert: 98100 },
@@ -121,6 +126,7 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
     // As retas do Serraglio e dos boxes.
     radioZones: [[2700, 3050], [5200, 5500]],
     gateHalfWidth: 14,
+    runUp: 540,
     pace: {
       steadiness: 1,
       levels: { easy: 130000, medium: 123500, hard: 118800, expert: 111500 },
@@ -169,6 +175,73 @@ export const TRACK_CONFIGS: Record<TrackId, TrackConfig> = {
       brakingRadius: 70,
       // O autódromo fica dentro de um parque: mata perto da pista.
       trees: { count: 1500, spread: 85 },
+      forest: true,
+    },
+  },
+  nurburgring: {
+    id: 'nurburgring',
+    recordId: 'nurburgring',
+    sectorsId: '',
+    name: 'Nürburgring',
+    // A linha e os dois pontos de cronometragem de verdade: na descida para a Dunlop e antes da curva Kumho.
+    sectorStarts: [0, 1315, 3538],
+    // O radar de verdade: no fim da reta oposta, antes da chicane NGK.
+    speedTrap: 4075,
+    // A reta oposta e a dos boxes.
+    radioZones: [[3600, 3900], [4780, 5080]],
+    gateHalfWidth: 14,
+    runUp: 400,
+    pace: {
+      steadiness: 1,
+      wideCorners: true,
+      levels: { easy: 149900, medium: 138300, hard: 130400, expert: 124000 },
+      firstLap: 134500,
+      sectors: {
+        dry: [
+          [0.7, 46.68, 72.78, 44.7], [0.8, 42.22, 65.87, 41.23], [0.9, 39.16, 60.7, 38.62], [1, 36.5, 56.78, 36.73],
+          [1.25, 35.88, 55.66, 36.29], [1.5, 35.34, 54.94, 35.91], [1.75, 34.93, 54.23, 35.58], [2, 34.7, 53.88, 35.4],
+        ],
+        wet: [
+          [0.7, 56.6, 87.98, 53.07], [0.8, 50.92, 79.04, 48.57], [0.9, 46.75, 72.46, 45.37], [1, 43.82, 67.54, 42.97],
+          [1.25, 43.28, 67.17, 42.52], [1.5, 42.77, 66.47, 42.07], [1.75, 42.38, 65.88, 41.7], [2, 42.03, 65.37, 41.45],
+        ],
+      },
+      expertCorners: [
+        [394, 1.28], [560, 1.03], [838, 1.23], [950, 1.27], [1452, 1.27], [1604, 0.99], [2194, 1.03], [2631, 1.19],
+        [2733, 0.95], [3175, 1.19], [3391, 1.07], [4275, 1.27], [4627, 1.03],
+      ],
+      hatches: { trovao: 1.4, solenne: 1.42, bravor: 1.35, agata: 1.38, faisca: 1.43 },
+    },
+    scenery: {
+      pitSide: -1,
+      pits: [-192, 39],
+      footbridges: [4949],
+      ovalBridge: null,
+      runoff: [8, 24],
+      // Nas posições das de verdade: BMW, T4, T4a, T5a, T5b, T6, T7, T8 (Dunlop), T9, T10a e T10b.
+      stands: [
+        { side: 1, at: [-228, -170, -142, -114, -86, -58] },
+        { side: 1, at: [-30, -2, 26, 54, 82, 110, 138, 166] },
+        { side: 1, at: [262, 290, 318, 346] },
+        { side: 1, at: [1122, 1150] },
+        { side: 1, at: [1282, 1310, 1338, 1366] },
+        { side: 1, at: [1559, 1577, 1595, 1613, 1637, 1665, 1693, 1721, 1749, 1777] },
+        { side: 1, at: [1848, 1876, 1904, 1932, 1960, 1988, 2016, 2064, 2092, 2120] },
+        { side: 1, at: [2198, 2210, 2222, 2234] },
+        { side: 1, at: [2392, 2420, 2448, 2476] },
+        { side: 1, at: [2606, 2642, 2676, 2708, 2738, 2764, 2790] },
+        { side: 1, at: [2862, 2890, 2918, 2946, 2974, 3002] },
+      ],
+      fences: [
+        [1, -245, 185], [1, 245, 365], [1, 1105, 1168], [1, 1265, 1385], [1, 1545, 1795], [1, 1830, 2140],
+        [1, 2375, 2495], [1, 2590, 2810], [1, 2845, 3020],
+      ],
+      clearings: [
+        [-280, 200, 75], [245, 370, 45], [1105, 1168, 42], [1265, 1385, 42], [1540, 1795, 45], [1830, 2140, 42],
+        [2185, 2250, 55], [2375, 2495, 42], [2590, 2810, 42], [2845, 3020, 42],
+      ],
+      brakingRadius: 60,
+      trees: { count: 1300, spread: 160 },
       forest: true,
     },
   },

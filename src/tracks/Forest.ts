@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { createRandom } from './sceneTools';
 import type { Ground } from './Surroundings';
 import { offsetPoint, type Track } from './Track';
+import { trackWoods } from './woods';
 
 // A mata que fecha o horizonte de uma pista dentro de um parque: duas cortinas de
 // árvores pintadas, atrás das árvores de verdade. Custa poucos triângulos.
 
 /** Distância do muro e altura de cada cortina, em metros. */
 const CURTAINS = [{ away: 62, height: 15 }, { away: 105, height: 21 }];
+/** Altura da cortina na beira de um bosque conhecido. */
+const WOOD_HEIGHT = 16;
 /** Um ponto a cada tantos metros, e a largura de uma repetição da pintura. */
 const STEP = 12, REPEAT = 120;
 
@@ -46,7 +49,26 @@ function forestTexture() {
 export function addForest(scene: THREE.Scene, track: Track, ground: Ground) {
   const { nodes, spacing } = track, step = Math.round(STEP / spacing);
   const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
-  for (const { away, height } of CURTAINS) for (const side of [1, -1]) {
+  const woods = trackWoods(track.id);
+  // Bosques conhecidos: uma cortina na beira de cada um, vista por dentro e por fora.
+  for (const ring of woods?.rings ?? []) {
+    let along = 0, last: { x: number; z: number } | null = null;
+    ring.forEach((from, k) => {
+      const to = ring[(k + 1) % ring.length], length = Math.hypot(to.x - from.x, to.z - from.z), parts = Math.max(1, Math.round(length / (STEP * 1.5)));
+      for (let i = 0; i <= parts; i++) {
+        const point = { x: from.x + ((to.x - from.x) * i) / parts, z: from.z + ((to.z - from.z) * i) / parts };
+        if (ground.gap(point.x, point.z) < 14) { last = null; continue; }
+        if (last) along += Math.hypot(point.x - last.x, point.z - last.z);
+        const y = ground.height(point.x, point.z) - 0.5, n = position.length / 3;
+        position.push(point.x, y, point.z, point.x, y + WOOD_HEIGHT, point.z);
+        normal.push(0, 1, 0, 0, 1, 0);
+        uv.push(along / REPEAT, 0, along / REPEAT, 1);
+        if (last) index.push(n - 2, n, n - 1, n - 1, n, n + 1);
+        last = point;
+      }
+    });
+  }
+  if (!woods) for (const { away, height } of CURTAINS) for (const side of [1, -1]) {
     let along = side * away, last: { x: number; z: number } | null = null;
     for (let i = 0; i <= nodes.length; i += step) {
       const node = nodes[i % nodes.length];

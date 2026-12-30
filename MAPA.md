@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.116.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.117.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -113,8 +113,8 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Corrida online e largada comum: `src/online/OnlineRace.ts`. Carro do amigo: `FriendCar.ts`.
 
 ## Pista
-- O que muda de uma pista para outra (setores, radar, trechos do engenheiro, ritmo medido dos adversários, boxes, passarelas, áreas de escape, arquibancadas, trechos sem árvores): `src/tracks/trackConfigs.ts`. A pista carregada é `TRACK`. Pista nova: um arquivo de traçado, uma entrada em `TRACK_CONFIGS` e uma linha em `CENTERLINES` (`Track.ts`); depois, medir o ritmo em simulação.
-- Traçados (dados): `interlagosData.ts` e `monzaData.ts`. Montagem: `Track.ts` (`createTrack`).
+- O que muda de uma pista para outra (setores, radar, trechos do engenheiro, ritmo medido dos adversários, boxes, passarelas, áreas de escape, arquibancadas, trechos sem árvores): `src/tracks/trackConfigs.ts`. A pista carregada é `TRACK`. Pista nova: um arquivo de traçado, uma entrada em `TRACK_CONFIGS` e uma linha em `CENTERLINES` (`Track.ts`); depois, medir o ritmo em simulação. A volta rápida começa `runUp` metros antes da linha, que têm de ser reta. `wideCorners` liga, em `racingLine.ts`, o traçado ideal para curva fechada e larga; em Interlagos e Monza fica desligado, porque mudaria o ritmo já medido.
+- Traçados (dados): `interlagosData.ts`, `monzaData.ts` e `nurburgringData.ts` (Interlagos e Nürburgring também têm o relevo em volta e os prédios; Nürburgring, os bosques, lidos por `woods.ts`). Montagem: `Track.ts` (`createTrack`).
 - Escolha da pista: linha "Pista" do `RaceSetup` (`main.ts`) e `src/tracks/trackChoice.ts`. Trocar recarrega o jogo e volta à mesma tela (`switchTrack`). Carreira e corrida com amigos são só em Interlagos: abrir uma delas em outra pista troca sozinho.
 - Chave salva que não leva o nome da pista passa por `trackKey`; em Interlagos a chave não muda. O nome usado é `recordId`: se o traçado mudar, troque-o para os recordes recomeçarem. Se só as divisas dos setores mudarem, troque `sectorsId`, que recomeça só os melhores setores.
 - Cena da pista: `src/tracks/TrackScene.ts`, `ribbon.ts`, `mirrorTrack.ts`.

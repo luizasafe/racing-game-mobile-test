@@ -4,6 +4,7 @@ import type { Block, Ground } from './Surroundings';
 import { createRandom } from './sceneTools';
 import type { Track } from './Track';
 import { TRACK } from './trackConfigs';
+import { trackWoods } from './woods';
 
 // Árvores com folhagem recortada. Cada tipo é uma malha só, repetida em grupos
 // por região, para o aparelho desenhar apenas as que estão à vista.
@@ -131,7 +132,10 @@ export function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city:
     const first = Math.round(from / track.spacing), last = Math.round(to / track.spacing);
     return { radius, nodes: Array.from({ length: last - first }, (_, i) => nodes[(first + i + nodes.length) % nodes.length]) };
   });
+  // Com os bosques de verdade conhecidos, quase nenhuma árvore fica fora deles.
+  const woods = trackWoods(track.id);
   const plant = (x: number, z: number, kind: number) => {
+    if (woods && !woods.inside(x, z) && random() > 0.02) return;
     const gap = ground.gap(x, z);
     if (gap < 13 || gap > 210) return;
     // A área dos boxes e das arquibancadas fica livre.
@@ -143,7 +147,7 @@ export function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city:
     list.push({ x, z, kind, scale: 0.75 + random() * 0.65 });
     planted++;
   };
-  for (let attempt = 0; attempt < 1500 && planted < wanted; attempt++) {
+  for (let attempt = 0; attempt < (woods ? 9000 : 1500) && planted < wanted; attempt++) {
     const node = nodes[Math.floor(random() * nodes.length)];
     const x = node.x + (random() * 2 - 1) * spread, z = node.z + (random() * 2 - 1) * spread;
     // Bosques de um mesmo tipo, com algumas árvores soltas.

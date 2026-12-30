@@ -1,3 +1,16 @@
+## [0.117.0] — 2026-12-30
+**Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
+
+- Terceira pista: Nürburgring, circuito de Grande Prêmio (não é o Nordschleife), com os 5.148 m oficiais. Vale para corrida rápida, classificação e volta rápida, com recordes próprios.
+- Traçado e larguras de dados públicos, conferidos com a linha dos carros de F1 no GP de Eifel de 2020, que encosta nas bordas certas. A chicane NGK foi refeita por essa linha, porque a dos dados era outra.
+- Relevo real, com 56 m de diferença: descida até a Dunlop e subida de volta. O terreno em volta também é o de verdade.
+- Largada no lugar real, setores nos pontos em que a F1 cronometra e radar no fim da reta oposta, antes da chicane NGK.
+- Boxes, passarela, onze grupos de arquibancadas, hotéis, pavilhões, vila e bosques nas posições reais.
+- Traçado ideal novo para curvas fechadas e muito largas, como a primeira; só em Nürburgring. Interlagos e Monza não mudaram.
+- Adversários medidos em simulação, no seco, na chuva e com todos os carros.
+- Diferenças que ficam: largada e chegada são uma linha só (a chegada real fica 263 m antes); as curvas não têm inclinação lateral; zebras e áreas de escape são genéricas; largura mínima de 10 m, onde os dados caem para cerca de 8 m; o castelo de Nürburg não aparece.
+- Carreira e corrida com amigos continuam só em Interlagos.
+
 ## [0.116.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
