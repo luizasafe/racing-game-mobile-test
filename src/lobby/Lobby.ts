@@ -31,9 +31,19 @@ export interface LobbyView {
   mode: number;
 }
 
-/** Giro do carro sozinho e na fila, e a distância entre os carros dela. */
-const TURN = { home: 128 * Math.PI / 180, garage: 158 * Math.PI / 180 };
+/** Giro do carro na fila e a distância entre os carros dela. */
+const TURN_GARAGE = 158 * Math.PI / 180;
 const SPACING = 3.25, SET_BACK = 1.6;
+/** No menu inicial o palco gira a cada modo; na ordem de Correr, Carreira, Volta rápida e Amigos. */
+const POSE = [128, 98, 156, 72].map((degrees) => degrees * Math.PI / 180);
+/** Rapidez do giro: devagar o bastante para se ver o carro rodando. */
+const TURN_SPEED = 3.2;
+
+function poseAt(mode: number) {
+  const at = THREE.MathUtils.clamp(mode, 0, POSE.length - 1);
+  const i = Math.min(Math.floor(at), POSE.length - 2);
+  return THREE.MathUtils.lerp(POSE[i], POSE[i + 1], at - i);
+}
 /** Carros da fila mais longe que isto, em vagas, ficam fora do quadro ou da garagem. */
 const REACH = 2.4;
 /** O modelo tem o chão um pouco acima do zero. */
@@ -72,6 +82,7 @@ export class Lobby {
   private garage = 0;
   private aside = 0;
   private mode = 0;
+  private turn = POSE[0];
   private rush = 0;
   private spot = 0;
   private dim = 0;
@@ -291,7 +302,7 @@ export class Lobby {
     if (!this.started) {
       // Ao abrir, a cena já nasce no lugar e só a luz acende.
       this.started = true;
-      this.shown = car; this.mode = mode; this.spot = index;
+      this.shown = car; this.mode = mode; this.spot = index; this.turn = poseAt(mode);
       this.garage = place === 'garage' ? 1 : 0;
       this.aside = place === 'aside' ? 1 : 0;
       this.dim = 1;
@@ -307,6 +318,7 @@ export class Lobby {
     this.arrival = toward(this.arrival, 0, 4.5);
     this.garage = toward(this.garage, place === 'garage' ? 1 : 0, 5.5);
     this.aside = toward(this.aside, place === 'aside' ? 1 : 0, 5.5);
+    this.turn = toward(this.turn, poseAt(mode), TURN_SPEED);
     const before = this.mode;
     this.mode = toward(this.mode, mode, 9);
     this.rush = toward(this.rush, delta ? THREE.MathUtils.clamp((this.mode - before) / delta / 4, -1, 1) : 0, 10);
@@ -368,7 +380,7 @@ export class Lobby {
     const { object } = visual, off = Math.min(1, Math.abs(away)), row = this.garage;
     object.visible = true;
     object.position.set(away * SPACING * row, CAR_Y, (0.5 - off * SET_BACK) * row);
-    object.rotation.y = TURN.home + (TURN.garage - TURN.home) * row;
+    object.rotation.y = this.turn + (TURN_GARAGE - this.turn) * row;
     // O escolhido fica aceso; os vizinhos, na penumbra, somem perto do limite da fila.
     const edge = THREE.MathUtils.clamp((REACH - Math.abs(away)) * 2.5, 0, 1);
     const level = (1 - off * 0.45) * edge * (hero ? 1 - this.dim : row);
