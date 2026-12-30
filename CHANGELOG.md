@@ -1,3 +1,15 @@
+## [0.113.0] — 2026-12-30
+**Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
+
+- Interlagos o mais parecida possível com a real, a pedido do Asafe. O traçado e as larguras foram medidos em nove fotos de satélite de 2024 a 2026 (CBERS-4A, do INPE), empilhadas para ganhar nitidez. O centro da pista mudou 1,8 m em média e até 5,4 m, e a linha dos carros de F1 agora encosta na borda certa em quase todas as curvas.
+- Largura média de 11,3 m (era 11,9). Estreita de verdade na Reta Oposta, cerca de 8,5 m; larga na subida e na reta dos boxes, de 12 a 16 m.
+- Altura do asfalto pela telemetria da F1 (GP de São Paulo de 2025), com 43,1 m de diferença. Corrige o trecho antes do Bico de Pato, até 3,6 m alto demais, e a subida dos boxes. O terreno em volta acompanha.
+- Setores nos pontos em que a F1 cronometra: o primeiro termina a 1.210 m, antes da Descida do Lago (era 1.000 m), e o segundo a 3.140 m.
+- Sem bicos: o traçado novo tem menos ondulações que o anterior.
+- Os recordes de volta ficam; os melhores setores de Interlagos recomeçam, porque as divisas mudaram. O adversário adaptativo parte do ritmo que já conhecia.
+- Adversários medidos de novo, no seco, na chuva, com todos os carros e no grid de dez.
+- Diferenças que ficam: a largada e a chegada são uma linha só, no meio das duas de verdade, que ficam cerca de 30 m para cada lado; e as curvas não têm inclinação lateral, por falta de fonte.
+
 ## [0.112.0] — 2026-12-30
 **Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
 

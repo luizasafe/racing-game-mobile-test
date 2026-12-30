@@ -114,7 +114,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - O que muda de uma pista para outra (setores, radar, trechos do engenheiro, ritmo medido dos adversários, boxes, passarelas, áreas de escape, arquibancadas, trechos sem árvores): `src/tracks/trackConfigs.ts`. A pista carregada é `TRACK`. Pista nova: um arquivo de traçado, uma entrada em `TRACK_CONFIGS` e uma linha em `CENTERLINES` (`Track.ts`); depois, medir o ritmo em simulação.
 - Traçados (dados): `interlagosData.ts` e `monzaData.ts`. Montagem: `Track.ts` (`createTrack`).
 - Escolha da pista: linha "Pista" do `RaceSetup` (`main.ts`) e `src/tracks/trackChoice.ts`. Trocar recarrega o jogo e volta à mesma tela (`switchTrack`). Carreira e corrida com amigos são só em Interlagos: abrir uma delas em outra pista troca sozinho.
-- Chave salva que não leva o nome da pista passa por `trackKey`; em Interlagos a chave não muda. O nome usado é `recordId`: se o traçado mudar, troque-o para os recordes recomeçarem.
+- Chave salva que não leva o nome da pista passa por `trackKey`; em Interlagos a chave não muda. O nome usado é `recordId`: se o traçado mudar, troque-o para os recordes recomeçarem. Se só as divisas dos setores mudarem, troque `sectorsId`, que recomeça só os melhores setores.
 - Cena da pista: `src/tracks/TrackScene.ts`, `ribbon.ts`, `mirrorTrack.ts`.
 - Arredores, árvores, arquibancadas, box: `Surroundings.ts`, `Trees.ts`, mata no horizonte `Forest.ts`, viaduto do oval de Monza (`addOvalBridge`, em `Surroundings.ts`), `Grandstands.ts`, `Trackside.ts`.
 - Ferramentas de cena: `sceneTools.ts`.
@@ -132,9 +132,9 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Linha de frenagem: `racing-lab-braking-line` (`BrakingGuide.ts`).
 - Dificuldade: `racing-lab-difficulty` (`Difficulty.ts`).
 - Recorde do radar: `racing-lab-speed-trap-<pista>` (mais o carro fora dos GT3 e `-chuva`), montado em `main.ts` (`trapKey`).
-- Melhor volta: `LapTimer.ts` (chave própria, definida no construtor). Recorde de cada setor: a mesma chave com `-sectors` no fim.
+- Melhor volta: `LapTimer.ts` (chave própria, definida no construtor). Recorde de cada setor: a mesma chave com `-sectors` no fim, mais `sectorsId` da pista.
 - Pista escolhida: `racing-lab-race-track` (`trackChoice.ts`).
-- Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
+- Setores e adversário: `racing-lab-sectors-v1`, mais `sectorsId` (`SectorProfile.ts`).
 - Carreira: `racing-lab-career-v1` (`CareerProgress.ts`).
 - Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`); fora de Interlagos, com `-<pista>` no fim, como a dos setores.
 - Voz de carro ao lado ligada ou não: `racing-lab-spotter`.

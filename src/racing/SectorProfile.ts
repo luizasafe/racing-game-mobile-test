@@ -13,7 +13,8 @@ interface StoredProfile {
   trim: Record<Weather, number[]>;
 }
 
-const STORAGE_KEY = 'racing-lab-sectors-v1';
+const STORAGE_KEY = trackKey('racing-lab-sectors-v1');
+const SAVED_KEY = STORAGE_KEY + TRACK.sectorsId;
 /** Perfil das versões antigas, que guardava voltas inteiras: serve de ponto de partida. */
 const OLD_KEY = 'racing-lab-rival-v1';
 /** Fora da pista por mais tempo que isto, o setor não conta: pode ter cortado caminho. */
@@ -78,7 +79,7 @@ export class SectorProfile {
   constructor() {
     let lap = TRACK.pace.firstLap;
     try {
-      const stored = JSON.parse(localStorage.getItem(trackKey(STORAGE_KEY)) ?? 'null') as Partial<StoredProfile> | null;
+      const stored = JSON.parse(localStorage.getItem(SAVED_KEY) ?? 'null') as Partial<StoredProfile> | null;
       for (const weather of ['dry', 'wet'] as const) for (let i = 0; i < SECTORS; i++) {
         const best = stored?.best?.[weather]?.[i], trim = stored?.trim?.[weather]?.[i];
         if (isTime(best)) this.best[weather][i] = best;
@@ -87,6 +88,11 @@ export class SectorProfile {
       const old = JSON.parse((TRACK.id === 'interlagos' ? localStorage.getItem(OLD_KEY) : null) ?? 'null') as { laps?: { lapMs: number }[] } | null;
       const laps = (old?.laps ?? []).map(({ lapMs }) => lapMs).filter(isTime);
       if (laps.length) lap = Math.min(...laps);
+      // Setores guardados com as divisas antigas: só a soma deles, a volta inteira, ainda serve.
+      if (SAVED_KEY !== STORAGE_KEY) {
+        const before = (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<StoredProfile> | null)?.best?.dry;
+        if (before?.length === SECTORS && before.every(isTime)) lap = sum(before);
+      }
     } catch {
       // Sem armazenamento (ou dado estragado): segue com o ponto de partida.
     }
@@ -139,7 +145,7 @@ export class SectorProfile {
 
   private save() {
     try {
-      localStorage.setItem(trackKey(STORAGE_KEY), JSON.stringify({ best: this.best, trim: this.trim } satisfies StoredProfile));
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ best: this.best, trim: this.trim } satisfies StoredProfile));
     } catch {
       // Sem salvar: o que foi aprendido vale só nesta visita.
     }

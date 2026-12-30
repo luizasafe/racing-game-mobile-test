@@ -36,12 +36,12 @@ const SOURCES: { name: string; role: string; text: string }[] = [
   {
     name: 'Pista',
     role: 'Dados de Interlagos e Monza',
-    text: 'Traçados derivados de TUMFTM/racetrack-database (LGPL-3.0), com dados © colaboradores do OpenStreetMap (ODbL), reamostrados e suavizados. Interlagos: SaoPaulo.csv. Monza: Monza.csv. Prédios, lago e posição das arquibancadas: Overture Maps, com dados © colaboradores do OpenStreetMap (ODbL), simplificados.',
+    text: 'Traçados derivados de TUMFTM/racetrack-database (LGPL-3.0), com dados © colaboradores do OpenStreetMap (ODbL), reamostrados e suavizados. Interlagos: SaoPaulo.csv, com o centro e as larguras medidos em imagens CBERS-4A/WPM do INPE (CC BY-SA 3.0). Monza: Monza.csv. Prédios, lago e posição das arquibancadas: Overture Maps, com dados © colaboradores do OpenStreetMap (ODbL), simplificados.',
   },
   {
     name: 'Relevo',
     role: 'Altitudes',
-    text: 'Copernicus DEM GLO-30, © DLR e.V. 2010-2014 e © Airbus Defence and Space GmbH 2014-2018, fornecido no âmbito do COPERNICUS pela União Europeia e ESA; todos os direitos reservados. Suavizadas e reamostradas. Monza: telemetria do GP da Itália de 2025, por FastF1 e TracingInsights (Apache-2.0).',
+    text: 'Copernicus DEM GLO-30, © DLR e.V. 2010-2014 e © Airbus Defence and Space GmbH 2014-2018, fornecido no âmbito do COPERNICUS pela União Europeia e ESA; todos os direitos reservados. Suavizadas e reamostradas. Pistas: telemetria dos GPs da Itália e de São Paulo de 2025, por FastF1 e TracingInsights (Apache-2.0).',
   },
   {
     name: 'Música',
