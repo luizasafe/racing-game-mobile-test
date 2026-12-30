@@ -2,6 +2,7 @@ import type { RaceResult } from '../racing/RaceSession';
 import type { CarId } from '../physics/carSpecs';
 import { PILOT_NAMES } from '../racing/RivalPack';
 import { PLAYER, standingsAfter } from './championship';
+import type { TimeOfDay } from '../graphics/Atmosphere';
 import { CATEGORIES, type CareerCar, type CareerEvent, type Category, type CategoryId } from './careerData';
 
 // O progresso da carreira, guardado só no aparelho.
@@ -18,7 +19,29 @@ export interface SeasonRecord {
   rounds: string[][];
   /** Campeonatos vencidos. */
   titles: number;
+  /** Chuva e horário sorteados para cada corrida desta temporada. */
+  sky?: Sky[];
+  /** Formato das corridas guardadas: o de 2 é o de duas por pista. */
+  format?: number;
 }
+
+export interface Sky {
+  rain: boolean;
+  time: TimeOfDay;
+}
+
+/** Ajustes do campeonato. */
+export interface SeasonOptions {
+  weather: 'random' | 'dry' | 'rain';
+  time: 'random' | TimeOfDay;
+}
+
+export const WEATHER_OPTIONS = [['random', 'Aleatório'], ['dry', 'Seco'], ['rain', 'Chuva']] as const;
+export const TIME_OPTIONS = [['random', 'Aleatório'], ['morning', 'Manhã'], ['afternoon', 'Tarde'], ['night', 'Noite']] as const;
+/** No clima aleatório, a chance de chover em cada corrida. */
+const RAIN_CHANCE = 0.25;
+const TIMES: TimeOfDay[] = ['morning', 'afternoon', 'night'];
+const FORMAT = 2;
 
 interface Stored {
   category: CategoryId;
@@ -27,6 +50,7 @@ interface Stored {
   results: Record<string, EventRecord>;
   /** Campeonato de cada categoria que tem um. */
   seasons: Partial<Record<CategoryId, SeasonRecord>>;
+  options?: SeasonOptions;
 }
 
 const STORAGE_KEY = 'racing-lab-career-v1';
@@ -37,6 +61,7 @@ export class CareerProgress {
   private readonly cars: Stored['cars'] = {};
   private readonly results: Record<string, EventRecord> = {};
   private readonly seasons: Stored['seasons'] = {};
+  private options: SeasonOptions = { weather: 'random', time: 'random' };
 
   constructor() {
     try {
@@ -50,8 +75,18 @@ export class CareerProgress {
       for (const { id, championship } of CATEGORIES) {
         const season = stored?.seasons?.[id];
         if (!championship || !Array.isArray(season?.rounds)) continue;
-        this.seasons[id] = { rounds: season.rounds.filter(Array.isArray).slice(0, championship.races.length), titles: season.titles || 0 };
+        // Um campeonato começado no formato antigo, de quatro corridas, recomeça; os troféus ficam.
+        const current = season.format === FORMAT;
+        this.seasons[id] = {
+          rounds: current ? season.rounds.filter(Array.isArray).slice(0, championship.races.length) : [],
+          titles: season.titles || 0,
+          sky: current && Array.isArray(season.sky) ? season.sky.filter((sky) => TIMES.includes(sky?.time)) : undefined,
+          format: FORMAT,
+        };
       }
+      const { weather, time } = stored?.options ?? {} as Partial<SeasonOptions>;
+      if (WEATHER_OPTIONS.some(([id]) => id === weather)) this.options.weather = weather!;
+      if (TIME_OPTIONS.some(([id]) => id === time)) this.options.time = time!;
     } catch { /* sem armazenamento ou dado estragado: carreira do começo */ }
   }
 
@@ -109,6 +144,29 @@ export class CareerProgress {
     return this.seasons[id] ?? { rounds: [], titles: 0 };
   }
 
+  get seasonOptions(): Readonly<SeasonOptions> {
+    return this.options;
+  }
+
+  /** Vale para as corridas que ainda faltam. */
+  setSeasonOption(change: Partial<SeasonOptions>) {
+    this.options = { ...this.options, ...change };
+    this.save();
+  }
+
+  /** Chuva e horário da corrida: o que o ajuste fixar e, no aleatório, o sorteio da temporada. */
+  skyOf(category: Category, index: number): Sky {
+    const season = this.seasonOf(category), count = category.championship!.races.length;
+    let drawn = season.sky;
+    if (!drawn || drawn.length < count) {
+      drawn = Array.from({ length: count }, (_, i) => season.sky?.[i] ?? { rain: Math.random() < RAIN_CHANCE, time: TIMES[Math.floor(Math.random() * TIMES.length)] });
+      this.seasons[category.id] = { ...season, sky: drawn, format: FORMAT };
+      this.save();
+    }
+    const { weather, time } = this.options;
+    return { rain: weather === 'random' ? drawn[index].rain : weather === 'rain', time: time === 'random' ? drawn[index].time : time };
+  }
+
   /** Próxima corrida do campeonato; nulo quando ele terminou. */
   nextRace(category: Category): CareerEvent | null {
     return category.championship?.races[this.seasonOf(category).rounds.length] ?? null;
@@ -121,8 +179,8 @@ export class CareerProgress {
   finishRace(category: Category, race: CareerEvent, order: string[]) {
     const { races } = category.championship!, season = this.seasonOf(category), rounds = [...season.rounds];
     const wasChampion = this.isChampion(category);
-    rounds[races.indexOf(race)] = order;
-    this.seasons[category.id] = { ...season, rounds };
+    rounds[races.findIndex(({ id }) => id === race.id)] = order;
+    this.seasons[category.id] = { ...season, rounds, format: FORMAT };
     // Uma chegada atrasada ainda pode dar ou tirar o título.
     this.seasons[category.id]!.titles += Number(this.isChampion(category)) - Number(wasChampion);
     this.save();
@@ -139,13 +197,13 @@ export class CareerProgress {
 
   /** Começa outro campeonato; os troféus ficam. */
   newSeason(category: Category) {
-    this.seasons[category.id] = { ...this.seasonOf(category), rounds: [] };
+    this.seasons[category.id] = { ...this.seasonOf(category), rounds: [], sky: undefined, format: FORMAT };
     this.save();
   }
 
   private save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ category: this.last, cars: this.cars, results: this.results, seasons: this.seasons } satisfies Stored));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ category: this.last, cars: this.cars, results: this.results, seasons: this.seasons, options: this.options } satisfies Stored));
     } catch { /* vale só nesta visita */ }
   }
 }

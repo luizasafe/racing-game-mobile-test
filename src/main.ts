@@ -13,7 +13,7 @@ import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { FrameBudget } from './diagnostics/FrameBudget';
 import { FpsDisplay } from './diagnostics/FpsDisplay';
 import { formatLapTime, LapTimer } from './racing/LapTimer';
-import { createTrack } from './tracks/Track';
+import { createTrack, trackOutline } from './tracks/Track';
 import { TRACK, TRACK_CONFIGS, type TrackId } from './tracks/trackConfigs';
 import { chosenTrack, switchTrack, takeResume } from './tracks/trackChoice';
 import { addTrackScene } from './tracks/TrackScene';
@@ -32,6 +32,7 @@ import { CATEGORIES, type CareerEvent, type Category } from './career/careerData
 import { CareerProgress } from './career/CareerProgress';
 import { CareerPanel, unlockHint } from './career/CareerPanel';
 import { PLAYER, POINTS } from './career/championship';
+import { teamLivery, teamOfPilot } from './racing/teams';
 import { garageView } from './career/garageCamera';
 import { Atmosphere, type TimeOfDay } from './graphics/Atmosphere';
 import { Headlights } from './effects/Headlights';
@@ -256,7 +257,7 @@ async function startGame() {
     useRecords();
   }
   /** O horário escolhido vale na corrida rápida; carreira, tomada de tempo e amigos correm à tarde. */
-  const chosenHour = (): TimeOfDay => (careerRace || trial?.active || online?.connected ? 'afternoon' : timeChoice?.() ?? 'afternoon');
+  const chosenHour = (): TimeOfDay => (careerRace ? careerRace.event.time ?? 'afternoon' : trial?.active || online?.connected ? 'afternoon' : timeChoice?.() ?? 'afternoon');
   /** Chuva da corrida rápida; no aleatório, vale o sorteio da última largada. */
   let drawnRain = false;
   const chosenRain = () => (rainChoice?.() === 'random' ? drawnRain : rainChoice?.() === 'rain');
@@ -290,9 +291,10 @@ async function startGame() {
       pack.setEnabled(false);
       pack.level = careerRace ? null : rival!.level;
       pack.count = careerRace ? PILOT_NAMES.length : Math.max(1, bots);
-      pack.playerSlot = careerRace ? PILOT_NAMES.length : slot;
-      pack.order = careerRace ? null : qualified?.order ?? null;
+      pack.playerSlot = careerRace ? qualified?.slot ?? PILOT_NAMES.length : slot;
+      pack.order = qualified?.order ?? null;
       pack.step = careerRace?.event.step ?? 0;
+      pack.lineup = inSeason() ? seasonCar : null;
       pack.wear = inSeason();
       pack.setEnabled(withPack);
       pack.restart();
@@ -301,7 +303,7 @@ async function startGame() {
     if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
     online?.lineUp();
     if (trial?.active) trial.place();
-    session.reset(online?.connected ? signal?.laps ?? 0 : careerRace ? careerRace.event.laps : qualifying.active || trial?.active ? 0 : chosenLaps());
+    session.reset(online?.connected ? signal?.laps ?? 0 : qualifying.active || trial?.active ? 0 : careerRace ? careerRace.event.laps : chosenLaps());
     flashback.reset();
     engineAudio.engineer.reset();
     odometer.reset();
@@ -708,6 +710,7 @@ async function startGame() {
   function quitRace() {
     const from = careerRace?.category, tab = inSeason() ? 'season' : 'events';
     careerRace = null;
+    repaintCars();
     raceSetup.quit();
     endTrial();
     resultPanel.close();
@@ -746,23 +749,50 @@ async function startGame() {
   if (rival) {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
       preview: (id) => { useCar(id); lineUp(); },
-      team: (id) => teamOf(id),
-      outline: track.nodes.filter((_, i) => i % 4 === 0).map((node) => `${node.x.toFixed(0)},${node.z.toFixed(0)}`).join(' '),
+      number: () => carColour.number,
+      outline: trackOutline,
       onSelect: pulseShowroomMap,
       race: (category, event) => {
+        // Cada prova tem a sua pista: se não é a carregada, o jogo recarrega nela e volta para a mesma tela.
+        if (switchTrack(event.track ?? 'interlagos', event.track ? 'career' : 'events')) return;
         travel(() => {
           careerRace = { category, event };
           careerNote = null;
           careerPanel!.close();
-          raceStart.begin();
+          startCareerRace(category, event);
         });
       },
       back: () => travel(() => { careerPanel!.close(); useCar(gt3Choice()); lineUp(); }, true),
     });
   }
+  /**
+   * Leva a corrida da carreira ao grid. No campeonato, a primeira de cada pista tem
+   * classificação e a segunda larga na ordem de chegada da primeira.
+   */
+  function startCareerRace(category: Category, event: CareerEvent) {
+    repaintCars();
+    raceSetup.qualified = null;
+    raceSetup.restart = null;
+    if (event.round === 2) {
+      const { rounds } = careerProgress.seasonOf(category), order = rounds[rounds.length - 1];
+      if (order) raceSetup.qualified = { slot: order.indexOf(PLAYER), order: order.filter((name) => name !== PLAYER) };
+    }
+    if (event.round !== 1 || !pack) return raceStart.begin();
+    // O tempo deles depende da chuva, que só mudaria na ida ao grid.
+    setWeather(event.rain, event.time ?? 'afternoon');
+    pack.level = null;
+    pack.count = PILOT_NAMES.length;
+    pack.step = event.step ?? 0;
+    qualifyingResult = null;
+    afterQualifying = () => raceStart.begin();
+    qualifying.start(pack.qualifying(0));
+    qualifyingPanel.show();
+    raceSetup.restart = () => { qualifyingPanel.show(); refreshPause(); raceStart.begin(); };
+    raceStart.begin();
+  }
   /** A corrida em andamento é do campeonato. */
   function inSeason() {
-    return !!careerRace?.category.championship?.races.includes(careerRace.event);
+    return !!careerRace?.category.championship?.races.some(({ id }) => id === careerRace!.event.id);
   }
   /** A sala de amigos ainda é só em Interlagos: em outra pista, o jogo recarrega nela antes. */
   function openFriends() {
@@ -773,8 +803,10 @@ async function startGame() {
   function openCareer(category: Category | null = null, tab?: 'events' | 'season') {
     // A carreira é de um jogador só; com amigos ligados, primeiro é preciso sair da sala.
     if (online?.connected) return online.openPanel();
-    // As provas são todas em Interlagos.
-    if (switchTrack('interlagos', 'career')) return;
+    // O jogo já fica na pista do que vem a seguir: a próxima corrida do campeonato, ou Interlagos nas provas.
+    const championship = CATEGORIES.find((other) => other.championship)!;
+    const next = tab === 'events' ? 'interlagos' : careerProgress.nextRace(championship)?.track;
+    if (next && switchTrack(next, tab === 'events' ? 'events' : 'career')) return;
     careerPanel!.open(category, tab);
     // Atualiza os botões de cor que acabaram de entrar na tela.
     repaintCars();
@@ -782,6 +814,7 @@ async function startGame() {
   /** Sai da carreira para outro modo, que corre sempre de GT3. */
   function leaveCareer() {
     careerRace = null;
+    repaintCars();
     careerPanel?.close();
     useCar(gt3Choice());
   }
@@ -935,7 +968,13 @@ async function startGame() {
     return (onlineReady ? online?.colour : undefined) ?? carColour.of(id) ?? 'laranja';
   }
   function teamOf(id: CarId) {
+    // No campeonato o carro do jogador leva as cores da equipe dele, com o número escolhido.
+    if (inSeason()) return teamLivery(PLAYER, carColour.number);
     return teamFor(ownColour(id), carColour.number);
+  }
+  /** Carro e pintura de um piloto do campeonato; o companheiro usa o mesmo modelo do jogador. */
+  function seasonCar(pilot: string) {
+    return { team: teamLivery(pilot, carColour.number), car: teamOfPilot(pilot).model ?? carId() };
   }
   /** Os botões de cor e o painel da corrida passam a valer para este carro. */
   function paintFor(id: CarId) {
@@ -1251,10 +1290,11 @@ async function startGame() {
   // Depois de trocar de pista, volta para a tela em que o jogador estava.
   const resume = takeResume();
   if (resume) {
-    const mode = { setup: 'race', career: 'career', friends: 'online' }[resume];
+    const mode = { setup: 'race', career: 'career', events: 'career', friends: 'online' }[resume];
     raceStart.row.jump(mode);
     if (resume === 'setup') openSetup();
     else if (resume === 'career') openCareer();
+    else if (resume === 'events') openCareer(CATEGORIES.find((category) => category.id === careerProgress.category)!, 'events');
     else openFriends();
   }
 
