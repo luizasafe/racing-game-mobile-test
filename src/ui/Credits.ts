@@ -36,7 +36,7 @@ const SOURCES: { name: string; role: string; text: string }[] = [
   {
     name: 'Pista',
     role: 'Dados de Interlagos, Monza e Nürburgring',
-    text: 'Traçados derivados de TUMFTM/racetrack-database (LGPL-3.0), com dados © colaboradores do OpenStreetMap (ODbL), reamostrados e suavizados. Interlagos: SaoPaulo.csv, com o centro e as larguras medidos em imagens CBERS-4A/WPM do INPE (CC BY-SA 3.0). Monza: Monza.csv. Nürburgring: Nuerburgring.csv, com a chicane NGK refeita pela telemetria. Prédios, bosques, lago e posição das arquibancadas: Overture Maps, com dados © colaboradores do OpenStreetMap (ODbL), simplificados.',
+    text: 'Traçados derivados de TUMFTM/racetrack-database (LGPL-3.0), com dados © colaboradores do OpenStreetMap (ODbL), reamostrados e suavizados. Interlagos: SaoPaulo.csv, com o centro e as larguras medidos em imagens CBERS-4A/WPM do INPE (CC BY-SA 3.0). Monza: Monza.csv. Nürburgring: Nuerburgring.csv, com a chicane NGK refeita pela telemetria. Desenho de Spa no lobby: Spa.csv. Prédios, bosques, lago e posição das arquibancadas: Overture Maps, com dados © colaboradores do OpenStreetMap (ODbL), simplificados.',
   },
   {
     name: 'Relevo',

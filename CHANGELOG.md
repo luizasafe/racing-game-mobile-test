@@ -11,6 +11,12 @@
 - Diferenças que ficam: largada e chegada são uma linha só (a chegada real fica 263 m antes); as curvas não têm inclinação lateral; zebras e áreas de escape são genéricas; largura mínima de 10 m, onde os dados caem para cerca de 8 m; o castelo de Nürburg não aparece.
 - Carreira e corrida com amigos continuam só em Interlagos.
 
+## [0.116.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- O cartão da pista no lobby sorteia um desenho a cada carregamento: Interlagos, Monza, Nürburgring GP ou Spa. As que ainda não dá para correr aparecem como "Em breve". O sorteio não muda a pista da corrida.
+- O cartão da melhor volta passa a dizer de qual pista ela é.
+
 ## [0.115.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
