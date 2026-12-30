@@ -1,10 +1,19 @@
-## [0.120.0] — 2026-12-30
+## [0.121.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
 - Carro novo: Carmim GT, o quarto GT3. Curvo e baixo, em vermelho-carmim com faixas prateadas, a partir do conceito que o Asafe enviou. A forma nasceu no Tripo e foi preparada para o jogo.
 - Vale para Correr, Volta rápida, Amigos e a garagem da carreira GT3. Aceita as outras cores e o número escolhido.
 - Mesma mecânica, som e interior do GT3 Racing Lab.
 - Na corrida com amigos, quem ainda não atualizou o jogo vê o Carmim com a carroceria do primeiro GT3.
+
+## [0.120.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Campeonato GT3 novo: 8 corridas em 4 pistas (Interlagos, Monza, Nürburgring e Spa na decisão), duas seguidas em cada, com 3 e 5 voltas.
+- A 1ª corrida de cada pista tem classificação; na 2ª, cada um larga na posição em que terminou a 1ª.
+- Cinco equipes de dois carros, com pinturas próprias e os três modelos GT3, e classificação de equipes. Você é da Apex Racing Lab, com Cora Vidal.
+- Ajustes do campeonato: clima (aleatório, seco ou chuva) e horário (aleatório, manhã, tarde ou noite).
+- O campeonato em andamento no formato antigo recomeça do zero; os troféus ficam.
 
 ## [0.119.0] — 2026-12-30
 **Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
