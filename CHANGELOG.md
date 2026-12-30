@@ -1,4 +1,4 @@
-## [0.115.0] — 2026-12-30
+## [0.117.0] — 2026-12-30
 **Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
 
 - Terceira pista: Nürburgring, circuito de Grande Prêmio (não é o Nordschleife), com os 5.148 m oficiais. Vale para corrida rápida, classificação e volta rápida, com recordes próprios.
@@ -10,6 +10,18 @@
 - Adversários medidos em simulação, no seco, na chuva e com todos os carros.
 - Diferenças que ficam: largada e chegada são uma linha só (a chegada real fica 263 m antes); as curvas não têm inclinação lateral; zebras e áreas de escape são genéricas; largura mínima de 10 m, onde os dados caem para cerca de 8 m; o castelo de Nürburg não aparece.
 - Carreira e corrida com amigos continuam só em Interlagos.
+
+## [0.115.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Mais opções na configuração da corrida do modo Correr, a pedido do Asafe.
+- **Adversários:** de nenhum a 9. Com um, é o rival de sempre. Com mais de um, os pilotos do campeonato, todos perto da dificuldade escolhida.
+- **Largar em:** a posição de largada quando a classificação está desligada, ou aleatória. O padrão é o último lugar.
+- **Clima:** seco, chuva ou aleatório (o sorteio é feito ao largar).
+- **Horário:** manhã, tarde ou noite. À noite o carro acende os faróis e não há sombra de sol.
+- A classificação agora disputa o grid com todos os adversários escolhidos.
+- O liga e desliga "Adversário" saiu do menu de pausa: virou a opção "Nenhum".
+- Carreira, volta rápida e corrida com amigos continuam como antes.
 
 ## [0.114.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone e internet lenta — teste do Asafe no iPhone pendente**

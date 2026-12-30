@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.115.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.117.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -12,7 +12,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Escolha do carro da corrida rápida: `src/lobby/GarageScreen.ts` e `.css`.
 - `garageView` (`src/career/garageCamera.ts`) só aparece se o lobby não carregar e no Editar layout.
 - Abertura, troca de carro e tela inicial: `src/main.ts` (lê `?carro=antigo` para o carro clássico).
-- Configuração da corrida (voltas, chuva, dificuldade): `src/ui/RaceSetup.ts` e `RaceSetup.css`.
+- Configuração da corrida (pista, voltas, adversários, dificuldade, classificação, posição de largada, clima, horário): as linhas são montadas em `main.ts` (`raceSetup.addChoice`/`addStepper`; `syncSetup` esconde o que não vale), na tela `src/ui/RaceSetup.ts` e `RaceSetup.css`. O que cada escolha faz na largada está em `lineUp` (`main.ts`).
 - Menu de pausa (engrenagem ou Start): `src/ui/SettingsMenu.ts`. Primeira tela: retomar, configurações, amigos e voltar ao menu. As categorias das configurações estão em `CATEGORIES`; o que entra em cada uma é montado em `src/main.ts` (`menu.add` e `menu.addAction`). Controles é dividida por aparelho (controle, mouse, teclado, celular) em `src/ui/ControlSettings.ts`.
 - Créditos (colaboradores, dados, música e fonte): `src/ui/Credits.ts` e `.css`, página `credits` do `SettingsMenu`, pelo link discreto no fim das Configurações. Colaborador novo entra em `PEOPLE`.
 - Pergunta "Tem certeza?" antes de reiniciar: `src/ui/RestartConfirm.ts` e `.css`. Abre por `askRestart` em `main.ts`, usado por REINICIAR (menu de pausa) e pelo Select do controle; NÃO vem marcado.
@@ -61,7 +61,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 
 ## Adversário
 - Carro e piloto do adversário: `src/racing/Rival.ts` e `RivalDriver.ts`.
-- Grid de dez carros da carreira GT3 (nomes, cores, números, níveis, vagas): `src/racing/RivalPack.ts`. Velocidade de quem anda fora do traçado: `laneSpeeds.ts`. Ajustes do piloto no pelotão: `PACK` em `RivalDriver.ts`; ultrapassagem, defesa, pressão e distância atrás de outro carro: `DUEL`, no mesmo arquivo, conforme o `craft` (0 a 1) do piloto. O quanto o grid evolui em cada prova (ritmo e `craft`): `FIELD_STEPS` em `RivalPack.ts`; cada prova aponta a etapa em `step` (`careerData.ts`).
+- Grid com vários carros, da carreira GT3 e da corrida rápida com 2 a 9 adversários (`level` e `count`); um adversário só é o `Rival.ts`. Grid de dez carros da carreira GT3 (nomes, cores, números, níveis, vagas): `src/racing/RivalPack.ts`. Velocidade de quem anda fora do traçado: `laneSpeeds.ts`. Ajustes do piloto no pelotão: `PACK` em `RivalDriver.ts`; ultrapassagem, defesa, pressão e distância atrás de outro carro: `DUEL`, no mesmo arquivo, conforme o `craft` (0 a 1) do piloto. O quanto o grid evolui em cada prova (ritmo e `craft`): `FIELD_STEPS` em `RivalPack.ts`; cada prova aponta a etapa em `step` (`careerData.ts`).
 - Os rivais decidem perto de 60 vezes por segundo mesmo com poucos quadros: `RIVAL_RATE`, em `main.ts`.
 - Ritmo de especialista (referência de velocidade): `src/racing/expertPace.ts`.
 - Níveis de dificuldade e adaptativo: `src/racing/SectorProfile.ts` e `Difficulty.ts`.
@@ -79,7 +79,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Gráficos
 - Nível de gráficos e detecção de celular/computador: `src/graphics/quality.ts`.
 - Resolução adaptativa (FPS): `src/graphics/AdaptiveResolution.ts`.
-- Céu, luz e sombra: `src/graphics/Atmosphere.ts`. Texturas do chão: `groundTextures.ts`, `groundMaterials.ts`.
+- Céu, luz e sombra, por clima e horário (`SKIES`): `src/graphics/Atmosphere.ts`; faróis à noite: `src/effects/Headlights.ts`. Texturas do chão: `groundTextures.ts`, `groundMaterials.ts`.
 - Camadas de espelho e câmera: `src/graphics/layers.ts`.
 - Efeitos: chuva `src/effects/Rain.ts`; marcas de pneu `TyreMarks.ts`; fumaça `TyreSmoke.ts`.
 

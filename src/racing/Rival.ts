@@ -97,7 +97,8 @@ export class Rival {
     this.applyProfile();
   }
 
-  private get level() {
+  /** O nível que vale agora. */
+  get level() {
     return this.fixedLevel ?? this.difficulty.value;
   }
 
