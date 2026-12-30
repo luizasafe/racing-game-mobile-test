@@ -8,7 +8,7 @@ import { CAR_COLOURS, COLOUR_IDS, isCarNumber, isColour, teamFor, type ColourId 
 const STORAGE_KEY = 'racing-lab-car-colour';
 const NUMBER_KEY = 'racing-lab-car-number';
 /** Carros com cor própria: começam nela e guardam a deles à parte dos outros. */
-const SIGNATURE: Partial<Record<CarId, ColourId>> = { lacerta: 'verde' };
+const SIGNATURE: Partial<Record<CarId, ColourId>> = { lacerta: 'verde', carmim: 'vermelho' };
 
 export class CarColour {
   /** Carro que os botões de cor pintam agora. */

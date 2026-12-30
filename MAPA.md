@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.120.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.121.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -55,7 +55,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - O que todo modelo oferece ao jogo: `src/vehicles/CarVisual.ts`.
 - Hatches de Novatos: `src/vehicles/HatchCar.ts` (materiais, rodas, interior) e `hatchShape.ts` (medidas, estilo e peças; cada carro é uma entrada de `HATCHES`).
 - GT3, forma e partes: `src/vehicles/Gt3Car.ts`, `carShape.ts`, `carParts.ts`, `carWheels.ts`, `bodyLoft.ts`.
-- GT3 com carroceria em arquivo (Velkaro e Lacerta): é o mesmo `Gt3Car.ts` com `model`, e usa o interior e a física do primeiro. Formas em `src/vehicles/assets/*.bin`, lidas por `bodyFile.ts` (carro novo entra em `FILES`); pintura em `velkaroLivery.ts` e `lacertaLivery.ts`. Os arquivos são gerados fora do jogo pelos scripts `carro/velkaro/build.py` e `carro/lacerta/build.py`, na pasta do projeto. O Lacerta tem roda própria (`rim`) e, por dentro, mostra a lataria do primeiro GT3 (`inner`), porque o teto dele é mais baixo. Teste se um carro é GT3 com `isGt3` (`carSpecs.ts`). O código de cada modelo na corrida online é `BRAKE_CODE` (`FriendCar.ts`).
+- GT3 com carroceria em arquivo (Velkaro, Lacerta e Carmim): é o mesmo `Gt3Car.ts` com `model`, e usa o interior e a física do primeiro. Formas em `src/vehicles/assets/*.bin`, lidas por `bodyFile.ts` (carro novo entra em `FILES`); pintura em `velkaroLivery.ts`, `lacertaLivery.ts` e `carmimLivery.ts`. Os arquivos são gerados fora do jogo pelos scripts `carro/velkaro/build.py`, `carro/lacerta/build.py` e `carro/carmim/build.py` (este parte de um modelo do Tripo), na pasta do projeto. O Lacerta tem roda própria (`rim`) . Os de teto mais baixo que o interior (`LOW_ROOF`) mostram, por dentro, a lataria do primeiro GT3 (`inner`). Teste se um carro é GT3 com `isGt3` (`carSpecs.ts`). O código de cada modelo na corrida online é `BRAKE_CODE` (`FriendCar.ts`).
 - Pintura e cores: `src/vehicles/gt3Livery.ts`, `carColours.ts`.
 - Interior e painel: `src/vehicles/Gt3Cockpit.ts`, `cockpitDisplay.ts`, `cockpitTextures.ts`, `facePanel.ts`.
 - Espelhos: `src/vehicles/CockpitMirrors.ts`.
@@ -127,7 +127,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Gráficos: `racing-lab-graphics-level` (`GraphicsOptions.ts`).
 - Resolução escolhida: `racing-lab-resolution` (`GraphicsOptions.ts`).
 - Lobby (desempenho ou qualidade): `racing-lab-lobby` (`GraphicsOptions.ts`). Carro da corrida rápida: `racing-lab-race-car` (`GarageScreen.ts`).
-- Cor do carro: `racing-lab-car-colour` (`CarColour.ts`); a do Lacerta, `racing-lab-car-colour-lacerta`.
+- Cor do carro: `racing-lab-car-colour` (`CarColour.ts`); as do Lacerta e do Carmim têm `-lacerta` e `-carmim` no fim.
 - Número do carro: `racing-lab-car-number` (`CarColour.ts`).
 - Câmera: `racing-lab-camera` (`CameraSwitch.ts`).
 - FPS: `racing-lab-fps-mode` (`FpsDisplay.ts`).

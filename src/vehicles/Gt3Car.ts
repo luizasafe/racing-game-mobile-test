@@ -8,11 +8,14 @@ import { ANISOTROPY } from '../graphics/quality';
 import { NOT_IN_MIRRORS, OWN_BODY } from '../graphics/layers';
 import { DRIVER_EYE, Gt3Cockpit } from './Gt3Cockpit';
 import { createVelkaroGlass, createVelkaroLivery } from './velkaroLivery';
+import { carmimTeam, createCarmimGlass, createCarmimLivery } from './carmimLivery';
 import { createLacertaGlass, createLacertaLivery, lacertaTeam } from './lacertaLivery';
 import { bodyShapes } from './bodyFile';
 import { createGlassTexture, createLiveryTexture, createMeshTexture, createTyreTexture, TEAM, type Team } from './gt3Livery';
 
 const MAX_STEER = 0.42;
+/** Carros com o teto mais baixo que o interior: por dentro, mostram a lataria do primeiro GT3. */
+const LOW_ROOF: ReadonlySet<Gt3Id> = new Set(['lacerta', 'carmim']);
 
 /** Folga entre a sombra de contato e o asfalto. */
 export const CONTACT_LIFT = 0.035;
@@ -107,7 +110,7 @@ export class Gt3Car implements CarVisual {
   private readonly drawLivery: (team: Team) => { paint: THREE.Texture; glass: THREE.Texture };
   private team: Team;
   private readonly model: Gt3Id;
-  /** No Lacerta, que tem o teto mais baixo, a lataria vista de dentro é a do primeiro GT3. */
+  /** Nos carros de teto mais baixo, a lataria vista de dentro é a do primeiro GT3. */
   private inner: { object: THREE.Object3D; paint: THREE.MeshPhysicalMaterial } | null = null;
   /** Como cada material e sombra eram antes de o carro virar fantasma. */
   private solidLook: { materials: { material: THREE.Material; transparent: boolean }[]; casters: THREE.Object3D[] } | null = null;
@@ -122,6 +125,8 @@ export class Gt3Car implements CarVisual {
     this.team = team;
     this.drawLivery = model === 'lacerta'
       ? (colours) => ({ paint: createLacertaLivery(anisotropy, colours, detail), glass: createLacertaGlass(anisotropy, colours) })
+      : model === 'carmim'
+      ? (colours) => ({ paint: createCarmimLivery(anisotropy, colours, detail), glass: createCarmimGlass(anisotropy, colours) })
       : model === 'velkaro'
       ? (colours) => ({ paint: createVelkaroLivery(anisotropy, colours, detail), glass: createVelkaroGlass(anisotropy, colours) })
       : (colours) => ({ paint: createLiveryTexture(anisotropy, colours, detail), glass: createGlassTexture(anisotropy, colours, detail) });
@@ -164,7 +169,7 @@ export class Gt3Car implements CarVisual {
     // No Velkaro, as molduras dos vidros e a tomada de ar do teto cruzariam o para-brisa do interior.
     if (model !== 'gt3') this.outside.push(painted);
     const lights = [add(shape.headlights, lamp), add(shape.tailLights, this.brakeLight)];
-    if (cockpit && model === 'lacerta') {
+    if (cockpit && LOW_ROOF.has(model)) {
       this.outside.push(...lights, ...this.object.children.filter((part) => part instanceof THREE.Mesh && !this.outside.includes(part)) as THREE.Mesh[]);
       const { shell, carbon: wingParts } = modelShapes('gt3');
       const inside = new THREE.MeshPhysicalMaterial({ ...glossy, color: team.base, shadowSide: THREE.DoubleSide }), object = new THREE.Group();
@@ -213,7 +218,7 @@ export class Gt3Car implements CarVisual {
   }
 
   private ownTeam(team: Team) {
-    return this.model === 'lacerta' ? lacertaTeam(team) : team;
+    return this.model === 'lacerta' ? lacertaTeam(team) : this.model === 'carmim' ? carmimTeam(team) : team;
   }
 
   /** Troca a cor e o número do carro. */
