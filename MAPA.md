@@ -111,7 +111,9 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Corrida online e largada comum: `src/online/OnlineRace.ts`. Carro do amigo: `FriendCar.ts`.
 
 ## Pista
-- Traçado de Interlagos (dados): `src/tracks/interlagosData.ts`. Montagem: `Track.ts` (`createInterlagos`).
+- Traçado de Interlagos (dados): `src/tracks/interlagosData.ts`. Montagem: `Track.ts` (`createTrack`, alias `createInterlagos`).
+- Traçado de Monza (dados): `src/tracks/monzaData.ts` (TUMFTM/racetrack-database Monza.csv, LGPL-3.0, OSM). Configurações (setores, radar): `src/tracks/trackConfigs.ts`.
+- Escolha de pista no menu de configuração da corrida (Interlagos padrão). Carreira e campeonato continuam só em Interlagos. Recordes separados por `track.id`.
 - Cena da pista: `src/tracks/TrackScene.ts`, `ribbon.ts`, `mirrorTrack.ts`.
 - Arredores, árvores, arquibancadas, box: `Surroundings.ts`, `Trees.ts`, `Grandstands.ts`, `Trackside.ts`.
 - Ferramentas de cena: `sceneTools.ts`.

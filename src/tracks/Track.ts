@@ -1,6 +1,9 @@
-import { SECTOR_STARTS } from '../racing/SectorClock';
 import type { TrackGate } from '../racing/LapTimer';
 import { INTERLAGOS_CENTERLINE } from './interlagosData';
+import { MONZA_CENTERLINE } from './monzaData';
+import { TRACK_CONFIGS } from './trackConfigs';
+import { setSectorStarts } from '../racing/SectorClock';
+import { setSpeedTrapMeters } from '../racing/speedTrap';
 
 export interface TrackNode {
   x: number;
@@ -121,8 +124,10 @@ function computeWalls(nodes: TrackNode[], side: 1 | -1) {
     .map((distance, i) => Math.max(distance, half(nodes[i]) + 1.2));
 }
 
-export function createInterlagos(): Track {
-  const points = refine(parseCenterline(INTERLAGOS_CENTERLINE));
+export function createTrack(id: string = 'interlagos'): Track {
+  const config = TRACK_CONFIGS[id] ?? TRACK_CONFIGS.interlagos;
+  const source = id === 'monza' ? MONZA_CENTERLINE : INTERLAGOS_CENTERLINE;
+  const points = refine(parseCenterline(source));
   const count = points.length;
   const heading = points.map((_, i) => {
     const a = points[wrap(i - 1, count)], b = points[wrap(i + 1, count)];
@@ -183,17 +188,21 @@ export function createInterlagos(): Track {
     walls.push({ y: (from.y + to.y) / 2, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, halfLength: length / 2 + 0.08, angleY: Math.atan2(-dz, dx) });
   }
 
+  // Aplica a configuração da pista às constantes usadas pelo jogo.
+  setSectorStarts(config.sectorStarts);
+  setSpeedTrapMeters(config.speedTrapMeters);
+
   const gate = (index: number): TrackGate => {
     const node = nodes[wrap(index, count)];
     return { x: node.x, z: node.z, tangentX: node.tx, tangentZ: node.tz };
   };
   const spawnNode = nodes[wrap(-Math.round(30 / spacing), count)];
   return {
-    id: 'interlagos',
+    id: config.id,
     nodes, spacing, roadVertices, roadIndices, vergeVertices, vergeIndices, walls,
     finish: gate(0),
-    checkpoints: SECTOR_STARTS.slice(1).map((meters) => gate(Math.round(meters / spacing))),
-    gateHalfWidth: 12,
+    checkpoints: config.sectorStarts.slice(1).map((meters) => gate(Math.round(meters / spacing))),
+    gateHalfWidth: config.gateHalfWidth,
     spawn: {
       x: spawnNode.x, y: spawnNode.y, z: spawnNode.z,
       yaw: Math.atan2(-spawnNode.tx, -spawnNode.tz), pitch: Math.atan(spawnNode.grade),
@@ -201,3 +210,6 @@ export function createInterlagos(): Track {
     floor: Math.min(...nodes.map((node) => node.y)) - 15,
   };
 }
+
+
+export const createInterlagos = () => createTrack('interlagos');

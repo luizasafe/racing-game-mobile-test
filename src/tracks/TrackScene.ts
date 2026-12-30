@@ -157,9 +157,15 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   const setGrassReach = addGrassTufts(scene, track);
   addPitBuilding(scene, track, materials.apron);
   addGrandstands(scene, track);
-  const city = createCity(ground);
-  addCity(scene, ground, city);
-  addTrees(scene, ground, track, city);
+  // Cenário especial (relevo, cidade, lago) só para Interlagos nesta versão.
+  if (track.id === 'interlagos') {
+    const city = createCity(ground);
+    addCity(scene, ground, city);
+    addTrees(scene, ground, track, city);
+  } else {
+    // Monza: árvores simples ao longo da pista (já em addTrees se chamada, mas sem city).
+    addTrees(scene, ground, track, []);
+  }
   addMirrorTrack(scene);
   return { setWet: materials.setWet, setGrassReach };
 }

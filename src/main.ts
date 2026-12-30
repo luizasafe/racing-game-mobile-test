@@ -13,7 +13,8 @@ import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { FrameBudget } from './diagnostics/FrameBudget';
 import { FpsDisplay } from './diagnostics/FpsDisplay';
 import { formatLapTime, LapTimer } from './racing/LapTimer';
-import { createInterlagos } from './tracks/Track';
+import { createTrack } from './tracks/Track';
+import { DEFAULT_TRACK_ID, TRACK_CONFIGS } from './tracks/trackConfigs';
 import { addTrackScene } from './tracks/TrackScene';
 import { EngineAudio } from './audio/EngineAudio';
 import { ChaseCamera } from './camera/ChaseCamera';
@@ -178,7 +179,13 @@ async function startGame() {
   sceneElement.appendChild(renderer.domElement);
 
   const atmosphere = new Atmosphere(renderer, scene);
-  const track = createInterlagos();
+  // Preferência de pista (Interlagos é o padrão e o único da carreira/campeonato).
+  let preferredTrack = DEFAULT_TRACK_ID;
+  try {
+    const saved = localStorage.getItem('racing-lab-track');
+    if (saved && saved in TRACK_CONFIGS) preferredTrack = saved;
+  } catch { /* sem armazenamento */ }
+  const track = createTrack(preferredTrack);
   const ground = addTrackScene(scene, track, atmosphere.reflections);
   function applyGraphics() {
     atmosphere.setShadows(graphics.shadows, graphics.quality.shadowMap);
@@ -543,6 +550,16 @@ async function startGame() {
     onChange: (choice) => setWeather(choice === 'rain'),
   });
   setWeather(rainChoice?.() === 'rain');
+  raceSetup.addChoice({
+    key: 'track', label: 'Pista', initial: preferredTrack,
+    options: Object.entries(TRACK_CONFIGS).map(([id, cfg]) => [id, cfg.name]),
+    onChange: (id) => {
+      try { localStorage.setItem('racing-lab-track', id); } catch {}
+      // Troca de pista requer recarregar a cena (primeira versão).
+      if (id !== track.id) location.reload();
+    },
+  });
+
   const chosenLaps = () => Number(lapChoice());
   const resultPanel = new RaceResultPanel(sceneElement, { again: () => restartRace(), menu: () => travel(quitRace, true) });
   /** LARGAR na tela de configuração. */
@@ -589,6 +606,16 @@ async function startGame() {
       qualifyingResult = null;
       // O tempo dele depende da chuva, que só mudaria na ida ao grid.
       setWeather(rainChoice?.() === 'rain');
+  raceSetup.addChoice({
+    key: 'track', label: 'Pista', initial: preferredTrack,
+    options: Object.entries(TRACK_CONFIGS).map(([id, cfg]) => [id, cfg.name]),
+    onChange: (id) => {
+      try { localStorage.setItem('racing-lab-track', id); } catch {}
+      // Troca de pista requer recarregar a cena (primeira versão).
+      if (id !== track.id) location.reload();
+    },
+  });
+
       qualifying.start(rival.qualifyingLapMs);
       qualifyingPanel.show();
       // REINICIAR volta ao começo da volta sem perder o tempo já marcado.
@@ -651,6 +678,12 @@ async function startGame() {
       onSelect: pulseShowroomMap,
       race: (category, event) => {
         travel(() => {
+          // Carreira e campeonato ficam só em Interlagos.
+          if (track.id !== 'interlagos') {
+            try { localStorage.setItem('racing-lab-track', 'interlagos'); } catch {}
+            location.reload();
+            return;
+          }
           careerRace = { category, event };
           careerNote = null;
           careerPanel!.close();

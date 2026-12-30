@@ -136,7 +136,8 @@ export function dressShowroom(root: HTMLElement, track: Track, progress: CareerP
   const km = ((count * track.spacing) / 1000).toFixed(3).replace('.', ',');
   const map = document.createElement('div');
   map.className = 'show-map';
-  map.innerHTML = `<b><em>Interlagos</em> • ${km} km</b>
+  const trackName = track.id === 'monza' ? 'Monza' : 'Interlagos';
+  map.innerHTML = `<b><em>${trackName}</em> • ${km} km</b>
     <svg viewBox="-6 -6 ${width + 12} ${height + 12}">${neon('cyan', `${path(0, 1)}Z`)}${shares.map((from, i) =>
       `<g class="sector">${neon('warm', path(from, shares[i + 1] ?? 1) + (i === shares.length - 1 ? `L${first}` : ''))}</g>`).join('')}</svg>`;
 

@@ -1,9 +1,13 @@
 // Os três setores da volta e um cronômetro para eles. O adversário adaptativo
 // compara o jogador e ele mesmo setor a setor.
 
-/** Metro em que cada setor começa: a linha, o meio da Reta Oposta e a chegada da Junção. */
-export const SECTOR_STARTS = [0, 1000, 3130] as const;
-export const SECTORS = SECTOR_STARTS.length;
+/** Metro em que cada setor começa. Valores padrão de Interlagos; sobrescritos por pista. */
+export let SECTOR_STARTS: readonly number[] = [0, 1000, 3130];
+export const SECTORS = 3;
+
+export function setSectorStarts(starts: readonly number[]) {
+  SECTOR_STARTS = starts;
+}
 
 export const sectorAt = (meters: number) => SECTOR_STARTS.filter((start) => meters >= start).length - 1;
 
