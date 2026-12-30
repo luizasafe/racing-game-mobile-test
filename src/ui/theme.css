@@ -10,6 +10,9 @@
   --display: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --accent: #ff6a2b;
   --accent-tint: rgba(255, 106, 43, .2);
+  /* O botão laranja cheio: o principal do lobby e do campeonato. */
+  --go-fill: linear-gradient(180deg, #ff7a2e, #e4470f);
+  --go-edge: 0 0 0 1px #ffb27a, 0 0 18px rgba(255, 100, 30, .7);
   --panel: rgba(10, 14, 22, .92);
   --edge: rgba(255, 255, 255, .22);
   --line: rgba(255, 255, 255, .14);
