@@ -31,7 +31,7 @@ import type { CarVisual } from './vehicles/CarVisual';
 import { CATEGORIES, type CareerEvent, type Category } from './career/careerData';
 import { CareerProgress } from './career/CareerProgress';
 import { CareerPanel, unlockHint } from './career/CareerPanel';
-import { PLAYER, POINTS } from './career/championship';
+import { PLAYER, pointsFor } from './career/championship';
 import { teamLivery, teamOfPilot } from './racing/teams';
 import { garageView } from './career/garageCamera';
 import { Atmosphere, type TimeOfDay } from './graphics/Atmosphere';
@@ -268,7 +268,9 @@ async function startGame() {
     setWeather(careerRace ? careerRace.event.rain : online?.connected && signal ? signal.wet : chosenRain(), chosenHour());
     vehicle.reset();
     if (vehicle instanceof Gt3Vehicle) vehicle.renewTyres();
-    tyreSystem?.reset(wet);
+    // Na segunda corrida de cada pista do campeonato, todos seguem com os pneus da primeira.
+    const used = inSeason() ? careerProgress.usedTyres(careerRace!.category, wet) : null;
+    tyreSystem?.reset(wet, used?.[PLAYER]);
     vehicle.setGhost(false);
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
     // Na classificação e na tomada de tempo o jogador anda sozinho.
@@ -296,6 +298,7 @@ async function startGame() {
       pack.step = careerRace?.event.step ?? 0;
       pack.lineup = inSeason() ? seasonCar : null;
       pack.wear = inSeason();
+      pack.usedTyres = used;
       pack.setEnabled(withPack);
       pack.restart();
     }
@@ -837,7 +840,9 @@ async function startGame() {
     const { position, others } = session.summary!, order = others.map(({ name }) => name);
     order.splice(position! - 1, 0, PLAYER);
     careerProgress.finishRace(category, race, order);
-    const place = careerProgress.standings(category).findIndex(({ name }) => name === PLAYER) + 1, points = `+${POINTS[position! - 1]} ${position === 10 ? 'ponto' : 'pontos'}`;
+    if (tyreSystem && pack) careerProgress.keepTyres(category, race, wet, { ...pack.tyreLives, [PLAYER]: tyreSystem.lives });
+    const place = careerProgress.standings(category).findIndex(({ name }) => name === PLAYER) + 1, earned = pointsFor(category.championship!.races.findIndex(({ id }) => id === race.id), position! - 1);
+    const points = earned ? `+${earned} ${earned === 1 ? 'ponto' : 'pontos'}` : 'Sem pontos';
     if (careerProgress.isChampion(category)) return `${points}. Você é o campeão!`;
     return `${points} · ${place}º no campeonato`;
   }

@@ -14,7 +14,7 @@ const PAUSE = 14;
 const NEAR_AGAIN = 75;
 /** Abaixo disto o carro está rodando ou saindo do lugar: não é hora. */
 const MIN_KMH = 90;
-/** Vida do pneu em que ele avisa: quando o desgaste começa a ser sentido e na metade. Do mais gasto para o menos. */
+/** Vida do pneu em que ele avisa: quando já gastou um pouco e na metade, quando o desgaste começa a ser sentido. Do mais gasto para o menos. */
 const TYRE_CALLS: ReadonlyArray<[life: number, name: string]> = [[0.5, 'half'], [0.7, 'wear']];
 /** Uma ultrapassagem (ou posição perdida) só é novidade depois deste tempo sem outra, em segundos. */
 const PLACE_QUIET = 30;
@@ -99,7 +99,8 @@ export class RaceEngineer {
   private finished = false;
   private lastCallSaid = false;
   /** Vida do último aviso de pneu; 1 antes do primeiro. */
-  private tyresSaid = 1;
+  /** Último aviso de pneu dado; nulo até a primeira leitura da corrida. */
+  private tyresSaid: number | null = null;
   private zone = -1;
   private zoneDone = false;
   private reportedPlace: number | null = null;
@@ -184,7 +185,7 @@ export class RaceEngineer {
     this.stopSample();
     this.clock = this.quietUntil = 0;
     this.greeted = this.finished = this.lastCallSaid = this.zoneDone = false;
-    this.tyresSaid = 1;
+    this.tyresSaid = null;
     this.zone = -1;
     this.reportedPlace = this.seenPlace = this.sessionBest = this.previousLap = this.lapNews = null;
     this.gainedAt = this.lostAt = 0;
@@ -280,8 +281,10 @@ export class RaceEngineer {
       this.lapNews = null;
       return [this.pick('last', 2)];
     }
+    // Quem larga com pneu já usado sabe disso: só conta o que gastar daqui em diante.
+    this.tyresSaid ??= tyreLife === null ? null : TYRE_CALLS.find(([life]) => tyreLife <= life)?.[0] ?? 1;
     const worn = tyreLife === null ? undefined : TYRE_CALLS.find(([life]) => tyreLife <= life);
-    if (worn && worn[0] < this.tyresSaid) {
+    if (worn && worn[0] < this.tyresSaid!) {
       this.tyresSaid = worn[0];
       return [this.pick(worn[1], 2)];
     }
