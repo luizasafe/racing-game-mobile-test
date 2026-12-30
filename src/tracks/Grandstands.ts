@@ -2,11 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRandom } from './sceneTools';
 import { offsetPoint, type Track } from './Track';
+import { TRACK } from './trackConfigs';
 
 const ROWS = 10, LENGTH = 26, DEPTH = 1.5, RISE = 0.8;
 const ROOF_HEIGHT = 12.5;
-/** Arquibancadas da reta, na posição real, e as da Reta Oposta, em metros a partir da largada. */
-const STATIONS = [-56, -28, 0, 28, 62, 90, 118, 146, 174, 202, 230, 258, 760, 788, 816, 844];
 /** Fileiras de público diferentes na textura. */
 const STRIPS = 4;
 
@@ -83,16 +82,17 @@ export function addGrandstands(scene: THREE.Scene, track: Track) {
   ]));
   const roof = merge([box(back + 2.4, 0.16, LENGTH, back / 2 - 0.6, ROOF_HEIGHT, 0), box(0.12, 0.95, LENGTH, -1.8, ROOF_HEIGHT - 0.2, 0)]);
 
-  const spots = STATIONS.map((meters) => track.nodes[(Math.round(meters / track.spacing) + track.nodes.length) % track.nodes.length]);
+  const { stands, pitSide } = TRACK.scenery, side = -pitSide;
+  const groups = stands.map((stations) => stations.map((meters) => track.nodes[(Math.round(meters / track.spacing) + track.nodes.length) % track.nodes.length]));
   const place = new THREE.Object3D();
   const add = (geometry: THREE.BufferGeometry, material: THREE.Material, castShadow: boolean) => {
-    // Reta principal e Reta Oposta em grupos separados: só se desenha o que está à vista.
-    for (const group of [spots.slice(0, 12), spots.slice(12)]) {
+    // Os dois trechos em grupos separados: só se desenha o que está à vista.
+    for (const group of groups) {
       const mesh = new THREE.InstancedMesh(geometry, material, group.length);
       group.forEach((node, i) => {
-        const point = offsetPoint(node, -(node.wallRight + 4.6));
+        const point = offsetPoint(node, side * ((side === 1 ? node.wallLeft : node.wallRight) + 4.6));
         place.position.set(point.x, node.y, point.z);
-        place.rotation.y = Math.atan2(-node.tx, -node.tz);
+        place.rotation.y = Math.atan2(-node.tx, -node.tz) + (side === 1 ? Math.PI : 0);
         place.updateMatrix();
         mesh.setMatrixAt(i, place.matrix);
       });

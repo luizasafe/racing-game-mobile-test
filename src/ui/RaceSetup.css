@@ -14,6 +14,7 @@
 .setup-rows, .setup-card dl { display: flex; flex-direction: column; gap: 2px; min-height: 0; margin: 0 -10px; padding: 0 10px; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; }
 .setup-row, .setup-rows .settings-row { display: flex; align-items: center; justify-content: flex-start; gap: 14px; }
 :is(.setup-row, .setup-rows .settings-row) > span { flex: 0 0 104px; }
+.setup-row.is-off { display: none; }
 .setup-row > span { color: rgba(255, 255, 255, .8); font: 600 17px/1.1 var(--display); }
 .setup-row > div { display: flex; flex-wrap: wrap; }
 .setup-row > div { gap: 0 20px; }

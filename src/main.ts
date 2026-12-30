@@ -13,7 +13,9 @@ import { TelemetryRecorder } from './diagnostics/TelemetryRecorder';
 import { FrameBudget } from './diagnostics/FrameBudget';
 import { FpsDisplay } from './diagnostics/FpsDisplay';
 import { formatLapTime, LapTimer } from './racing/LapTimer';
-import { createInterlagos } from './tracks/Track';
+import { createTrack } from './tracks/Track';
+import { TRACK, TRACK_CONFIGS, type TrackId } from './tracks/trackConfigs';
+import { chosenTrack, switchTrack, takeResume } from './tracks/trackChoice';
 import { addTrackScene } from './tracks/TrackScene';
 import { EngineAudio } from './audio/EngineAudio';
 import { ChaseCamera } from './camera/ChaseCamera';
@@ -178,7 +180,7 @@ async function startGame() {
   sceneElement.appendChild(renderer.domElement);
 
   const atmosphere = new Atmosphere(renderer, scene);
-  const track = createInterlagos();
+  const track = createTrack(chosenTrack());
   const ground = addTrackScene(scene, track, atmosphere.reflections);
   function applyGraphics() {
     atmosphere.setShadows(graphics.shadows, graphics.quality.shadowMap);
@@ -376,6 +378,7 @@ async function startGame() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const system = navigator.userAgent.match(/(?:iPhone )?OS (\d+[_\d]*)|Android [\d.]+/);
     const report = recorder.export([
+      `Pista: ${TRACK.name}`,
       `Aparelho: ${system?.[1] ? `iOS ${system[1].replace(/_/g, '.')}` : system?.[0] ?? 'outro'} · tela ${innerWidth}×${innerHeight} @${devicePixelRatio} · render ${size.x}×${size.y} · ${renderer.info.render.triangles} triângulos, ${renderer.info.render.calls} chamadas · gráficos ${IS_COMPUTER ? 'computador' : 'celular'}, ${graphics.summary}${economy ? ' (leve)' : ''} · câmera ${cameraSwitch.inside ? 'interna' : 'externa'}${rival ? ` · adversário ${online?.connected ? 'amigos online' : rival.active ? `ligado (${rival.difficultyName})` : 'desligado'}` : ''}`,
       `Por quadro: ${budget.summary()} · placa: ${budget.graphicsCard}`,
     ]);
@@ -495,7 +498,7 @@ async function startGame() {
     garage: rival ? () => travel(() => garage.open()) : undefined,
     career: rival ? () => travel(() => openCareer()) : undefined,
     trial: rival ? () => travel(startTrial) : undefined,
-    online: rival ? () => online?.openPanel() : undefined,
+    online: rival ? () => openFriends() : undefined,
     go: () => { controls.start(); rival?.go(); pack?.go(); session.go(); },
     openSettings: () => menu.toggle(),
   });
@@ -518,6 +521,8 @@ async function startGame() {
       useCar(online?.connected ? gt3Choice() : garage.chosen);
       if (carId() !== before) lineUp();
     }
+    // Trocar de pista recarrega o jogo e derrubaria a sala.
+    raceSetup.hide('track', !!online?.connected);
     raceSetup.open();
   }
   /** Carro do modo marcado no menu, ou o da tela aberta por cima dele. */
@@ -533,6 +538,11 @@ async function startGame() {
   const raceSetup = new RaceSetup(sceneElement, {
     start: () => travel(startFromSetup),
     back: () => travel(() => raceSetup.close(), true),
+  });
+  raceSetup.addChoice<TrackId>({
+    key: 'track', label: 'Pista', initial: track.id,
+    options: Object.values(TRACK_CONFIGS).map(({ id, name }) => [id, name] as const),
+    onChange: (id) => { switchTrack(id, 'setup'); },
   });
   const lapChoice = raceSetup.addChoice({
     key: 'laps', label: 'Voltas', initial: '3',
@@ -664,9 +674,17 @@ async function startGame() {
   function inSeason() {
     return !!careerRace?.category.championship?.races.includes(careerRace.event);
   }
+  /** A sala de amigos ainda é só em Interlagos: em outra pista, o jogo recarrega nela antes. */
+  function openFriends() {
+    const open = () => { if (!switchTrack('interlagos', 'friends')) online?.openPanel(); };
+    if (raceStart.inMenu || track.id === 'interlagos') open();
+    else restartConfirm.ask(open, 'Com amigos a pista é Interlagos. A corrida de agora termina.');
+  }
   function openCareer(category: Category | null = null, tab?: 'events' | 'season') {
     // A carreira é de um jogador só; com amigos ligados, primeiro é preciso sair da sala.
     if (online?.connected) return online.openPanel();
+    // As provas são todas em Interlagos.
+    if (switchTrack('interlagos', 'career')) return;
     careerPanel!.open(category, tab);
     // Atualiza os botões de cor que acabaram de entrar na tela.
     repaintCars();
@@ -1017,7 +1035,7 @@ async function startGame() {
   menu.addAction('REINICIAR', () => { menu.toggle(); askRestart(); });
   if (rival) {
     if (online) {
-      menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); online.openPanel(); });
+      menu.addAction('CORRER COM AMIGOS', () => { menu.toggle(); openFriends(); });
     }
     menu.add('driving', settingsRow('Adversário', savedSwitch('racing-lab-rival', (on) => {
       rivalChosen = on;
@@ -1138,6 +1156,16 @@ async function startGame() {
     // O estado do desenhista muda durante a preparação; os quadros da pista vêm antes e depois, nunca no meio.
     lobby.load().catch((error: unknown) => console.warn('Lobby indisponível', error))
       .finally(() => sceneElement.classList.remove('is-lobby-loading'));
+  }
+
+  // Depois de trocar de pista, volta para a tela em que o jogador estava.
+  const resume = takeResume();
+  if (resume) {
+    const mode = { setup: 'race', career: 'career', friends: 'online' }[resume];
+    raceStart.row.jump(mode);
+    if (resume === 'setup') openSetup();
+    else if (resume === 'career') openCareer();
+    else openFriends();
   }
 
   statusElement.textContent = 'Pronto para pilotar';

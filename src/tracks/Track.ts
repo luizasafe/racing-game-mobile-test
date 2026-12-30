@@ -1,6 +1,7 @@
-import { SECTOR_STARTS } from '../racing/SectorClock';
 import type { TrackGate } from '../racing/LapTimer';
 import { INTERLAGOS_CENTERLINE } from './interlagosData';
+import { MONZA_CENTERLINE } from './monzaData';
+import { TRACK, useTrackConfig, type TrackId } from './trackConfigs';
 
 export interface TrackNode {
   x: number;
@@ -31,7 +32,7 @@ export interface WallSegment {
 }
 
 export interface Track {
-  id: string;
+  id: TrackId;
   nodes: TrackNode[];
   /** Distância média entre nós, em metros. */
   spacing: number;
@@ -121,8 +122,12 @@ function computeWalls(nodes: TrackNode[], side: 1 | -1) {
     .map((distance, i) => Math.max(distance, half(nodes[i]) + 1.2));
 }
 
-export function createInterlagos(): Track {
-  const points = refine(parseCenterline(INTERLAGOS_CENTERLINE));
+const CENTERLINES: Record<TrackId, string> = { interlagos: INTERLAGOS_CENTERLINE, monza: MONZA_CENTERLINE };
+
+/** Monta a pista e passa a valer a configuração dela (`TRACK`). */
+export function createTrack(id: TrackId): Track {
+  useTrackConfig(id);
+  const points = refine(parseCenterline(CENTERLINES[id]));
   const count = points.length;
   const heading = points.map((_, i) => {
     const a = points[wrap(i - 1, count)], b = points[wrap(i + 1, count)];
@@ -189,11 +194,11 @@ export function createInterlagos(): Track {
   };
   const spawnNode = nodes[wrap(-Math.round(30 / spacing), count)];
   return {
-    id: 'interlagos',
+    id,
     nodes, spacing, roadVertices, roadIndices, vergeVertices, vergeIndices, walls,
     finish: gate(0),
-    checkpoints: SECTOR_STARTS.slice(1).map((meters) => gate(Math.round(meters / spacing))),
-    gateHalfWidth: 12,
+    checkpoints: TRACK.sectorStarts.slice(1).map((meters) => gate(Math.round(meters / spacing))),
+    gateHalfWidth: TRACK.gateHalfWidth,
     spawn: {
       x: spawnNode.x, y: spawnNode.y, z: spawnNode.z,
       yaw: Math.atan2(-spawnNode.tx, -spawnNode.tz), pitch: Math.atan(spawnNode.grade),

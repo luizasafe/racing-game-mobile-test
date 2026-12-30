@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.109.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.110.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -26,7 +26,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Escolha no `RaceSetup` → classificação opcional (`src/racing/Qualifying.ts`) → luzes de largada (`src/ui/RaceStart.ts`).
 - Corrida com voltas e posições: `src/racing/RaceSession.ts` (lugar do grid em `startPosition`, lido no primeiro quadro andando). Resultado, com a linha "Posições" (some quando a largada é lado a lado): `src/ui/RaceResultPanel.ts`. Quando o jogador vence, confete CSS leve cai por ~4 s e some sozinho (sem canvas ou Three.js).
 - Cronômetro de voltas e setores: `src/racing/LapTimer.ts` (também os tempos, as cores e os recordes de setor mostrados na tela), `SectorClock.ts`, `SectorProfile.ts` (setores do adversário adaptativo).
-- Radar de velocidade no fim da reta principal: passagem e recorde em `src/racing/speedTrap.ts` (distância em `SPEED_TRAP_METERS`), aviso em `src/ui/SpeedTrapPanel.ts`, placa na pista em `src/tracks/TrackScene.ts`.
+- Radar de velocidade no fim da reta principal: passagem e recorde em `src/racing/speedTrap.ts` (distância em `speedTrap`, de `trackConfigs.ts`), aviso em `src/ui/SpeedTrapPanel.ts`, placa na pista em `src/tracks/TrackScene.ts`.
 - Posição na pista (metros desde a linha): `src/racing/trackPosition.ts`.
 - Tomada de tempo sozinho ou com um amigo como fantasma: `src/racing/TimeTrial.ts`, `trialHistory.ts`.
 - Flashback (voltar até 10 s, 3 usos): `src/racing/Flashback.ts` (pontos guardados e fases) e `src/ui/FlashbackPanel.ts` (botão, barra e contagem). O que volta é juntado em `takeMoment` (`main.ts`): cada parte com estado de corrida tem um `remember()`. Campo novo que muda durante a corrida precisa entrar no `remember()` da classe dele. Onde vale: `flashbackAllowed` (`main.ts`).
@@ -69,7 +69,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Ligação ao jogo: `src/audio/EngineAudio.ts` (lê o estado do carro, não muda a física).
 - Motor e síntese: `src/audio/engineSynth.ts`, `Gt3Sound.ts`. Marchas: `src/audio/gearbox.ts`.
 - Motores dos Novatos: `engineFor` e `NOVICE_ENGINES` em `engineSynth.ts` (perfil por carro: cilindros, escapamento, ruído, turbo). Motores dos GT3: `GT3_ENGINES` no mesmo arquivo (`gt3` = V8 de virabrequim cruzado, `velkaro` = V8 de plano reto, `lacerta` = seis cilindros opostos); o id do perfil também é a chave do cache de laços. Troca ao escolher o carro: `EngineAudio.setCarEngine`, chamado em `useCar` (`main.ts`).
-- Engenheiro de rádio (o que fala, quando e onde pode começar: `ZONES`; volume, limitador e fala de amostra também): `src/audio/RaceEngineer.ts`; alimentado em `main.ts` (`engineAudio.engineer.update`). Falas em `src/audio/engineer/voice.bin` (um MP3 atrás do outro) com o índice `voice.json`, gerados fora do jogo pelo `pack.py` em `audio/engenheiro/fonte`, na pasta do projeto.
+- Engenheiro de rádio (o que fala, quando e onde pode começar: `radioZones`, de `trackConfigs.ts`; volume, limitador e fala de amostra também): `src/audio/RaceEngineer.ts`; alimentado em `main.ts` (`engineAudio.engineer.update`). Falas em `src/audio/engineer/voice.bin` (um MP3 atrás do outro) com o índice `voice.json`, gerados fora do jogo pelo `pack.py` em `audio/engenheiro/fonte`, na pasta do projeto.
 - Chuva: `src/audio/RainSound.ts`.
 - Restaurar som padrão (botão em Configurações > Som, ligado em `main.ts`): cada parte tem `restoreDefault()` (ou `restoreDefaultVolume()` em `EngineAudio.ts`).
 - Sons dos menus (passar, trocar de aba, confirmar; sintetizados, sem arquivo): `src/audio/MenuSounds.ts`. Ligados em `main.ts` (`menuSounds.listen`, com a tela aberta); o controle chama `move` e `tab` em `navigate` e `tab`; o volume tem linha em Configurações > Som. Só tocam dentro das telas dos menus e, no iPhone, só no toque (o passar é do mouse).
@@ -111,11 +111,14 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Corrida online e largada comum: `src/online/OnlineRace.ts`. Carro do amigo: `FriendCar.ts`.
 
 ## Pista
-- Traçado de Interlagos (dados): `src/tracks/interlagosData.ts`. Montagem: `Track.ts` (`createInterlagos`).
+- O que muda de uma pista para outra (setores, radar, trechos do engenheiro, ritmo medido dos adversários, boxes, arquibancadas, árvores): `src/tracks/trackConfigs.ts`. A pista carregada é `TRACK`. Pista nova: um arquivo de traçado, uma entrada em `TRACK_CONFIGS` e uma linha em `CENTERLINES` (`Track.ts`); depois, medir o ritmo em simulação.
+- Traçados (dados): `interlagosData.ts` e `monzaData.ts`. Montagem: `Track.ts` (`createTrack`).
+- Escolha da pista: linha "Pista" do `RaceSetup` (`main.ts`) e `src/tracks/trackChoice.ts`. Trocar recarrega o jogo e volta à mesma tela (`switchTrack`). Carreira e corrida com amigos são só em Interlagos: abrir uma delas em outra pista troca sozinho.
+- Chave salva que não leva o nome da pista passa por `trackKey`; em Interlagos a chave não muda.
 - Cena da pista: `src/tracks/TrackScene.ts`, `ribbon.ts`, `mirrorTrack.ts`.
-- Arredores, árvores, arquibancadas, box: `Surroundings.ts`, `Trees.ts`, `Grandstands.ts`, `Trackside.ts`.
+- Arredores, árvores, arquibancadas, box: `Surroundings.ts`, `Trees.ts`, mata no horizonte `Forest.ts`, `Grandstands.ts`, `Trackside.ts`.
 - Ferramentas de cena: `sceneTools.ts`.
-- Setores: `src/racing/SectorClock.ts` (inícios em `SECTOR_STARTS`).
+- Setores: `src/racing/SectorClock.ts` (inícios em `sectorStarts`, de `trackConfigs.ts`).
 
 ## Dados salvos no aparelho (localStorage)
 - Volume: `racing-lab-volume` (`EngineAudio.ts`). Volume dos menus: `racing-lab-menu-sound-volume` (`MenuSounds.ts`).
@@ -130,9 +133,10 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Dificuldade: `racing-lab-difficulty` (`Difficulty.ts`).
 - Recorde do radar: `racing-lab-speed-trap-<pista>` (mais o carro fora dos GT3 e `-chuva`), montado em `main.ts` (`trapKey`).
 - Melhor volta: `LapTimer.ts` (chave própria, definida no construtor). Recorde de cada setor: a mesma chave com `-sectors` no fim.
+- Pista escolhida: `racing-lab-race-track` (`trackChoice.ts`).
 - Setores e adversário: `racing-lab-sectors-v1` (`SectorProfile.ts`).
 - Carreira: `racing-lab-career-v1` (`CareerProgress.ts`).
-- Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`).
+- Tomada de tempo: `racing-lab-time-trial-v1` (`trialHistory.ts`); fora de Interlagos, com `-<pista>` no fim, como a dos setores.
 - Voz de carro ao lado ligada ou não: `racing-lab-spotter`.
 - Radar de carros próximos ligado ou não: `racing-lab-proximity`.
 - Engenheiro de rádio ligado ou não: `racing-lab-engineer`; volume da voz: `racing-lab-engineer-level`.

@@ -1,14 +1,13 @@
 import VOICE_URL from './engineer/voice.bin?url';
 import INDEX from './engineer/voice.json';
+import { TRACK } from '../tracks/trackConfigs';
 
 // O engenheiro de rádio. As falas são gravadas (voz Joel, ElevenLabs) e têm só os agudos realçados: voice.bin é um MP3 atrás do outro, e voice.json diz onde cada um começa. Os arquivos são
 // gerados fora do jogo (audio/engenheiro/fonte, na pasta do projeto).
-// Ele só começa uma fala em reta, sem o jogador frear, e a primeira é na Reta Oposta da volta 1.
+// Ele só começa uma fala em reta, sem o jogador frear, e a primeira é no primeiro trecho de `radioZones` (`trackConfigs.ts`), na volta 1.
 
 const CLIPS = INDEX as unknown as Record<string, [start: number, length: number]>;
 
-/** Trechos onde ele pode começar a falar, em metros desde a linha: Reta Oposta e reta dos boxes. */
-const ZONES: ReadonlyArray<[from: number, to: number]> = [[780, 1000], [3725, 4050]];
 /** Descanso entre o fim de uma fala e o começo da próxima, em segundos. */
 const PAUSE = 14;
 /** O mesmo aviso de carro perto não se repete antes disto, em segundos. */
@@ -223,14 +222,14 @@ export class RaceEngineer {
     }
 
     const at = ((state.meters % state.trackLength) + state.trackLength) % state.trackLength;
-    const zone = state.meters > 0 ? ZONES.findIndex(([from, to]) => at >= from && at <= to) : -1;
+    const zone = state.meters > 0 ? TRACK.radioZones.findIndex(([from, to]) => at >= from && at <= to) : -1;
     if (zone !== this.zone) {
       this.zone = zone;
       this.zoneDone = false;
     }
     if (zone < 0 || this.zoneDone || this.speaking || this.clock < this.quietUntil) return;
     if (state.braking || state.speedKmh < MIN_KMH) return;
-    // A primeira fala é sempre na Reta Oposta.
+    // A primeira fala é sempre no primeiro trecho.
     if (!this.greeted && zone !== 0) return;
     const message = this.choose(state);
     if (!message) return;

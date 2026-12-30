@@ -1,7 +1,7 @@
 import './showroom.css';
 import { CATEGORIES } from '../career/careerData';
 import type { CareerProgress } from '../career/CareerProgress';
-import { SECTOR_STARTS } from '../racing/SectorClock';
+import { TRACK } from '../tracks/trackConfigs';
 import { CARS, isGt3, type CarId } from '../physics/carSpecs';
 import type { Track } from '../tracks/Track';
 
@@ -131,12 +131,12 @@ export function dressShowroom(root: HTMLElement, track: Track, progress: CareerP
   const path = (from: number, to: number) => 'M' + points.slice(Math.floor(from * count), Math.ceil(to * count))
     .map((node) => `${((node.x - minX) * scale).toFixed(1)} ${((node.z - minZ) * scale).toFixed(1)}`).join('L');
   /** Onde cada setor começa, em fração da volta. */
-  const shares = SECTOR_STARTS.map((meters) => meters / (count * track.spacing));
+  const shares = TRACK.sectorStarts.map((meters) => meters / (count * track.spacing));
   const first = path(0, 1 / count).slice(1).split('L')[0];
   const km = ((count * track.spacing) / 1000).toFixed(3).replace('.', ',');
   const map = document.createElement('div');
   map.className = 'show-map';
-  map.innerHTML = `<b><em>Interlagos</em> • ${km} km</b>
+  map.innerHTML = `<b><em>${TRACK.name}</em> • ${km} km</b>
     <svg viewBox="-6 -6 ${width + 12} ${height + 12}">${neon('cyan', `${path(0, 1)}Z`)}${shares.map((from, i) =>
       `<g class="sector">${neon('warm', path(from, shares[i + 1] ?? 1) + (i === shares.length - 1 ? `L${first}` : ''))}</g>`).join('')}</svg>`;
 

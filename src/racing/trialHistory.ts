@@ -1,4 +1,6 @@
-// As voltas da tomada de tempo, guardadas só neste aparelho.
+// As voltas da tomada de tempo, guardadas só neste aparelho, uma lista por pista.
+
+import { trackKey } from '../tracks/trackConfigs';
 
 export interface TrialLap {
   ms: number;
@@ -24,7 +26,7 @@ export class TrialHistory {
 
   constructor() {
     try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+      const stored = JSON.parse(localStorage.getItem(trackKey(STORAGE_KEY)) ?? 'null');
       if (Array.isArray(stored?.laps)) this.laps = stored.laps.filter(isLap).slice(0, KEPT);
       for (const key of ['dry', 'rain'] as const) if (Number.isFinite(stored?.best?.[key])) this.best[key] = stored.best[key];
     } catch { /* armazenamento bloqueado ou estragado: começa vazio */ }
@@ -56,7 +58,7 @@ export class TrialHistory {
 
   private save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ laps: this.laps, best: this.best }));
+      localStorage.setItem(trackKey(STORAGE_KEY), JSON.stringify({ laps: this.laps, best: this.best }));
     } catch { /* vale só nesta visita */ }
   }
 }

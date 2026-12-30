@@ -3,6 +3,7 @@ import {
   INTERLAGOS_BUILDINGS, INTERLAGOS_LAKE, INTERLAGOS_TERRAIN,
 } from './interlagosData';
 import { offsetPoint, type Track, type TrackNode } from './Track';
+import { TRACK } from './trackConfigs';
 import { createRandom, smoothstep } from './sceneTools';
 
 /** Largura plana ao lado do muro antes de o chão seguir o relevo natural. */
@@ -10,13 +11,27 @@ const SHOULDER = 4;
 const PADDOCK = 48;
 const BLEND = 40;
 const CELL = 14;
-/** Trecho dos boxes, em metros a partir da largada, do lado esquerdo. */
+/** Trecho dos boxes, em metros a partir da largada; o lado é `pitSide`, da pista. */
 export const PIT = { from: 4, to: 288 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+interface Terrain { x: number; y: number; width: number; depth: number; cell: number; height(x: number, z: number): number }
+/** Chão plano em volta de uma pista sem altitudes: margem e lado de cada quadrado, em metros. */
+const FLAT = { margin: 300, cell: 20 };
+
+function createTerrain(track: Track): Terrain {
+  if (track.id !== 'interlagos') {
+    const xs = track.nodes.map(({ x }) => x), ys = track.nodes.map(({ z }) => -z), { margin, cell } = FLAT;
+    const x = Math.min(...xs) - margin, y = Math.min(...ys) - margin;
+    return { x, y, width: Math.max(...xs) + margin - x, depth: Math.max(...ys) + margin - y, cell, height: () => 0 };
+  }
+  const { x, y, step, columns, rows } = INTERLAGOS_TERRAIN;
+  return { x, y, width: (columns - 1) * step, depth: (rows - 1) * step, cell: CELL, height: interlagosHeights() };
+}
+
 /** Relevo natural, da grade de altitudes. Fora dela, repete a borda. */
-function createTerrain() {
+function interlagosHeights() {
   const { x: x0, y: y0, step, columns, rows, heights } = INTERLAGOS_TERRAIN;
   const values = heights.trim().split(/\s+/).map((value) => Number(value) / 10);
   return (x: number, z: number) => {
@@ -51,7 +66,7 @@ function createProbe(track: Track) {
       const distance = Math.sqrt(dx * dx + dz * dz) - (left ? node.wallLeft : node.wallRight);
       if (distance < gap) {
         gap = distance;
-        shoulder = left && i <= pitEnd ? PADDOCK : SHOULDER;
+        shoulder = left === (TRACK.scenery.pitSide === 1) && i <= pitEnd ? PADDOCK : SHOULDER;
       }
       const near = Math.max(distance, 0.5);
       const weight = 1 / (near * near * near * near);
@@ -63,19 +78,19 @@ function createProbe(track: Track) {
 
 /** Terreno: malha geral, mais uma faixa que liga cada muro ao relevo em volta. */
 export function addTerrain(scene: THREE.Scene, track: Track, material: THREE.Material): Ground {
-  const terrain = createTerrain(), probe = createProbe(track);
+  const terrain = createTerrain(track), hasCity = track.id === 'interlagos', probe = createProbe(track);
   const blended = (x: number, z: number, { gap, road, shoulder }: Probe) =>
-    lerp(road, terrain(x, z), smoothstep(shoulder, shoulder + BLEND, gap));
+    lerp(road, terrain.height(x, z), smoothstep(shoulder, shoulder + BLEND, gap));
 
   const grass = new THREE.Color(0xffffff), town = new THREE.Color(0xd8b8a8);
   const positions: number[] = [], uvs: number[] = [], colors: number[] = [], indices: number[] = [];
   const color = new THREE.Color(), random = createRandom(11);
   const vertex = (x: number, y: number, z: number, gap: number) => {
-    color.copy(grass).lerp(town, smoothstep(110, 210, gap)).multiplyScalar(0.9 + random() * 0.14);
+    color.copy(grass).lerp(town, hasCity ? smoothstep(110, 210, gap) : 0).multiplyScalar(0.9 + random() * 0.14);
     positions.push(x, y, z); uvs.push(x, z); colors.push(color.r, color.g, color.b);
   };
 
-  const lake = parsePairs(INTERLAGOS_LAKE.outline);
+  const lake = hasCity ? parsePairs(INTERLAGOS_LAKE.outline) : [];
   const inLake = (x: number, z: number) => {
     let inside = false;
     for (let i = 0, j = lake.length - 1; i < lake.length; j = i++) {
@@ -85,14 +100,13 @@ export function addTerrain(scene: THREE.Scene, track: Track, material: THREE.Mat
     return inside;
   };
 
-  const { x: x0, y: y0, step, columns: dataColumns, rows: dataRows } = INTERLAGOS_TERRAIN;
   const axis = (from: number, length: number) => {
-    const count = Math.round(length / CELL);
+    const count = Math.round(length / terrain.cell);
     // Duas fileiras largas a mais em cada ponta, para o chão ir até a neblina.
     return [from - 900, from - 300, ...Array.from({ length: count + 1 }, (_, i) => from + (i * length) / count),
       from + length + 300, from + length + 900];
   };
-  const xs = axis(x0, (dataColumns - 1) * step), ys = axis(y0, (dataRows - 1) * step);
+  const xs = axis(terrain.x, terrain.width), ys = axis(terrain.y, terrain.depth);
   const natural: number[] = [];
   for (const y of ys) for (const x of xs) {
     const z = -y, p = probe(x, z);
@@ -114,7 +128,7 @@ export function addTerrain(scene: THREE.Scene, track: Track, material: THREE.Mat
     for (let i = 0; i <= count; i += 2) {
       const node = track.nodes[i % count];
       const wall = side === 1 ? node.wallLeft : node.wallRight;
-      const flat = side === 1 && i % count <= PIT.to / track.spacing ? PADDOCK : SHOULDER;
+      const flat = side === TRACK.scenery.pitSide && i % count <= PIT.to / track.spacing ? PADDOCK : SHOULDER;
       // Entre dois trechos vizinhos, cada faixa passa pouco do meio do caminho.
       const reach = (wanted: number) => {
         let free = 0;
@@ -163,17 +177,21 @@ export function addTerrain(scene: THREE.Scene, track: Track, material: THREE.Mat
   mesh.receiveShadow = true;
   scene.add(mesh);
 
+  if (lake.length) addLake(scene, lake);
+
+  return {
+    height: (x, z) => blended(x, z, probe(x, z)),
+    gap: (x, z) => probe(x, z).gap,
+  };
+}
+
+function addLake(scene: THREE.Scene, lake: THREE.Vector2[]) {
   const water = new THREE.Mesh(
     new THREE.ShapeGeometry(new THREE.Shape(lake)).rotateX(-Math.PI / 2),
     new THREE.MeshPhongMaterial({ color: 0x3f5d68, specular: 0xbfd0da, shininess: 60 }),
   );
   water.position.y = INTERLAGOS_LAKE.level;
   scene.add(water);
-
-  return {
-    height: (x, z) => blended(x, z, probe(x, z)),
-    gap: (x, z) => probe(x, z).gap,
-  };
 }
 
 function parsePairs(text: string) {
@@ -355,7 +373,8 @@ function garageTexture() {
 /** Boxes ao longo da reta e a passarela que cruza a pista antes do S do Senna. */
 export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.Material) {
   const first = Math.round(PIT.from / track.spacing), last = Math.round(PIT.to / track.spacing);
-  const setback = 12, depth = 17, height = 9.5;
+  const setback = 12, depth = 17, height = 9.5, side = TRACK.scenery.pitSide;
+  const wall = (node: TrackNode) => (side === 1 ? node.wallLeft : node.wallRight);
   const strip = (
     a: { lateral: number; y: number }, b: { lateral: number; y: number }, material: THREE.Material, inMeters = false,
   ) => {
@@ -363,13 +382,16 @@ export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.
     for (let i = first; i <= last; i += 2) {
       const node = track.nodes[i];
       for (const [k, { lateral, y }] of [a, b].entries()) {
-        const point = offsetPoint(node, node.wallLeft + lateral);
+        const point = offsetPoint(node, side * (wall(node) + lateral));
         position.push(point.x, node.y + y, point.z);
         if (inMeters) uv.push(point.x, point.z);
-        else uv.push(((i - first) * track.spacing) / (7 * GARAGES), k);
+        // Do lado direito a textura corre ao contrário, para os letreiros não saírem espelhados.
+        else uv.push((side * (i - first) * track.spacing) / (7 * GARAGES), k);
       }
       const n = position.length / 3 - 2;
-      if (i + 2 <= last) index.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+      if (i + 2 > last) continue;
+      if (side === 1) index.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+      else index.push(n, n + 2, n + 1, n + 1, n + 2, n + 3);
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
@@ -398,7 +420,7 @@ export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.
   };
   for (const index of [first, last - ((last - first) % 2)]) {
     const node = track.nodes[index];
-    upright(node, node.wallLeft + setback + depth / 2, height / 2, [depth, height, 0.4]);
+    upright(node, side * (wall(node) + setback + depth / 2), height / 2, [depth, height, 0.4]);
   }
   const bridge = track.nodes[Math.round(300 / track.spacing)];
   const left = bridge.wallLeft + 3, right = bridge.wallRight + 3;

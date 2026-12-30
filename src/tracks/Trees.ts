@@ -3,11 +3,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Block, Ground } from './Surroundings';
 import { createRandom } from './sceneTools';
 import type { Track } from './Track';
+import { TRACK } from './trackConfigs';
 
 // Árvores com folhagem recortada. Cada tipo é uma malha só, repetida em grupos
 // por região, para o aparelho desenhar apenas as que estão à vista.
 
-const TREES = 900;
 const REGION = 170;
 const LEAF_SIZE = 256;
 
@@ -123,16 +123,18 @@ function foliageMaterial() {
 
 export function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city: Block[]) {
   const random = createRandom(1940), { nodes } = track;
+  const { trees: { count: wanted, spread }, stands: [, otherStands] } = TRACK.scenery;
   interface Spot { x: number; z: number; kind: number; scale: number }
   const regions = new Map<string, Spot[]>();
   let planted = 0;
-  const oppositeStands = [740, 865].map((meters) => Math.round(meters / track.spacing));
+  // Do começo do primeiro módulo ao fim do último, com folga.
+  const farStands = [otherStands[0] - 20, otherStands[otherStands.length - 1] + 21].map((meters) => Math.round(meters / track.spacing));
   const plant = (x: number, z: number, kind: number) => {
     const gap = ground.gap(x, z);
     if (gap < 13 || gap > 210) return;
     // A área dos boxes e das arquibancadas fica livre.
     if (nodes.slice(0, 150).some((other) => Math.hypot(other.x - x, other.z - z) < 75)) return;
-    if (nodes.slice(...oppositeStands).some((other) => Math.hypot(other.x - x, other.z - z) < 42)) return;
+    if (nodes.slice(...farStands).some((other) => Math.hypot(other.x - x, other.z - z) < 42)) return;
     if (city.some((block) => Math.hypot(block.x - x, block.z - z) < Math.max(block.width, block.depth) / 2 + 4)) return;
     const key = `${kind}:${Math.floor(x / REGION)}:${Math.floor(z / REGION)}`;
     const list = regions.get(key) ?? [];
@@ -140,9 +142,9 @@ export function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city:
     list.push({ x, z, kind, scale: 0.75 + random() * 0.65 });
     planted++;
   };
-  for (let attempt = 0; attempt < 1500 && planted < TREES; attempt++) {
+  for (let attempt = 0; attempt < 1500 && planted < wanted; attempt++) {
     const node = nodes[Math.floor(random() * nodes.length)];
-    const x = node.x + (random() * 2 - 1) * 210, z = node.z + (random() * 2 - 1) * 210;
+    const x = node.x + (random() * 2 - 1) * spread, z = node.z + (random() * 2 - 1) * spread;
     // Bosques de um mesmo tipo, com algumas árvores soltas.
     const kind = Math.floor(random() * 3), group = random() < 0.4 ? 1 : 3 + Math.floor(random() * 9);
     for (let i = 0; i < group; i++) {

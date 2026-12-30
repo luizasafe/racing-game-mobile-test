@@ -60,6 +60,11 @@ export class RaceSetup {
     this.parent.classList.remove('is-race-setup');
   }
 
+  /** Esconde (ou mostra) uma linha feita com `addChoice`. */
+  hide(key: string, hidden: boolean) {
+    this.rows.querySelector<HTMLElement>(`[data-key="${key}"]`)?.classList.toggle('is-off', hidden);
+  }
+
   /** Uma linha pronta, com o próprio controle. */
   add(element: HTMLElement) {
     this.rows.append(element);
@@ -76,6 +81,7 @@ export class RaceSetup {
 
     const row = document.createElement('div');
     row.className = 'setup-row';
+    row.dataset.key = key;
     const name = document.createElement('span');
     name.textContent = label;
     const group = document.createElement('div');

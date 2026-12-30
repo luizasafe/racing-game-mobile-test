@@ -3,6 +3,7 @@ import { NOT_IN_MIRRORS } from '../graphics/layers';
 import { createRandom } from './sceneTools';
 import { ribbon, type Offset } from './ribbon';
 import { offsetPoint, WALL_THICKNESS, type Track, type TrackNode } from './Track';
+import { TRACK } from './trackConfigs';
 
 // O que fica na beira da pista: muros com faixas pintadas, alambrado, pneus nas
 // saídas de curva e tufos de grama. As marcas nas placas são fictícias.
@@ -89,10 +90,11 @@ function tyresTexture() {
 
 export function addBarriers(scene: THREE.Scene, track: Track, brakingZones: number[]) {
   const { nodes, spacing } = track, count = nodes.length;
+  const { pitSide, fences } = TRACK.scenery;
   const double = { side: THREE.DoubleSide };
   const near = (index: number, from: number, to: number) => {
     // Distância com sinal até a largada, em metros.
-    const meters = (index > count / 2 ? index - count : index) * spacing;
+    const meters = (index * spacing > (from + to) / 2 + (count * spacing) / 2 ? index - count : index) * spacing;
     return meters >= from && meters <= to;
   };
   // Lado de fora das freadas fortes: ali entram pneus e alambrado.
@@ -125,7 +127,7 @@ export function addBarriers(scene: THREE.Scene, track: Track, brakingZones: numb
     add(ribbon(track, wall(WALL_THICKNESS), wall(WALL_THICKNESS + 0.001), -0.4, undefined, undefined, WALL_HEIGHT), capMaterial, true);
 
     const fenced = (_: TrackNode, index: number) => escape.has(`${side}:${index}`)
-      || (side === -1 && (near(index, -130, 330) || near(index, 735, 880)));
+      || (side === -pitSide && fences.some(([from, to]) => near(index, from, to)));
     const fence = add(ribbon(track, wall(0.3), wall(0.3), WALL_HEIGHT, fenced, undefined, FENCE_TOP, along(1.3, 2)), fenceMaterial);
     // Antes das marcas de pneu e da fumaça.
     fence.renderOrder = 0.2;

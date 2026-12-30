@@ -1,11 +1,11 @@
 // Os três setores da volta e um cronômetro para eles. O adversário adaptativo
 // compara o jogador e ele mesmo setor a setor.
 
-/** Metro em que cada setor começa: a linha, o meio da Reta Oposta e a chegada da Junção. */
-export const SECTOR_STARTS = [0, 1000, 3130] as const;
-export const SECTORS = SECTOR_STARTS.length;
+import { TRACK } from '../tracks/trackConfigs';
 
-export const sectorAt = (meters: number) => SECTOR_STARTS.filter((start) => meters >= start).length - 1;
+export const SECTORS = 3;
+
+export const sectorAt = (meters: number) => TRACK.sectorStarts.filter((start) => meters >= start).length - 1;
 
 /** Entrou no setor mais devagar que isto (largada, rodada): o tempo não diz o ritmo dele. */
 const ROLLING_KMH = 120;
