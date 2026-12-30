@@ -1,3 +1,8 @@
+## [0.106.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- No lobby, o carro gira no palco a cada troca de modo, junto com a mudança do céu.
+
 ## [0.105.1] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
