@@ -5,9 +5,9 @@ const GRAVITY = 9.81;
 
 export type HatchId = 'trovao' | 'solenne' | 'bravor' | 'agata' | 'faisca';
 /** Os GT3 têm a mesma mecânica e o mesmo som; só a carroceria muda. */
-export type Gt3Id = 'gt3' | 'velkaro' | 'lacerta' | 'carmim';
+export type Gt3Id = 'gt3' | 'velkaro' | 'lacerta' | 'carmim' | 'vespera';
 export type CarId = Gt3Id | HatchId;
-export const isGt3 = (id: CarId): id is Gt3Id => id === 'gt3' || id === 'velkaro' || id === 'lacerta' || id === 'carmim';
+export const isGt3 = (id: CarId): id is Gt3Id => id === 'gt3' || id === 'velkaro' || id === 'lacerta' || id === 'carmim' || id === 'vespera';
 
 export interface CarSpec {
   id: CarId;
@@ -272,5 +272,5 @@ function carModel(spec: CarSpec) {
 }
 
 export const CARS: Record<CarId, CarModel> = {
-  gt3: carModel(GT3), velkaro: carModel({ ...GT3, id: 'velkaro' }), lacerta: carModel({ ...GT3, id: 'lacerta' }), carmim: carModel({ ...GT3, id: 'carmim' }), trovao: carModel(TROVAO), solenne: carModel(SOLENNE), bravor: carModel(BRAVOR), agata: carModel(AGATA), faisca: carModel(FAISCA),
+  gt3: carModel(GT3), velkaro: carModel({ ...GT3, id: 'velkaro' }), lacerta: carModel({ ...GT3, id: 'lacerta' }), carmim: carModel({ ...GT3, id: 'carmim' }), vespera: carModel({ ...GT3, id: 'vespera' }), trovao: carModel(TROVAO), solenne: carModel(SOLENNE), bravor: carModel(BRAVOR), agata: carModel(AGATA), faisca: carModel(FAISCA),
 };
