@@ -1,5 +1,7 @@
 import type { RaceResult } from '../racing/RaceSession';
 import type { CarId } from '../physics/carSpecs';
+import { readSetup, type Setup } from '../physics/carSetup';
+import { isTrackId, type TrackId } from '../tracks/trackConfigs';
 import { PILOT_NAMES } from '../racing/RivalPack';
 import { PLAYER, standingsAfter } from './championship';
 import type { TimeOfDay } from '../graphics/Atmosphere';
@@ -61,6 +63,8 @@ interface Stored {
   /** Campeonato de cada categoria que tem um. */
   seasons: Partial<Record<CategoryId, SeasonRecord>>;
   options?: SeasonOptions;
+  /** O acerto do carro em cada pista do campeonato. */
+  setups?: Partial<Record<TrackId, Setup>>;
 }
 
 const STORAGE_KEY = 'racing-lab-career-v1';
@@ -72,6 +76,7 @@ export class CareerProgress {
   private readonly results: Record<string, EventRecord> = {};
   private readonly seasons: Stored['seasons'] = {};
   private options: SeasonOptions = { weather: 'random', time: 'random' };
+  private readonly setups: Partial<Record<TrackId, Setup>> = {};
 
   constructor() {
     try {
@@ -98,6 +103,7 @@ export class CareerProgress {
       const { weather, time } = stored?.options ?? {} as Partial<SeasonOptions>;
       if (WEATHER_OPTIONS.some(([id]) => id === weather)) this.options.weather = weather!;
       if (TIME_OPTIONS.some(([id]) => id === time)) this.options.time = time!;
+      for (const [track, setup] of Object.entries(stored?.setups ?? {})) if (isTrackId(track)) this.setups[track] = readSetup(setup);
     } catch { /* sem armazenamento ou dado estragado: carreira do começo */ }
   }
 
@@ -165,6 +171,16 @@ export class CareerProgress {
     this.save();
   }
 
+  /** Acerto do carro numa pista; vale para as corridas do campeonato nela. */
+  setupOf(track: TrackId): Setup {
+    return this.setups[track] ?? readSetup(null);
+  }
+
+  setSetup(track: TrackId, setup: Setup) {
+    this.setups[track] = setup;
+    this.save();
+  }
+
   /** Chuva e horário da corrida: o que o ajuste fixar e, no aleatório, o sorteio da temporada. */
   skyOf(category: Category, index: number): Sky {
     const season = this.seasonOf(category), count = category.championship!.races.length;
@@ -228,7 +244,7 @@ export class CareerProgress {
 
   private save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ category: this.last, cars: this.cars, results: this.results, seasons: this.seasons, options: this.options } satisfies Stored));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ category: this.last, cars: this.cars, results: this.results, seasons: this.seasons, options: this.options, setups: this.setups } satisfies Stored));
     } catch { /* vale só nesta visita */ }
   }
 }

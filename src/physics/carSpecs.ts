@@ -24,6 +24,8 @@ export interface CarSpec {
   suspension: { height: number; travel: number; spring: number; damper: number };
   tyre: {
     front: number; rear: number; loadSensitivity: number; peakSlip: number; shape: number; kerb: number; grass: number;
+    /** Do acerto do carro: desgaste e calor em relação ao normal, e resistência ao rolar. */
+    wear?: number; heat?: number; rolling?: number;
   };
   aero: { downforce: number; drag: number; balanceZ: number };
   engine: {
@@ -38,9 +40,12 @@ export interface CarSpec {
     curve: number[][];
   };
   gearTops: number[];
+  /** Do acerto das marchas: força a mais ou a menos na saída das curvas e no fim da reta (veja `pullAt`). */
+  pull?: [number, number];
   shiftSeconds: number;
   /** Força máxima por roda, em N. */
-  brakes: { front: number; rear: number };
+  /** `abs`: parte da aderência que o ABS deixa a freada usar, na frente e atrás. */
+  brakes: { front: number; rear: number; abs?: [number, number] };
   maxSteer: number;
   /** Velocidade máxima em reta plana, medida em simulação, em km/h. */
   topSpeed: number;
@@ -226,10 +231,15 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 /** Quanto do limite teórico dos pneus o carro sustenta na prática. */
 const USABLE_GRIP = 0.87;
 
+/** De 130 a 250 km/h a força passa do primeiro para o segundo número de `pull`; sem ele, nada muda. */
+export function pullAt({ pull }: CarSpec, speed: number) {
+  return pull ? pull[0] + (pull[1] - pull[0]) * clamp((speed * 3.6 - 130) / 120, 0, 1) : 1;
+}
+
 /** A ficha de um carro com tudo o que se calcula a partir dela. */
 export type CarModel = ReturnType<typeof carModel>;
 
-function carModel(spec: CarSpec) {
+export function carModel(spec: CarSpec) {
   const { mass, tyre, aero, engine, suspension, wheelbase, halfTrack } = spec;
   const staticLoad = (mass * GRAVITY) / 4;
   /** Curso com o carro parado: referência para o desenho das rodas. */
@@ -238,6 +248,8 @@ function carModel(spec: CarSpec) {
   const gearing = spec.gearTops.map((kmh) => (engine.redline * Math.PI) / 30 / (kmh / 3.6));
   const gripAt = (speed: number, grip = 1) =>
     grip * tyre.front * USABLE_GRIP * (GRAVITY + (aero.downforce * speed * speed) / mass);
+  /** Freada em relação ao ABS de fábrica (0,96), com o peso que a freada joga na frente. */
+  const braking = spec.brakes.abs ? (0.73 * spec.brakes.abs[0] + 0.27 * spec.brakes.abs[1]) / 0.96 : 1;
   const dragAt = (speed: number) => (aero.drag * speed * speed) / mass;
 
   function torqueAt(rpm: number) {
@@ -266,7 +278,7 @@ function carModel(spec: CarSpec) {
       topSpeed: spec.topSpeed / 3.6,
       cornering: gripAt,
       braking: (speed: number, grip = 1) =>
-        Math.min(gripAt(speed, grip), (2 * (spec.brakes.front + spec.brakes.rear)) / mass) + dragAt(speed),
+        Math.min(gripAt(speed, grip) * braking, (2 * (spec.brakes.front + spec.brakes.rear)) / mass) + dragAt(speed),
     },
   };
 }

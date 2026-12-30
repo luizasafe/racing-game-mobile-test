@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { ClassicVehicle } from './physics/ClassicVehicle';
+import { tunedCar } from './physics/carSetup';
 import { CARS, isGt3, type CarId, type Gt3Id, type HatchId } from './physics/carSpecs';
 import { Gt3Vehicle } from './physics/Gt3Vehicle';
 import { TouchControls } from './input/TouchControls';
@@ -44,6 +45,7 @@ import { RaceStart, type StartSignal } from './ui/RaceStart';
 import { Qualifying, type QualifyingResult } from './racing/Qualifying';
 import { QualifyingPanel } from './ui/QualifyingPanel';
 import { KnockoutQualifying, lapPace } from './racing/KnockoutQualifying';
+import { SetupWindow } from './career/SetupScreen';
 import { KnockoutPanel } from './ui/KnockoutPanel';
 import { TimeTrialPanel, seconds } from './ui/TimeTrialPanel';
 import { Flashback, type Moment } from './racing/Flashback';
@@ -224,7 +226,7 @@ async function startGame() {
   await bodies;
   // A linha é calculada com os limites do GT3; no carro antigo ela enganaria.
   const brakingGuide = classicCar ? null : new BrakingGuide(scene, track, guideLimits);
-  const assists = brakingGuide ? new DrivingAssists(brakingGuide.line, track.spacing) : null;
+  const assists = brakingGuide ? new DrivingAssists(brakingGuide.playerLine, track.spacing) : null;
   const tyreSystem = brakingGuide && new TyreSystem(brakingGuide.line.points);
   const tyrePanel = new TyrePanel(sceneElement);
   const rival = brakingGuide && vehicle instanceof Gt3Vehicle
@@ -258,6 +260,7 @@ async function startGame() {
     const grip = wet ? WET : DRY;
     vehicle.setGrip(grip);
     brakingGuide?.line.setGrip(grip.road);
+    brakingGuide?.playerLine.setGrip(grip.road);
     ground.setWet(wet);
     fallingRain.visible = tyreMarks.wet = tyreSmoke.wet = engineAudio.wet = wet;
     useRecords();
@@ -272,6 +275,12 @@ async function startGame() {
   const botCount = () => botsChoice?.read() ?? 0;
   function lineUp() {
     setWeather(careerRace ? careerRace.event.rain : online?.connected && signal ? signal.wet : chosenRain(), chosenHour());
+    // O acerto vale só no campeonato e só para o jogador; nos outros modos, o carro é o de sempre.
+    if (vehicle instanceof Gt3Vehicle) {
+      const id = carId(), model = inSeason() && isGt3(id) ? tunedCar(id, careerProgress.setupOf(track.id)) : CARS[id];
+      vehicle.setCar(model);
+      if (brakingGuide && brakingGuide.playerLine.car !== model) brakingGuide.playerLine.setCar(model);
+    }
     vehicle.reset();
     if (vehicle instanceof Gt3Vehicle) vehicle.renewTyres();
     // Na segunda corrida de cada pista do campeonato, todos seguem com os pneus da primeira.
@@ -694,13 +703,14 @@ async function startGame() {
     go: () => knockoutGo(),
     finishPart: () => { knockout.finishPart(); knockoutPanel.refresh(); },
     quit: () => travel(quitRace, true),
+    setup: () => setupWindow.open(track.id, carId()),
     box: () => { if (!paused) goToBox(); },
   });
   let knockoutUiUpdate = 0;
   /** Na pista, desde a saída do box até a volta a ele. */
   let flying = false;
   /** Leva o carro embalado até a linha e entrega o comando, como na tomada de tempo. */
-  const flyingStart = brakingGuide && vehicle instanceof Gt3Vehicle ? new TimeTrial(track, brakingGuide.line, vehicle, {
+  const flyingStart = brakingGuide && vehicle instanceof Gt3Vehicle ? new TimeTrial(track, brakingGuide.playerLine, vehicle, {
     countdown: (left) => {
       trialPanel.announce(String(left), 'Prepare-se: o carro vai ser seu');
       engineAudio.beep(660);
@@ -838,9 +848,10 @@ async function startGame() {
   }
   /** Põe o jogador e o adversário em outro carro; quem chama leva os dois ao grid em seguida. */
   function useCar(id: CarId) {
-    if (!(vehicle instanceof Gt3Vehicle) || vehicle.car === CARS[id]) return;
+    if (!(vehicle instanceof Gt3Vehicle) || vehicle.car.spec.id === id) return;
     vehicle.setCar(CARS[id]);
     brakingGuide?.line.setCar(CARS[id]);
+    brakingGuide?.playerLine.setCar(CARS[id]);
     rival?.setCar(CARS[id]);
     engineAudio.setCarEngine(id);
     car.visible = false;
@@ -860,6 +871,7 @@ async function startGame() {
   }
   // Carreira: categorias, garagem e provas, com o progresso guardado no aparelho.
   const careerProgress = new CareerProgress();
+  const setupWindow = new SetupWindow(sceneElement, careerProgress);
   if (lobby) dressShowroom(sceneElement, careerProgress, recordKey(false), lobbyView, raceStart.row);
   if (rival) {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
@@ -1139,6 +1151,7 @@ async function startGame() {
     if (restartConfirm.isOpen) menuNavigator.press(menuScreen()!);
     else if (flashback.active) flashback.confirm();
     else if (qualifyingPanel.open) raceFromQualifying();
+    else if (setupWindow.isOpen) setupWindow.close();
     else if (knockoutPanel.open) knockoutGo();
     else if (resultPanel.isOpen) restartRace();
     else if (careerPanel?.isOpen) careerPanel.confirm();
@@ -1160,6 +1173,7 @@ async function startGame() {
     if (layoutEditor?.open) return { root: inScene('.layout-editor'), primary: '[data-done]', back: () => layoutEditor!.close() };
     if (online?.panel.open) return { root: online.panel.element, primary: '.start-race, [data-key="1"]', back: () => online.panel.back() };
     if (qualifyingPanel.open) return { root: inScene('.quali-card'), primary: '[data-race]' };
+    if (setupWindow.isOpen) return { root: setupWindow.element, primary: '.setup-go', back: () => setupWindow.close() };
     if (knockoutPanel.open) return { root: knockoutPanel.element, primary: '[data-go]' };
     if (resultPanel.isOpen) return { root: inScene('.race-result'), primary: '.setup-go', back: () => inScene('.race-result .setup-back').click() };
     if (careerPanel?.isOpen) return { root: inScene('.career'), primary: '.setup-go', back: () => inScene('.career [data-do="back"]').click() };
@@ -1513,7 +1527,7 @@ async function startGame() {
     // O relógio da classificação anda na pista e no box, menos com o jogo pausado.
     if (knockout.active) {
       if (flying && running) knockout.update(delta, meters);
-      else if (knockoutPanel.open && !menuOpen && !restartConfirm.isOpen && !document.hidden) {
+      else if (knockoutPanel.open && !setupWindow.isOpen && !menuOpen && !restartConfirm.isOpen && !document.hidden) {
         for (let left = delta * (knockoutPanel.fast ? BOX_FAST : 1); left > 0; left -= 0.1) knockout.update(Math.min(left, 0.1), null);
       }
       const at = performance.now();

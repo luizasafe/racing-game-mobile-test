@@ -48,6 +48,8 @@ export class BrakingGuide {
 
   /** Traçado e velocidades, também usados pelas ajudas de pilotagem. */
   readonly line: RacingLine;
+  /** Para o jogador: as velocidades do carro com o acerto dele. A de cima é a do carro padrão, dos rivais. */
+  readonly playerLine: RacingLine;
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly colors: THREE.BufferAttribute;
   private readonly ahead: number;
@@ -59,6 +61,7 @@ export class BrakingGuide {
 
   constructor(scene: THREE.Scene, track: Track, limits: (car: CarModel, grip: number) => CarLimits) {
     this.line = buildRacingLine(track.nodes, limits);
+    this.playerLine = this.line.twin();
     const { points } = this.line, count = points.length;
     this.ahead = Math.round(AHEAD_METERS / track.spacing);
     this.behind = Math.round(BEHIND_METERS / track.spacing);
@@ -118,7 +121,7 @@ export class BrakingGuide {
   }
 
   private findNearest(position: { x: number; z: number }) {
-    const { points } = this.line, count = points.length;
+    const { points } = this.playerLine, count = points.length;
     let best = -1, bestDistance = Infinity;
     const test = (i: number) => {
       const d = (points[i].x - position.x) ** 2 + (points[i].z - position.z) ** 2;
@@ -132,7 +135,7 @@ export class BrakingGuide {
 
   update(position: { x: number; z: number }, speedKmh: number) {
     if (!this.enabled) return;
-    const count = this.line.points.length, straight = this.line.car.limits.topSpeed * 0.999;
+    const count = this.playerLine.points.length, straight = this.playerLine.car.limits.topSpeed * 0.999;
     this.nearest = this.findNearest(position);
     const start = (this.nearest - this.behind + count) % count;
     const length = this.behind + this.ahead;
@@ -143,8 +146,8 @@ export class BrakingGuide {
     for (let k = 0; k <= length; k++) {
       const i = start + k;
       // Folga em m/s entre a velocidade atual e o máximo naquele ponto.
-      let limit = this.line.maxSpeed[i % count];
-      for (let j = 1; j <= lead; j++) limit = Math.min(limit, this.line.maxSpeed[(i + j) % count]);
+      let limit = this.playerLine.maxSpeed[i % count];
+      for (let j = 1; j <= lead; j++) limit = Math.min(limit, this.playerLine.maxSpeed[(i + j) % count]);
       const spare = limit >= straight ? Infinity : limit - speed;
       if (spare >= 6) this.color.copy(GREEN);
       else if (spare >= 1.5) this.color.lerpColors(YELLOW, GREEN, (spare - 1.5) / 4.5);

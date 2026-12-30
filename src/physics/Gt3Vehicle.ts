@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CARS, type CarModel } from './carSpecs';
+import { CARS, pullAt, type CarModel } from './carSpecs';
 import { FriendVehicle } from './FriendVehicle';
 import type { RoadGrip } from '../racing/roadGrip';
 import type { Track, TrackNode } from '../tracks/Track';
@@ -262,7 +262,7 @@ export class Gt3Vehicle extends VehicleBody {
     if (this.shiftTimer > 0) return 0;
     const breath = this.manualGearbox && state.gear > 1
       ? LUGGING.left + (1 - LUGGING.left) * ramp(coupled, [engine.stall, engine.shiftDown * LUGGING.from]) : 1;
-    const drive = torqueAt(target) * breath * state.throttle * gearing;
+    const drive = torqueAt(target) * breath * state.throttle * gearing * pullAt(this.model.spec, speed);
     // Freio-motor, só com as rodas girando. A parte de `liftOff` cresce com o giro (a marcha
     // curta segura mais) e some logo que se acelera: o acelerador parcial não muda.
     const lift = 1 - state.throttle;
@@ -385,11 +385,11 @@ export class Gt3Vehicle extends VehicleBody {
       // Longitudinal: ABS e controle de tração mantêm a soma dentro do limite.
       const drive = spec.front === (car.driven === 'front') ? engineForce / 2 : 0;
       const brakeForce = (spec.front ? brakes.front : brakes.rear) * this.brakePedal * this.condition.brake[index];
-      const rolling = load * (surface === tyre.grass ? 0.12 : 0.013);
+      const rolling = load * (surface === tyre.grass ? 0.12 : tyre.rolling ?? 0.013);
       const resist = Math.min(brakeForce + rolling, Math.abs(along) * stopping);
       const wanted = drive - Math.sign(along) * resist;
       const cornering = Math.min(0.97, Math.abs(lateral) / limit);
-      const share = wanted * along > 0 ? grip.traction : 0.96;
+      const share = wanted * along > 0 ? grip.traction : brakes.abs?.[spec.front ? 0 : 1] ?? 0.96;
       const reserve = limit * share * Math.sqrt(1 - cornering * cornering * (spec.front ? 0.8 : 0.92));
       const longitudinal = clamp(wanted, -reserve, reserve);
       lateral *= Math.sqrt(Math.max(0, 1 - (longitudinal / limit) ** 2));

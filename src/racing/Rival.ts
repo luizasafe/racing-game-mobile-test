@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isGt3, type CarId, type CarModel, type Gt3Id } from '../physics/carSpecs';
+import { CARS, isGt3, type CarId, type CarModel, type Gt3Id } from '../physics/carSpecs';
 import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
 import type { Track } from '../tracks/Track';
@@ -255,7 +255,8 @@ export class Rival {
    */
   watch(delta: number, player: VehicleState) {
     // Os setores guardados são os do GT3; o tempo de outro carro não serve para eles.
-    if (!isGt3(this.player.car.spec.id)) return;
+    // Nem o tempo ganho com o acerto do carro: os rivais correm sem ele.
+    if (!isGt3(this.player.car.spec.id) || this.player.car !== CARS[this.player.car.spec.id]) return;
     const place = this.driver.locate(player.position, this.watchedNode);
     this.watchedNode = place.index;
     const { left, right } = this.track.nodes[place.index];

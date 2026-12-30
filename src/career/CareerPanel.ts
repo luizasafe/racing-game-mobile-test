@@ -8,10 +8,12 @@ import { TRACK_CONFIGS } from '../tracks/trackConfigs';
 import { TEAMS, teamLivery, teamOfPilot } from '../racing/teams';
 import { icon } from '../ui/icons';
 import { PLAYER, pointsFor } from './championship';
+import { pressSetup, setupRows } from './SetupScreen';
 
 // As telas da carreira, à esquerda, com o carro da categoria à mostra ao lado:
 // primeiro as categorias; dentro de uma, as abas Provas, Garagem e Melhorias. No GT3 há
-// também o Campeonato, que ocupa a tela toda: corridas de um lado, classificação do outro.
+// também o Campeonato, que ocupa a tela toda, com corridas de um lado e classificação do outro,
+// e o Acerto do carro no lugar das Melhorias.
 
 /** Emblemas originais, em SVG. */
 const EMBLEMS: Record<CategoryId, string> = {
@@ -33,9 +35,9 @@ const TROPHY = `<svg class="trophy" viewBox="0 0 96 112" aria-hidden="true">
   <path d="M23 87h50v18H23z" fill="#14171c" stroke="#e2a53c" stroke-width="2"/><path d="M34 96h28" stroke="#ff8a4d" stroke-width="3" stroke-linecap="round"/>
   <path d="m48 20 4.2 8.5 9.4 1.4-6.8 6.6 1.6 9.3-8.4-4.4-8.4 4.4 1.6-9.3-6.8-6.6 9.4-1.4z" fill="#7d4a10" opacity=".7"/></svg>`;
 
-const TABS = [['season', 'Campeonato'], ['events', 'Provas'], ['garage', 'Garagem'], ['upgrades', 'Melhorias']] as const;
+const TABS = [['season', 'Campeonato'], ['events', 'Provas'], ['garage', 'Garagem'], ['setup', 'Acerto'], ['upgrades', 'Melhorias']] as const;
 type Tab = (typeof TABS)[number][0];
-const tabsOf = (category: Category) => TABS.filter(([id]) => id !== 'season' || category.championship);
+const tabsOf = (category: Category) => TABS.filter(([id]) => (id === 'season' || id === 'setup' ? category.championship : id !== 'upgrades' || !category.championship));
 /** A aba em que uma categoria abre: o campeonato, onde há um. */
 const firstTab = (category: Category | null): Tab => (category?.championship ? 'season' : 'events');
 
@@ -74,7 +76,7 @@ export class CareerPanel {
   private readonly card: HTMLElement;
   private category: Category | null = null;
   private tab: Tab = 'events';
-  /** A última aba de corrida: CONTINUAR, na garagem e nas melhorias, volta para ela. */
+  /** A última aba de corrida: CONTINUAR, na garagem, no acerto e nas melhorias, volta para ela. */
   private raceTab: 'events' | 'season' = 'events';
   private chosen: CareerEvent | null = null;
   /** Apertou RECOMEÇAR uma vez; o segundo toque apaga o campeonato em andamento. */
@@ -167,7 +169,8 @@ export class CareerPanel {
   private press(action: string, id: string) {
     const sure = this.sure;
     this.sure = false;
-    if (action === 'category') {
+    if (this.category && pressSetup(this.progress, this.setupTrack(this.category), action, id)) this.draw();
+    else if (action === 'category') {
       const category = CATEGORIES.find((other) => other.id === id)!;
       this.progress.category = category.id;
       this.preview(category);
@@ -212,7 +215,7 @@ export class CareerPanel {
     const { category } = this;
     const before = this.card.querySelector('.career-body')?.scrollTop ?? 0, sameList = this.card.dataset.tab === this.tab;
     if (this.tab === 'events' || this.tab === 'season') this.raceTab = this.tab;
-    this.overlay.classList.toggle('is-season', !!category && this.tab === 'season');
+    this.overlay.classList.toggle('is-season', !!category && (this.tab === 'season' || this.tab === 'setup'));
     this.card.innerHTML = category ? this.categoryScreen(category) : this.categoriesScreen();
     this.card.querySelector('[data-colours]')?.append(this.colours);
     // Escolher um carro no fim da lista não a leva de volta ao começo.
@@ -246,6 +249,7 @@ export class CareerPanel {
     // Os nomes dos botões de cima do controle só aparecem com ele no comando.
     const tabs = `<i class="pad-hint is-left" aria-hidden="true"></i>${tabsOf(category).map(([id, label]) => `<button type="button" data-do="tab" data-id="${id}" aria-pressed="${id === this.tab}">${label}</button>`).join('')}<i class="pad-hint is-right" aria-hidden="true"></i>`;
     if (this.tab === 'season') return this.settings ? this.settingsScreen(category) : this.seasonScreen(category, tabs);
+    if (this.tab === 'setup') return this.setupScreen(category, tabs);
     const body = this.tab === 'events' ? this.eventList(category) : this.tab === 'garage' ? this.garage(category)
       : `<div class="career-note"><strong>Em breve</strong><p>Aqui você vai poder melhorar motor, freios e pneus do seu carro. Por enquanto, ele corre como saiu da oficina.</p></div>`;
     return `<h2>${category.name}</h2><div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>
@@ -253,6 +257,19 @@ export class CareerPanel {
       <div class="career-body">${body}</div>
       <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
         ${this.tab === 'events' ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : this.continueButton(this.raceTab)}</div>`;
+  }
+
+  /** A pista do acerto: a da próxima corrida do campeonato. */
+  private setupTrack(category: Category) {
+    return (this.progress.nextRace(category) ?? category.championship!.races[0]).track!;
+  }
+
+  private setupScreen(category: Category, tabs: string) {
+    return `<header class="season-head">${EMBLEMS[category.id]}<h2>${category.name}</h2>
+        <div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div></header>
+      <div class="career-body tune">${setupRows(this.progress, this.setupTrack(category), this.progress.carOf(category).id)}</div>
+      <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>
+        <p class="career-hint">Só para você e só no campeonato: os rivais correm com o carro padrão. Cada pista guarda o seu acerto.</p>${this.continueButton('season')}</div>`;
   }
 
   private seasonScreen(category: Category, tabs: string) {

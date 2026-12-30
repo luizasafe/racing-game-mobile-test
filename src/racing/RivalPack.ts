@@ -12,7 +12,7 @@ import { drawOpponent } from './Rival';
 import { RivalDriver, type Opponent, type Skills } from './RivalDriver';
 import { sectorAt } from './SectorClock';
 import { adaptiveSkills, lapFor, STRENGTH, strengthForLap, type SectorProfile } from './SectorProfile';
-import { isGt3, type CarId } from '../physics/carSpecs';
+import { CARS, isGt3, type CarId } from '../physics/carSpecs';
 import { around, locateOnTrack } from './trackPosition';
 import { TyreSystem } from './TyreSystem';
 import { TRACK } from '../tracks/trackConfigs';
@@ -217,7 +217,8 @@ export class RivalPack {
   private useCar(entry: Entry) {
     const own = this.lineup?.(entry.name), car = own?.car ?? this.model;
     entry.team = own?.team ?? PILOTS[entry.id - 1].team;
-    entry.vehicle.setCar(this.player.car);
+    // O acerto é só do jogador: eles correm com o carro padrão.
+    entry.vehicle.setCar(CARS[this.player.car.spec.id]);
     let visual = entry.visuals.get(car);
     if (!visual) {
       visual = this.createVisual(entry.team, car);
