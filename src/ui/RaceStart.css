@@ -73,7 +73,7 @@
 }
 .start-menu .lobby-go::after, .garage-screen .lobby-go::after { right: 6px; bottom: 2px; left: 6px; }
 /* A garagem ainda carregando: tela escura em vez da pista. */
-.is-lobby-loading .start-menu { background: #07080b; }
+.is-lobby-loading .start-menu.start-menu { background: #07080b; }
 
 /* Botões e título da sala online. */
 .start-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 248px; }

@@ -153,6 +153,13 @@ const SPRAY_SEEN = 140;
 /** Só os mais próximos levantam água: com dez carros, os outros mal aparecem na névoa. */
 const SPRAY_CARS = 3;
 
+/** Apaga a tela de carregamento, que está no `index.html`. */
+function finishBoot() {
+  const boot = document.getElementById('boot');
+  boot?.classList.add('is-done');
+  setTimeout(() => boot?.remove(), 400);
+}
+
 async function startGame() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, sceneElement.clientWidth / Math.max(sceneElement.clientHeight, 1), 0.3, 960);
@@ -1151,12 +1158,20 @@ async function startGame() {
     if (garage.isOpen) garage.step(step);
     else raceStart.row.step(step);
   });
+  let garageLoaded = Promise.resolve();
   if (lobby) {
     sceneElement.classList.add('is-lobby-loading');
     // O estado do desenhista muda durante a preparação; os quadros da pista vêm antes e depois, nunca no meio.
-    lobby.load().catch((error: unknown) => console.warn('Lobby indisponível', error))
+    garageLoaded = lobby.load().catch((error: unknown) => console.warn('Lobby indisponível', error))
       .finally(() => sceneElement.classList.remove('is-lobby-loading'));
   }
+  // A tela de carregamento só sai com a garagem, a fonte e o carro prontos na tela.
+  const fonts = Promise.all(['600', '700', 'italic 700', 'italic 800'].map((face) => document.fonts.load(`${face} 20px "Barlow Condensed"`)));
+  void Promise.allSettled([garageLoaded, fonts]).then(() => {
+    raceStart.row.measure();
+    // Dois quadros: o primeiro monta o carro.
+    requestAnimationFrame(() => requestAnimationFrame(finishBoot));
+  });
 
   // Depois de trocar de pista, volta para a tela em que o jogador estava.
   const resume = takeResume();
@@ -1439,6 +1454,7 @@ async function startGame() {
 if (!showInstallGate()) {
   startGame().catch((error: unknown) => {
     console.error(error);
+    finishBoot();
     statusElement.textContent = 'Falha ao iniciar a física. Atualize a página.';
     document.querySelector('#app')?.classList.remove('is-ready');
     statusElement.parentElement?.classList.add('error');

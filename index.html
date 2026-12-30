@@ -29,6 +29,25 @@
     <title>Racing Lab — Primeira pilotagem</title>
   </head>
   <body>
+    <!-- Tela de carregamento: fica no HTML, com o estilo junto, para aparecer antes de tudo. -->
+    <div id="boot" role="status" aria-label="Carregando o Racing Lab">
+      <style>
+        #boot { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #07080b; transition: opacity .35s ease; }
+        #boot.is-done { opacity: 0; pointer-events: none; }
+        #boot strong { color: #f4f6fa; font: italic 800 38px/1 "Barlow Condensed", "Avenir Next Condensed", -apple-system, sans-serif; text-transform: uppercase; }
+        #boot strong span { color: #ff6a2b; }
+        #boot i { display: block; width: min(240px, 60vw); height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .14); }
+        #boot b { display: block; width: 100%; height: 100%; background: #ff6a14; transform-origin: 0 50%; transform: scaleX(.15); animation: boot-creep 8s cubic-bezier(.1, .7, .3, 1) forwards; }
+        @keyframes boot-creep { from { transform: scaleX(.05); } to { transform: scaleX(.9); } }
+        #boot.is-done b { animation: none; transform: scaleX(1); }
+      </style>
+      <strong>Racing <span>Lab</span></strong>
+      <i><b></b></i>
+    </div>
+    <script>
+      // Se algo falhar ou a internet for lenta demais, o jogo é liberado assim mesmo.
+      setTimeout(function () { var boot = document.getElementById('boot'); if (boot) boot.remove(); }, 30000);
+    </script>
     <main id="app">
       <div class="hud">
         <p class="eyebrow">PROJETO DE CORRIDA 3D</p>
@@ -50,6 +69,7 @@
           <div class="release-notes-content">
             <div class="release-notes-title"><strong>Novidades desta versão</strong></div>
             <ul>
+              <li>Tela de carregamento: o jogo só aparece quando a garagem está pronta.</li>
               <li>Interlagos medida em fotos de satélite: traçado e larguras bem mais perto da pista de verdade, com subidas, descidas e setores tirados da F1. Seus recordes de volta ficam; os melhores setores recomeçam.</li>
               <li>Interlagos com as curvas lentas mais fechadas, como na pista de verdade: S do Senna, Bico de Pato, Junção e outras.</li>
               <li>Monza agora com relevo e chicanes de verdade, o viaduto do oval antigo e arquibancadas nos lugares reais. Os recordes de Monza recomeçam.</li>

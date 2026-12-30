@@ -1,3 +1,9 @@
+## [0.114.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone e internet lenta — teste do Asafe no iPhone pendente**
+
+- Tela de carregamento com o nome Racing Lab e uma barra, que só some quando a garagem, o carro e a fonte estão prontos.
+- Corrigido: enquanto carregava, o menu aparecia por cima da pista, com botões minúsculos e textos quebrados.
+
 ## [0.113.0] — 2026-12-30
 **Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
 
