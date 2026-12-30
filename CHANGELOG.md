@@ -1,3 +1,8 @@
+## [0.105.1] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Lobby no iPhone: o traçado de Interlagos voltou a brilhar (o Safari ignorava o efeito), o carro ganhou o brilho nos faróis também em Desempenho e a tela não apaga mais a cada troca de modo.
+
 ## [0.105.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone e do computador — teste do Asafe no iPhone pendente**
 
