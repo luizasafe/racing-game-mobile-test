@@ -212,7 +212,10 @@ export function addGrassTufts(scene: THREE.Scene, track: Track) {
     const matrices: THREE.Matrix4[] = [];
     for (let i = first; i < Math.min(first + perChunk, nodes.length); i++) for (const side of [1, -1]) {
       const node = nodes[i], inner = side === 1 ? node.left : node.right, outer = side === 1 ? node.wallLeft : node.wallRight;
-      const gravel = -side * node.curvature > 1 / 150;
+      const escape = side === 1 ? node.escapeLeft : node.escapeRight;
+      // Nas áreas de escape medidas não há grama: é asfalto e brita até o muro.
+      if (escape) continue;
+      const gravel = !TRACK.scenery.runoffs && -side * node.curvature > 1 / 150;
       for (let k = 0; k < TUFTS_PER_METER * spacing; k++) {
         // Mais tufos junto da zebra e ao pé do muro, onde o cortador não chega.
         const from = inner + 1.35, to = gravel ? Math.min(outer, inner + 2.9) : outer - 0.4;

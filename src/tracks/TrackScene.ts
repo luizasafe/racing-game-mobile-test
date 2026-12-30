@@ -4,11 +4,11 @@ import { addMirrorTrack } from './mirrorTrack';
 import { ribbon, type Offset } from './ribbon';
 import { addBarriers, addGrassTufts } from './Trackside';
 import { addGrandstands } from './Grandstands';
-import { addCity, addOvalBridge, addPitBuilding, addTerrain, createCity, nurburgringBuildings } from './Surroundings';
+import { addCity, addOvalBridge, addPitBuilding, addTerrain, createCity, nurburgringBuildings, spaBuildings } from './Surroundings';
 import { addForest } from './Forest';
 import { addTrees } from './Trees';
 import { TRACK } from './trackConfigs';
-import { createGroundMaterials } from '../graphics/groundMaterials';
+import { createGroundMaterials, type GroundMaterials } from '../graphics/groundMaterials';
 
 const CORNER = 1 / 130;
 
@@ -71,7 +71,8 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   add(ribbon(track, (node) => -node.right, (node) => -node.wallRight, -0.05), materials.grass);
 
   // Brita no lado de fora das curvas.
-  for (const side of [1, -1]) {
+  if (TRACK.scenery.runoffs) addEscapes(track, add, materials);
+  else for (const side of [1, -1]) {
     const wall: Offset = (node) => side * (side === 1 ? node.wallLeft : node.wallRight);
     const edge: Offset = (node) => side * ((side === 1 ? node.left : node.right) + 3);
     add(ribbon(track, edge, wall, 0.004, (node) =>
@@ -82,7 +83,7 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
 
   const paint = new THREE.MeshLambertMaterial({ color: 0xeeece4, ...double });
   const curbMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, ...double });
-  const red = new THREE.Color(0xc23a30), white = new THREE.Color(0xeeece4);
+  const [red, white] = (TRACK.scenery.kerbs ?? [0xc23a30, 0xeeece4]).map((color) => new THREE.Color(color));
   for (const side of [1, -1]) {
     const edge = (extra: number): Offset => (node) => side * ((side === 1 ? node.left : node.right) + extra);
     add(ribbon(track, edge(-0.35), edge(-0.15), 0.035), paint);
@@ -159,13 +160,36 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   addPitBuilding(scene, track, materials.apron);
   if (TRACK.scenery.ovalBridge !== null) addOvalBridge(scene, track, TRACK.scenery.ovalBridge);
   addGrandstands(scene, track);
-  // Interlagos fica no meio da cidade; Nürburgring tem hotéis, pavilhões e uma vila.
-  const city = track.id === 'interlagos' ? createCity(ground) : track.id === 'nurburgring' ? nurburgringBuildings() : [];
+  // Interlagos fica no meio da cidade; Nürburgring e Spa têm hotéis, pavilhões e casas.
+  const city = track.id === 'interlagos' ? createCity(ground) : track.id === 'nurburgring' ? nurburgringBuildings() : track.id === 'spa' ? spaBuildings() : [];
   if (city.length) addCity(scene, ground, city);
   if (TRACK.scenery.forest) addForest(scene, track, ground);
   addTrees(scene, ground, track, city);
   addMirrorTrack(scene);
   return { setWet: materials.setWet, setGrassReach };
+}
+
+/** Áreas de escape medidas: asfalto na beira da pista e brita até o muro. */
+function addEscapes(track: Track, add: (geometry: THREE.BufferGeometry, material: THREE.Material) => void, materials: GroundMaterials) {
+  const flagPaint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const flag = [0x1b1c1e, 0xd0a526, 0x9c2a2c].map((color) => new THREE.Color(color));
+  for (const side of [1, -1] as const) {
+    const escape = (node: TrackNode) => (side === 1 ? node.escapeLeft : node.escapeRight);
+    const wall = (node: TrackNode) => (side === 1 ? node.wallLeft : node.wallRight);
+    const edge = (node: TrackNode) => (side === 1 ? node.left : node.right);
+    /** Até onde vai o asfalto, sem passar do muro. */
+    const paved = (node: TrackNode) => Math.min(wall(node), edge(node) + (escape(node)?.paved ?? 0));
+    // Onde há pintura, o asfalto só aparece entre ela e a zebra.
+    const bare = (node: TrackNode) => (escape(node)?.flag ? Math.min(paved(node), edge(node) + 1.6) : paved(node));
+    add(ribbon(track, (node) => side * edge(node), (node) => side * bare(node), 0.002, (node) => !!escape(node)), materials.apron);
+    add(ribbon(track, (node) => side * paved(node), (node) => side * wall(node), 0.004,
+      (node) => !!escape(node) && wall(node) - paved(node) > 0.5), materials.gravel);
+    // Faixas pretas, amarelas e vermelhas ao longo da pista, com asfalto entre elas e a zebra.
+    flag.forEach((color, k) => {
+      const across = (part: number) => (node: TrackNode) => side * (edge(node) + 1.6 + (paved(node) - edge(node) - 1.6) * part);
+      add(ribbon(track, across(k / 3), across((k + 1) / 3), 0.012, (node) => !!escape(node)?.flag && paved(node) - edge(node) > 3, () => color), flagPaint);
+    });
+  }
 }
 
 /** Asfalto, com os dados que o material usa para desenhar o traçado emborrachado e as freadas. */

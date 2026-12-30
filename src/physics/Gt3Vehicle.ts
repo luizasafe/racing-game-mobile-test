@@ -28,6 +28,8 @@ const STEERING_HELP = { alone: 0.3, together: 0.5, against: 0.5 };
 
 const KERB_CURVATURE = 1 / 130;
 const KERB_WIDTH = 1.4;
+/** Asfalto das áreas de escape: pintado e sujo, segura menos que a pista. */
+const RUNOFF_GRIP = 0.88;
 
 /**
  * Quando o pneu risca o chão e solta fumaça; só visual, não muda a aderência.
@@ -217,7 +219,9 @@ export class Gt3Vehicle extends VehicleBody {
     const nearest = nodes[index];
     const lateral = (x - nearest.x) * nearest.tz - (z - nearest.z) * nearest.tx;
     const beyond = lateral > 0 ? lateral - nearest.left : -lateral - nearest.right;
-    return beyond < KERB_WIDTH && Math.abs(nearest.curvature) > KERB_CURVATURE ? this.model.spec.tyre.kerb : this.model.spec.tyre.grass;
+    if (beyond < KERB_WIDTH && Math.abs(nearest.curvature) > KERB_CURVATURE) return this.model.spec.tyre.kerb;
+    const escape = lateral > 0 ? nearest.escapeLeft : nearest.escapeRight;
+    return escape && beyond < escape.paved ? RUNOFF_GRIP : this.model.spec.tyre.grass;
   }
 
   /** Avança motor e câmbio; devolve a força total nas rodas de tração. */
@@ -365,7 +369,7 @@ export class Gt3Vehicle extends VehicleBody {
 
       const onRoad = hit.collider.handle === this.roadColliderHandle;
       const surface = onRoad ? 1 : this.vergeGrip(contact.x, contact.z);
-      const wetness = onRoad ? grip.road : surface === tyre.kerb ? grip.kerb : grip.grass;
+      const wetness = onRoad || surface === RUNOFF_GRIP ? grip.road : surface === tyre.kerb ? grip.kerb : grip.grass;
       const friction = (spec.front ? tyre.front : tyre.rear) * surface * wetness * this.condition.grip[index]
         * (1 - tyre.loadSensitivity * clamp(load / staticLoad - 1, -0.8, 3));
       const limit = load * friction;
@@ -401,7 +405,7 @@ export class Gt3Vehicle extends VehicleBody {
       }
       footprint.x = contact.x; footprint.y = contact.y; footprint.z = contact.z;
       footprint.grounded = true;
-      footprint.surface = onRoad ? 'road' : surface === tyre.kerb ? 'kerb' : 'grass';
+      footprint.surface = onRoad || surface === RUNOFF_GRIP ? 'road' : surface === tyre.kerb ? 'kerb' : 'grass';
       const drift = Math.abs(slip) / tyre.peakSlip;
       const sideways = speed > 4 ? ramp(drift, spec.front ? (flatOut ? SLIDING.turning : SLIDING.front) : SLIDING.rear) : 0;
       footprint.slide = Math.max(sideways, lockedStop);
