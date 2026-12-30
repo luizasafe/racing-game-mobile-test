@@ -1,3 +1,11 @@
+## [0.108.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone e do computador — teste do Asafe no iPhone pendente**
+
+- Tela do Campeonato GT3 refeita: as quatro corridas viraram cartões (concluída, próxima, fechada e grande final), com o traçado na próxima; linha da temporada com troféu no alto.
+- Classificação com o resumo da sua situação, pódio, a sua linha em laranja e a pintura de cada carro.
+- LARGAR virou o botão laranja cheio, como no menu; RECOMEÇAR ficou afastado dele.
+- A frase do rodapé não aparece mais cortada.
+
 ## [0.107.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 

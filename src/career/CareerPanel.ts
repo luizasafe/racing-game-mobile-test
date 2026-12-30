@@ -3,7 +3,8 @@ import { formatLapTime } from '../racing/LapTimer';
 import type { CarId } from '../physics/carSpecs';
 import { CATEGORIES, FUTURE_CATEGORIES, type CareerEvent, type Category, type CategoryId } from './careerData';
 import type { CareerProgress } from './CareerProgress';
-import { pilotColour, pilotNumber } from '../racing/RivalPack';
+import { pilotTeam } from '../racing/RivalPack';
+import { icon } from '../ui/icons';
 import type { Team } from '../vehicles/gt3Livery';
 import { PLAYER, POINTS } from './championship';
 
@@ -44,6 +45,17 @@ export interface CareerActions {
   back(): void;
   /** Cor e número do carro do jogador, para a classificação. */
   team(car: CarId): Team;
+  /** Pontos do traçado da pista ("x,z x,z …"), para o desenho na próxima prova. */
+  outline: string;
+}
+
+/** A moldura do desenho da pista, com uma folga para o traço. */
+function mapBox(outline: string) {
+  const points = outline.split(' ').map((point) => point.split(',').map(Number));
+  const xs = points.map(([x]) => x), zs = points.map(([, z]) => z);
+  const left = Math.min(...xs), top = Math.min(...zs), width = Math.max(...xs) - left, height = Math.max(...zs) - top;
+  const pad = Math.max(width, height) * 0.05;
+  return `${left - pad} ${top - pad} ${width + 2 * pad} ${height + 2 * pad}`;
 }
 
 export class CareerPanel {
@@ -173,6 +185,7 @@ export class CareerPanel {
     this.card.querySelector('[data-colours]')?.append(this.colours);
     // Escolher um carro no fim da lista não a leva de volta ao começo.
     this.card.dataset.tab = this.tab;
+    this.card.classList.toggle('is-entering', !sameList);
     if (sameList) this.card.querySelector('.career-body')!.scrollTop = before;
     this.card.querySelector('[data-do="car"][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   }
@@ -214,12 +227,7 @@ export class CareerPanel {
     const { progress } = this, { races, name } = category.championship!, { rounds, titles } = progress.seasonOf(category);
     const open = progress.isSeasonOpen(category), next = progress.nextRace(category), standings = progress.standings(category);
     const place = standings.findIndex((entry) => entry.name === PLAYER) + 1;
-    const list = races.map((race, i) => {
-      const finish = (rounds[i]?.indexOf(PLAYER) ?? -1) + 1;
-      const state = finish ? `${finish}º · +${POINTS[finish - 1]}` : open && race === next ? 'Próxima' : '';
-      return `<div class="season-race${open && race === next ? ' is-next' : ''}"><b>${i + 1}</b><span><strong>${race.name}</strong>
-        <small>${race.laps} voltas · ${race.rain ? 'Chuva' : 'Seco'}</small></span><em>${state}</em></div>`;
-    }).join('');
+    const cards = races.map((race, i) => this.raceCard(race, i, races.length, rounds[i], open && race === next)).join('');
     const won = titles === 1 ? 'Você já tem 1 troféu.' : titles ? `Você já tem ${titles} troféus.` : 'O campeão leva o troféu.';
     const end = place === 1 ? `<div class="season-end">${TROPHY}<span><strong>Campeão!</strong><small>${name} · ${standings[0].points} pontos</small></span></div>`
       : `<div class="season-end"><span><strong>Fim: ${place}º lugar</strong><small>O título ficou com ${standings[0].name}.</small></span></div>`;
@@ -233,20 +241,54 @@ export class CareerPanel {
         const finish = (rounds[r]?.indexOf(who) ?? -1) + 1;
         return `<td class="round${finish && finish <= 3 ? ` is-p${finish}` : ''}">${finish || '–'}</td>`;
       }).join('');
-      return `<tr class="${you ? 'is-you' : ''}"><td class="pos${medal}">${i + 1}</td>
-        <td class="number"><i style="background:${you ? mine.base : pilotColour(who)}"></i>${you ? mine.number : pilotNumber(who)}</td>
-        <th scope="row">${who}</th>${results}<td class="points">${points}</td>
+      const car = you ? mine : pilotTeam(who)!;
+      return `<tr class="${you ? 'is-you' : ''}"><td class="pos"><b class="${medal.trim()}">${i + 1}</b></td>
+        <th scope="row">${who}</th>
+        <td class="number"><i style="--base:${car.base};--accent-car:${car.accent}"></i>${car.number}</td>${results}<td class="points">${points}</td>
         <td class="gap">${!started ? '–' : i === 0 ? 'Líder' : points === leader ? '0' : `−${leader - points}`}</td></tr>`;
     }).join('');
-    const head = `<tr><th scope="col">Pos</th><th scope="col">Carro</th><th scope="col">Piloto</th>${races.map((race, i) => `<th scope="col" class="round" title="${race.name}">${i + 1}ª</th>`).join('')}<th scope="col">Pts</th><th scope="col" class="gap">Dif.</th></tr>`;
+    const head = `<tr><th scope="col">Pos</th><th scope="col">Piloto</th><th scope="col">Carro</th>${races.map((race, i) => `<th scope="col" class="round" title="${race.name}">${i + 1}ª</th>`).join('')}<th scope="col">Pts</th><th scope="col" class="gap">Dif.</th></tr>`;
+    // RECOMEÇAR fica antes e longe do botão principal, que é sempre o do canto.
     const fresh = !next ? '<button type="button" class="setup-go" data-do="new">NOVO CAMPEONATO</button>'
-      : `${open ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : this.continueButton('events')}
-        ${rounds.length ? `<button type="button" data-do="new">${this.sure ? 'APAGAR OS PONTOS?' : 'RECOMEÇAR'}</button>` : ''}`;
-    return `<h2>${category.name}</h2><div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>
-      <div class="career-body season"><div>${next ? '' : end}${list}<p class="career-hint">${note}</p></div>
-        <section aria-label="Classificação"><h3>Classificação<small>${rounds.length} de ${races.length} corridas</small></h3>
+      : `${rounds.length ? `<button type="button" class="season-reset" data-do="new">${this.sure ? 'APAGAR OS PONTOS?' : 'RECOMEÇAR'}</button>` : ''}
+        ${open ? '<button type="button" class="setup-go" data-do="race">LARGAR</button>' : this.continueButton('events')}`;
+    return `<header class="season-head">${EMBLEMS[category.id]}<h2>${category.name}</h2>
+        <div class="career-tabs" role="group" aria-label="Telas da categoria">${tabs}</div>${this.timeline(races, rounds.length)}</header>
+      <div class="career-body season"><div class="season-races">${next ? '' : end}${cards}</div>
+        <section class="season-table" aria-label="Classificação"><h3>Classificação<small>${this.situation(standings, rounds.length, !next)}</small></h3>
           <table class="standings"><thead>${head}</thead><tbody>${rows}</tbody></table></section></div>
-      <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button>${fresh}</div>`;
+      <div class="setup-actions"><button type="button" data-do="back">VOLTAR</button><p class="career-hint">${note}</p>${fresh}</div>`;
+  }
+
+  /** Uma corrida do campeonato: já feita, a próxima ou ainda fechada. */
+  private raceCard(race: CareerEvent, i: number, total: number, order: string[] | undefined, next: boolean) {
+    const finish = (order?.indexOf(PLAYER) ?? -1) + 1, final = i === total - 1;
+    const state = finish ? 'is-done' : next ? 'is-next' : 'is-later';
+    const tag = finish ? `<i class="season-tag">${icon('check')}Concluída</i>` : next ? '<i class="season-tag">Próxima prova</i>' : final ? '<i class="season-tag">Grande final</i>' : '';
+    const side = finish ? `<em>${finish}º · +${POINTS[finish - 1]} pts</em>`
+      : next ? `<svg class="season-map" viewBox="${mapBox(this.actions.outline)}" aria-hidden="true"><polygon points="${this.actions.outline}"/></svg>`
+        : icon(final ? 'trophy' : 'lock');
+    return `<div class="season-race ${state}${final ? ' is-final' : ''}" style="--i:${i}"><b>${String(i + 1).padStart(2, '0')}</b>
+      <span>${next ? tag : ''}<strong>${race.name}</strong><small>${race.laps} voltas · ${icon(race.rain ? 'rain' : 'sun')}${race.rain ? 'Chuva' : 'Seco'}</small></span>
+      <div class="season-side">${next ? '' : tag}${side}</div></div>`;
+  }
+
+  /** O avanço da temporada: uma bolinha por corrida e o troféu no fim. */
+  private timeline(races: CareerEvent[], done: number) {
+    const steps = races.map((race, i) => `<li class="${i < done ? 'is-done' : i === done ? 'is-next' : ''}" title="${race.name}">${i < done ? icon('check') : i + 1}</li>`).join('');
+    return `<div class="season-line" aria-label="${done} de ${races.length} corridas"><span>${done} de ${races.length} corridas</span>
+      <ol>${steps}<li class="is-cup${done === races.length ? ' is-done' : ''}">${icon('trophy')}</li></ol></div>`;
+  }
+
+  /** Onde o jogador está, em uma linha, no alto da classificação. */
+  private situation(standings: { name: string; points: number }[], done: number, over: boolean) {
+    if (!done) return 'Ninguém pontuou ainda';
+    const place = standings.findIndex(({ name }) => name === PLAYER) + 1, mine = standings[place - 1].points;
+    const unit = (points: number) => `${points} ${points === 1 ? 'pt' : 'pts'}`;
+    if (place > 1) return `Você: <b>${place}º lugar</b> · <b>${unit(standings[0].points - mine)}</b> atrás do líder`;
+    if (over) return 'Você: <b>campeão</b>';
+    const ahead = mine - standings[1].points;
+    return `Você: <b>líder</b> · ${ahead ? `<b>${unit(ahead)}</b> na frente` : 'empatado em pontos'}`;
   }
 
   private eventList(category: Category) {

@@ -1,10 +1,10 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.107.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.108.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
-- Visual do jogo (cores, fonte, luz e margens do recorte do iPhone: `--side-left` e `--side-right`): `src/ui/theme.css`. Botões de texto e o traço de luz de todas as telas: `src/ui/light.css` (feedback de scale + brilho ao tocar, focar ou selecionar com controle; no fim: com controle ou teclado o traço acompanha o botão marcado; botão principal novo entra nessa regra). Chave de duas palavras: `src/ui/switchWords.ts`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
+- Visual do jogo (cores, fonte, luz e margens do recorte do iPhone: `--side-left` e `--side-right`; o laranja cheio do botão principal do lobby e do campeonato: `--go-fill` e `--go-edge`): `src/ui/theme.css`. Botões de texto e o traço de luz de todas as telas: `src/ui/light.css` (feedback de scale + brilho ao tocar, focar ou selecionar com controle; no fim: com controle ou teclado o traço acompanha o botão marcado; botão principal novo entra nessa regra). Chave de duas palavras: `src/ui/switchWords.ts`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
 - Menu inicial: `src/ui/RaceStart.ts` e `.css`; a fila de modos (arrasto, toque, setas) é `src/ui/ModeRow.ts`. Modo novo entra na lista `modes` de `RaceStart.ts`. Quadro da corrida na pausa: `menu.summary` em `main.ts`.
 - Lobby, o fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, giro por modo em `POSE`, reflexo, qualidade) e `showroom.ts` (a imagem da garagem, o recorte dela na tela e a cor do céu de cada modo, na ordem dos modos do menu). O que ele mostra em cada tela: `lobbyView` em `main.ts`. No menu inicial, traçado, próximo evento, melhor volta e ficha do carro: `showroomHud.ts` e `showroom.css`. Imagens em `src/lobby/assets` (`showroom.webp` e a máscara do céu, `showroom-sky.webp`). A sala antiga (`room.ts`, `trackLight.ts`, `moods.ts`, `light-*.webp`) só é montada para o carro a refletir.
 - Transição de tela inteira: `src/ui/ScreenTransition.ts` e `.css`; para usar em uma tela nova, chame `travel` em `main.ts`.
@@ -34,7 +34,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Carreira
 - Categorias, carros e provas (dados): `src/career/careerData.ts`. Para um carro ou uma prova nova, comece aqui.
 - Telas (categorias, provas, garagem, melhorias): `src/career/CareerPanel.ts` e `CareerPanel.css`. L1/R1 trocam de aba: `tab` nas ações do controle (`main.ts`) e `stepTab` no painel. A tabela do campeonato é montada em `seasonScreen`. Toda tela tem um botão principal (`.setup-go`): LARGAR, ou CONTINUAR (`continueButton`) onde não se larga.
-- Campeonato GT3: corridas em `championship` (`careerData.ts`), pontos e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada prova, das três provas de GT3 à Decisão: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
+- Campeonato GT3: corridas em `championship` (`careerData.ts`), pontos e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`: cartões em `raceCard`, linha da temporada em `timeline`, resumo em `situation`; o traçado do cartão vem de `outline`, ligado em `main.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada prova, das três provas de GT3 à Decisão: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
 - Progresso salvo: `src/career/CareerProgress.ts`. Câmera da garagem: `garageCamera.ts`.
 - Ligação com a corrida e troca de carro: `src/main.ts` (`useCar`, `openCareer`, `careerResult`).
 

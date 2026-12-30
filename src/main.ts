@@ -647,6 +647,7 @@ async function startGame() {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
       preview: (id) => { useCar(id); lineUp(); },
       team: (id) => teamOf(id),
+      outline: track.nodes.filter((_, i) => i % 4 === 0).map((node) => `${node.x.toFixed(0)},${node.z.toFixed(0)}`).join(' '),
       onSelect: pulseShowroomMap,
       race: (category, event) => {
         travel(() => {
