@@ -33,7 +33,7 @@ import { CATEGORIES, type CareerEvent, type Category } from './career/careerData
 import { CareerProgress } from './career/CareerProgress';
 import { CareerPanel, unlockHint } from './career/CareerPanel';
 import { PLAYER, pointsFor } from './career/championship';
-import { teamLivery, teamOfPilot } from './racing/teams';
+import { teamCar, teamLivery, teamOfPilot } from './racing/teams';
 import { garageView } from './career/garageCamera';
 import { Atmosphere, type TimeOfDay } from './graphics/Atmosphere';
 import { Headlights } from './effects/Headlights';
@@ -277,7 +277,7 @@ async function startGame() {
     setWeather(careerRace ? careerRace.event.rain : online?.connected && signal ? signal.wet : chosenRain(), chosenHour());
     // O acerto vale só no campeonato e só para o jogador; nos outros modos, o carro é o de sempre.
     if (vehicle instanceof Gt3Vehicle) {
-      const id = carId(), model = inSeason() && isGt3(id) ? tunedCar(id, careerProgress.setupOf(track.id)) : CARS[id];
+      const id = carId(), model = inSeason() && isGt3(id) ? teamCar(tunedCar(id, careerProgress.setupOf(track.id)), teamOfPilot(PLAYER).power) : CARS[id];
       vehicle.setCar(model);
       if (brakingGuide && brakingGuide.playerLine.car !== model) brakingGuide.playerLine.setCar(model);
     }
@@ -347,6 +347,8 @@ async function startGame() {
   /** Prova da carreira em andamento. */
   let careerRace: { category: Category; event: CareerEvent } | null = null;
   let careerPanel: CareerPanel | null = null;
+  /** A carreira mostra o carro da equipe do campeonato. */
+  let showingTeam = false;
   let careerFrames = 0;
   const carId = (): CarId => (vehicle instanceof Gt3Vehicle ? vehicle.car.spec.id : 'gt3');
   const recordKey = (rain: boolean) => `racing-lab-best-lap-${TRACK.recordId}-v2${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
@@ -875,7 +877,12 @@ async function startGame() {
   if (lobby) dressShowroom(sceneElement, careerProgress, recordKey(false), lobbyView, raceStart.row);
   if (rival) {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
-      preview: (id) => { useCar(id); lineUp(); },
+      preview: (id, team) => {
+        showingTeam = team;
+        useCar(id);
+        repaintCars();
+        lineUp();
+      },
       number: () => carColour.number,
       outline: trackOutline,
       onSelect: pulseShowroomMap,
@@ -897,6 +904,8 @@ async function startGame() {
    * classificação e a segunda larga na ordem de chegada da primeira.
    */
   function startCareerRace(category: Category, event: CareerEvent) {
+    // No campeonato o carro é o da equipe; nas provas, o da garagem.
+    useCar(inSeason() ? teamOfPilot(PLAYER).model : careerProgress.carOf(category).id);
     repaintCars();
     raceSetup.qualified = null;
     raceSetup.restart = null;
@@ -1093,12 +1102,13 @@ async function startGame() {
   }
   function teamOf(id: CarId) {
     // No campeonato o carro do jogador leva as cores da equipe dele, com o número escolhido.
-    if (inSeason()) return teamLivery(PLAYER, carColour.number);
+    if (inSeason() || (showingTeam && careerPanel?.isOpen)) return teamLivery(PLAYER, carColour.number);
     return teamFor(ownColour(id), carColour.number);
   }
-  /** Carro e pintura de um piloto do campeonato; o companheiro usa o mesmo modelo do jogador. */
+  /** Carro e pintura de um piloto do campeonato. */
   function seasonCar(pilot: string) {
-    return { team: teamLivery(pilot, carColour.number), car: teamOfPilot(pilot).model ?? carId() };
+    const { model: car, power } = teamOfPilot(pilot);
+    return { team: teamLivery(pilot, carColour.number), car, power };
   }
   /** Os botões de cor e o painel da corrida passam a valer para este carro. */
   function paintFor(id: CarId) {

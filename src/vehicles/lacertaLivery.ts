@@ -132,6 +132,6 @@ export function createLacertaGlass(anisotropy: number, team: Team) {
   c.fillStyle = '#f4f6f8';
   c.font = `italic 900 13px ${FONT}`;
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('VELKARO', 0, 0, 84);
+  c.fillText(team.sponsors?.[0] ?? 'VELKARO', 0, 0, 84);
   return toTexture(canvas, anisotropy);
 }

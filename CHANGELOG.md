@@ -1,3 +1,11 @@
+## [0.126.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- No começo de cada temporada do Campeonato GT3 você escolhe uma das cinco equipes. Cada uma tem cores, patrocinadores fictícios (também na pintura) e um carro fixo, que você só conhece depois de assinar.
+- Equipes fortes e fracas, como na F1: Vento Sul é a favorita, Falcão Negro é forte, Apex fica no meio, Azzurra está em crescimento e Nordwald é o azarão. Vale para você e para os rivais.
+- Na temporada seguinte dá para ficar ou mudar de equipe, e alguns pilotos também trocam.
+- O campeonato em andamento recomeça; os troféus ficam.
+
 ## [0.125.0] — 2026-12-30
 **Status: implementada, medida em voltas simuladas nas quatro pistas e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
