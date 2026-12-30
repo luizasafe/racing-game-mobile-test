@@ -40,12 +40,13 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform sampler2D map;
+  uniform float daylight;
   varying vec2 vUv;
   varying float vAlpha;
   varying float vDust;
   void main() {
     vec4 puff = texture2D(map, vUv);
-    vec3 colour = mix(vec3(0.72, 0.74, 0.77), vec3(0.42, 0.32, 0.2), vDust) * (0.72 + 0.28 * puff.r);
+    vec3 colour = mix(vec3(0.72, 0.74, 0.77), vec3(0.42, 0.32, 0.2), vDust) * (0.72 + 0.28 * puff.r) * daylight;
     gl_FragColor = vec4(colour, puff.a * vAlpha);
     #include <colorspace_fragment>
   }`;
@@ -85,6 +86,11 @@ export class TyreSmoke {
   private readonly looks = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4).setUsage(THREE.DynamicDrawUsage);
   private readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
 
+  /** À noite a fumaça só tem a luz que sobra. */
+  set night(night: boolean) {
+    this.mesh.material.uniforms.daylight.value = night ? 0.3 : 1;
+  }
+
   constructor(private readonly scene: THREE.Scene) {
     const quad = new THREE.PlaneGeometry(1, 1);
     this.geometry.setIndex(quad.index);
@@ -94,7 +100,7 @@ export class TyreSmoke {
     this.geometry.setAttribute('look', this.looks);
     this.geometry.instanceCount = 0;
     this.mesh = new THREE.Mesh(this.geometry, new THREE.ShaderMaterial({
-      uniforms: { map: { value: puffTexture() } }, vertexShader, fragmentShader, transparent: true, depthWrite: false,
+      uniforms: { map: { value: puffTexture() }, daylight: { value: 1 } }, vertexShader, fragmentShader, transparent: true, depthWrite: false,
     }));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 3;

@@ -1,18 +1,33 @@
 import * as THREE from 'three';
 import { OWN_BODY } from './layers';
 
-// Luz do fim de tarde ou de chuva: sol, céu com nuvens, neblina e reflexos saem
-// todos daqui, para combinarem entre si. O céu só é redesenhado quando o tempo muda.
+// Luz da manhã, da tarde ou da noite, com sol ou chuva: sol (ou lua), céu com
+// nuvens, neblina e reflexos saem todos daqui, para combinarem entre si. O céu só
+// é redesenhado quando o tempo ou o horário mudam.
 
 /** Direção de onde vem o sol. */
 export const SUN_DIRECTION = new THREE.Vector3(-0.66, 0.5, 0.42).normalize();
 const FOG_SUN_COLOR = new THREE.Color('#ecd9bb');
 
+export type TimeOfDay = 'morning' | 'afternoon' | 'night';
+
 /** `haze`: distância em que a neblina toma cerca de 63% da cor. `glow`: quanto o sol a esquenta. */
 const SKIES = {
-  dry: { fog: '#b9c6cf', haze: 540, glow: 0.8, sun: 4.6, sunColor: 0xffe2b8, sky: 0xbdd4f2, ground: 0x77745a, ambient: 2.1 },
-  rain: { fog: '#8d969c', haze: 330, glow: 0, sun: 0.45, sunColor: 0xdfe8f0, sky: 0xc3ccd6, ground: 0x565b58, ambient: 2 },
+  morning: {
+    dry: { fog: '#c9d3dc', haze: 420, glow: 0.45, sun: 3.4, sunColor: 0xfff0e0, sky: 0xc4dcf8, ground: 0x6f7462, ambient: 2.3 },
+    rain: { fog: '#959fa6', haze: 290, glow: 0, sun: 0.45, sunColor: 0xdfe8f0, sky: 0xc8d2dc, ground: 0x565b58, ambient: 2 },
+  },
+  afternoon: {
+    dry: { fog: '#b9c6cf', haze: 540, glow: 0.8, sun: 4.6, sunColor: 0xffe2b8, sky: 0xbdd4f2, ground: 0x77745a, ambient: 2.1 },
+    rain: { fog: '#8d969c', haze: 330, glow: 0, sun: 0.45, sunColor: 0xdfe8f0, sky: 0xc3ccd6, ground: 0x565b58, ambient: 2 },
+  },
+  // À noite a lua faz o papel do sol, fraca e sem sombra: a pista continua legível e o celular trabalha menos.
+  night: {
+    dry: { fog: '#131a2a', haze: 420, glow: 0, sun: 0.8, sunColor: 0x9fb8ff, sky: 0x8aa0d4, ground: 0x34373d, ambient: 1.35 },
+    rain: { fog: '#121821', haze: 260, glow: 0, sun: 0.35, sunColor: 0x9fb0d0, sky: 0x7f90b4, ground: 0x2c3034, ambient: 1.25 },
+  },
 };
+const HOURS: Record<TimeOfDay, number> = { morning: 0, afternoon: 1, night: 2 };
 
 /** Área com sombra em volta do carro, em metros para cada lado, e o quanto ela avança. */
 const SHADOW_REACH = 62;
@@ -55,6 +70,7 @@ const SKY_FRAGMENT = /* glsl */`
 varying vec2 vUv;
 uniform bool forReflections;
 uniform bool rain;
+uniform int hour;
 const vec3 SUN = ${glsl(SUN_DIRECTION)};
 
 float hash(vec2 p) {
@@ -96,13 +112,29 @@ void main() {
     color = mix(vec3(0.3, 0.33, 0.37), vec3(0.62, 0.66, 0.7), smoothstep(0.28, 0.72, heavy * 0.65 + folds * 0.35));
     color = mix(vec3(0.42, 0.46, 0.49), color, smoothstep(0.0, 0.3, up)) * 0.8;
   }
-  color += rain ? vec3(0.0) : vec3(1.0, 0.85, 0.62) * (forReflections ? 3.0 : 9.0) * smoothstep(0.9985, 0.9996, toSun);
+  if (hour == 0 && !rain) {
+    // Manhã: azul mais claro e um rosado perto do horizonte.
+    color = mix(color, color * vec3(0.94, 1.02, 1.08) + 0.05, 0.8) + vec3(0.2, 0.08, 0.07) * (1.0 - smoothstep(0.0, 0.3, up));
+  }
+  if (hour != 2) color += rain ? vec3(0.0) : vec3(1.0, 0.85, 0.62) * (forReflections ? 3.0 : 9.0) * smoothstep(0.9985, 0.9996, toSun);
+  else {
+    // Noite: céu azul escuro, um clarão da cidade no horizonte, estrelas e a lua no lugar do sol.
+    float glow = 1.0 - smoothstep(0.0, 0.35, up);
+    color = mix(vec3(0.004, 0.008, 0.028), vec3(0.05, 0.055, 0.085), glow * glow) * (rain ? 1.3 : 1.0);
+    if (!rain) {
+      color += vec3(0.02, 0.025, 0.04) * density * smoothstep(0.015, 0.16, up);
+      vec2 cell = vec2(azimuth * 160.0, elevation * 160.0);
+      float star = step(0.992, hash(floor(cell))) * smoothstep(0.35, 0.1, length(fract(cell) - 0.5));
+      color += vec3(0.6) * star * smoothstep(0.08, 0.3, up) * (1.0 - density);
+      color += vec3(0.85, 0.9, 1.0) * (1.6 * smoothstep(0.99975, 0.99985, toSun) + 0.06 * pow(toSun, 300.0));
+    } else color += vec3(0.012, 0.014, 0.02) * fbm(place * 0.8);
+  }
 
   if (forReflections && direction.y < 0.03) {
     // Linha de árvores e chão: dão contorno ao reflexo na pintura.
     float trees = 0.016 + 0.03 * noise(vec2(azimuth * 9.0, 1.0)) + 0.012 * noise(vec2(azimuth * 40.0, 4.0));
     vec3 ground = mix(vec3(0.12, 0.15, 0.07), vec3(0.09, 0.09, 0.095), smoothstep(0.0, 0.25, -direction.y));
-    color = mix(color, direction.y > 0.0 ? vec3(0.04, 0.06, 0.03) : ground, step(direction.y, trees));
+    color = mix(color, (direction.y > 0.0 ? vec3(0.04, 0.06, 0.03) : ground) * (hour == 2 ? 0.2 : 1.0), step(direction.y, trees));
   }
   gl_FragColor = vec4(color, 1.0);
 }`;
@@ -111,9 +143,9 @@ const skyTarget = (width: number) => new THREE.WebGLRenderTarget(width, width / 
   type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping,
 });
 
-function paintSky(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget, forReflections: boolean, rain: boolean) {
+function paintSky(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget, forReflections: boolean, rain: boolean, hour: TimeOfDay) {
   const material = new THREE.ShaderMaterial({
-    uniforms: { forReflections: { value: forReflections }, rain: { value: rain } },
+    uniforms: { forReflections: { value: forReflections }, rain: { value: rain }, hour: { value: HOURS[hour] } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: SKY_FRAGMENT, depthTest: false, depthWrite: false,
   });
@@ -172,6 +204,7 @@ export class Atmosphere {
   private readonly fromLight = new THREE.Matrix4();
   private readonly focus = new THREE.Vector3();
   private rain = false;
+  private hour: TimeOfDay = 'afternoon';
   private shadows = true;
 
   constructor(private readonly renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
@@ -206,17 +239,23 @@ export class Atmosphere {
    * não precisam saber. Com o céu fechado não há sombra de sol, e isso alivia o
    * aparelho para desenhar a chuva.
    */
-  setRain(rain: boolean) {
+  setSky(rain: boolean, hour: TimeOfDay) {
     this.rain = rain;
+    this.hour = hour;
     this.paint(rain, this.reflectionTarget);
     this.light(rain);
+  }
+
+  /** Sombra de sol só de dia e com céu aberto. */
+  private get sunny() {
+    return !this.rain && this.hour !== 'night';
   }
 
   /** Liga ou desliga a sombra do sol e escolhe o tamanho do mapa dela, em pontos. */
   setShadows(on: boolean, size: number) {
     const { shadow } = this.sun;
     this.shadows = on;
-    this.sun.castShadow = on && !this.rain;
+    this.sun.castShadow = on && this.sunny;
     // Com pontos maiores, a superfície precisa de mais folga para não riscar a si mesma.
     shadow.normalBias = 0.06 * Math.max(1, 2048 / size);
     if (shadow.mapSize.x === size && on) return;
@@ -228,8 +267,8 @@ export class Atmosphere {
 
   private paint(rain: boolean, reuse?: THREE.WebGLRenderTarget) {
     const { renderer } = this, panorama = skyTarget(512);
-    paintSky(renderer, this.sky, false, rain);
-    paintSky(renderer, panorama, true, rain);
+    paintSky(renderer, this.sky, false, rain, this.hour);
+    paintSky(renderer, panorama, true, rain, this.hour);
     panorama.texture.mapping = THREE.EquirectangularReflectionMapping;
     const reflections = this.generator.fromEquirectangular(panorama.texture, reuse);
     panorama.dispose();
@@ -237,8 +276,8 @@ export class Atmosphere {
   }
 
   private light(rain: boolean) {
-    const look = rain ? SKIES.rain : SKIES.dry, { sun, ambient, fog, haze } = this;
-    sun.color.set(look.sunColor); sun.intensity = look.sun; sun.castShadow = this.shadows && !rain;
+    const look = SKIES[this.hour][rain ? 'rain' : 'dry'], { sun, ambient, fog, haze } = this;
+    sun.color.set(look.sunColor); sun.intensity = look.sun; sun.castShadow = this.shadows && this.sunny;
     ambient.color.set(look.sky); ambient.groundColor.set(look.ground); ambient.intensity = look.ambient;
     fog.color.set(look.fog).convertLinearToSRGB();
     haze.fogNear.value = fog.near = look.glow;

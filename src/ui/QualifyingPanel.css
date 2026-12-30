@@ -25,4 +25,7 @@
 .quali-banner[hidden], .quali-card[hidden] { display: none; }
 .quali-card h3 { margin: 0; font: italic 800 26px/1 var(--display); }
 .quali-card ol { margin: 10px 0 12px; padding-left: 22px; font: 700 20px/1.6 var(--display); }
+.quali-card.is-full { width: min(520px, 94%); }
+.quali-card.is-full ol { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); column-gap: 34px; font-size: 17px; line-height: 1.55; list-style-position: inside; padding-left: 0; }
+.quali-card li.is-you { color: var(--light); }
 .quali-card div { display: flex; align-items: center; gap: 28px; }

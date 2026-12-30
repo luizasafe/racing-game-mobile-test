@@ -39,14 +39,20 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   varying float vAlpha;
   varying float vSide;
+  uniform float daylight;
   void main() {
-    gl_FragColor = vec4(0.78, 0.83, 0.88, vAlpha * (1.0 - vSide * vSide * 0.6));
+    gl_FragColor = vec4(vec3(0.78, 0.83, 0.88) * daylight, vAlpha * (1.0 - vSide * vSide * 0.6));
   }`;
 
 /** Chuva caindo, em uma única chamada de desenho; o movimento é todo da placa de vídeo. */
 export class Rain {
   private readonly geometry = new THREE.InstancedBufferGeometry();
   private readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+
+  /** À noite os pingos quase só aparecem perto da luz. */
+  set night(night: boolean) {
+    this.mesh.material.uniforms.daylight.value = night ? 0.45 : 1;
+  }
   private readonly fallen = new THREE.Vector3();
   private readonly streak = new THREE.Vector3();
   private readonly clear = new THREE.Vector2();
@@ -61,6 +67,7 @@ export class Rain {
     this.geometry.instanceCount = DROPS;
     this.mesh = new THREE.Mesh(this.geometry, new THREE.ShaderMaterial({
       uniforms: {
+        daylight: { value: 1 },
         box: { value: new THREE.Vector3(BOX.x, BOX.y, BOX.z) },
         fallen: { value: this.fallen }, streak: { value: this.streak }, clear: { value: this.clear },
       },
