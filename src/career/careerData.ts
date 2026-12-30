@@ -88,6 +88,7 @@ export const CATEGORIES: Category[] = [
       { id: 'velkaro', name: 'Velkaro GT3', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'A mesma mecânica do GT3 Racing Lab, com outra carroceria.' },
       { id: 'lacerta', name: 'Lacerta GT', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Facetado, em verde-ácido e carbono, com a mesma mecânica do GT3 Racing Lab.' },
       { id: 'carmim', name: 'Carmim GT', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Curvo e baixo, em carmim com faixas prateadas, com a mesma mecânica do GT3 Racing Lab.' },
+      { id: 'vespera', name: 'Vespera GT', about: '6.3 V8 · 550 cv · 1.285 kg', style: 'Largo e musculoso, em amarelo e carbono, com a mesma mecânica do GT3 Racing Lab.' },
     ],
     events: [
       { id: 'gt3-1', name: 'Sprint de Abertura', about: '10 carros', rain: false, laps: 3 },
