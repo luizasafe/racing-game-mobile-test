@@ -15,6 +15,7 @@ import { adaptiveSkills, lapFor, STRENGTH, strengthForLap, type SectorProfile } 
 import { isGt3, type CarId } from '../physics/carSpecs';
 import { around, locateOnTrack } from './trackPosition';
 import { TyreSystem } from './TyreSystem';
+import { TRACK } from '../tracks/trackConfigs';
 
 // O grid de vários carros: até nove pilotos no mesmo carro e com a mesma física do
 // jogador, cada um com nome, cor, número e ritmo próprios. Na carreira GT3 cada um
@@ -144,6 +145,8 @@ export class RivalPack {
   /** Ordem dos outros no grid, pelos nomes (da classificação); `null` sorteia. */
   order: string[] | null = null;
   private shown = 0;
+  /** Quem está no box, na classificação: não corre nem aparece. */
+  private readonly boxed = new Set<number>();
   /** No campeonato, o carro e a pintura de cada piloto; `null` usa os de sempre. Vale a partir do próximo `restart`. */
   lineup: ((pilot: string) => { team: Team; car: CarId | null }) | null = null;
 
@@ -169,7 +172,8 @@ export class RivalPack {
 
   /** Os pilotos que estão nesta corrida. */
   private get field() {
-    return this.entries.slice(0, this.shown);
+    const field = this.entries.slice(0, this.shown);
+    return this.boxed.size ? field.filter(({ id }) => !this.boxed.has(id)) : field;
   }
 
   /** Na carreira os GT3 do grid são todos o primeiro GT3; na corrida rápida, o carro do jogador. */
@@ -200,8 +204,9 @@ export class RivalPack {
     const shown = enabled ? this.count : 0;
     if (enabled) while (this.entries.length < shown) this.prepare();
     this.enabled = enabled;
-    if (shown === this.shown) return;
+    if (shown === this.shown && !this.boxed.size) return;
     this.shown = shown;
+    this.boxed.clear();
     this.entries.forEach(({ vehicle, visual }, i) => {
       vehicle.setPresent(i < shown);
       visual.object.visible = i < shown;
@@ -277,6 +282,57 @@ export class RivalPack {
 
   go() {
     this.started = true;
+  }
+
+  /** Classificação do campeonato: todos no box; cada um entra na pista com `send`. */
+  openSession() {
+    this.setEnabled(true);
+    this.pedals.clear();
+    this.playerNode = -1;
+    this.profile.wet = this.line.grip < 1;
+    laneSpeed(this.track, this.line, 0, 0);
+    for (const entry of this.field) {
+      this.useCar(entry);
+      this.box(entry, true);
+    }
+  }
+
+  private box(entry: Entry, boxed: boolean) {
+    if (boxed) this.boxed.add(entry.id); else this.boxed.delete(entry.id);
+    entry.vehicle.setPresent(!boxed);
+    entry.visual.object.visible = !boxed;
+  }
+
+  private entryOf(name: string) {
+    return this.entries.find((entry) => entry.name === name)!;
+  }
+
+  /** Põe um piloto na pista já andando, a `meters` da linha (negativo antes dela), de pneus novos. Sem velocidade, vale a da volta lançada. */
+  send(name: string, meters: number, speed: number | null) {
+    const entry = this.entryOf(name), { driver, vehicle } = entry, { points } = this.line, count = points.length;
+    this.box(entry, false);
+    driver.reset();
+    const index = ((Math.round(meters / this.track.spacing) % count) + count) % count, from = points[index], to = points[(index + 2) % count];
+    vehicle.placeAt({ ...driver.spotAhead(index * this.track.spacing), yaw: Math.atan2(from.x - to.x, from.z - to.z) }, speed ?? (TRACK.runUpSpeed ?? 170) / 3.6);
+    vehicle.renewTyres();
+    entry.tyres.reset(this.line.grip < 1);
+    driver.tyreGrip = 1;
+    entry.reaction = null;
+    entry.total = meters;
+    entry.meters = index * this.track.spacing;
+    entry.watching = -1;
+    this.pedals.delete(entry.id);
+    this.setPace(entry);
+  }
+
+  /** Tira um piloto da pista. */
+  recall(name: string) {
+    this.box(this.entryOf(name), true);
+  }
+
+  /** Metros andados por ele desde a linha. */
+  metersOf(name: string) {
+    return this.entryOf(name).total;
   }
 
   private get craft() {
@@ -392,15 +448,15 @@ export class RivalPack {
   remember(): () => void {
     if (!this.enabled) return () => {};
     const { playerNode } = this;
-    const saved = this.field.map(({ driver, tyres, reaction, meters, total, watching }) => (
-      { restoreDriver: driver.remember(), restoreTyres: tyres.remember(), progress: { reaction, meters, total, watching } }));
+    const saved = this.field.map((entry) => ({ entry, ...entry })).map(({ entry, driver, tyres, reaction, meters, total, watching }) => (
+      { entry, restoreDriver: driver.remember(), restoreTyres: tyres.remember(), progress: { reaction, meters, total, watching } }));
     return () => {
       this.playerNode = playerNode;
       this.pedals.clear();
-      saved.forEach(({ restoreDriver, restoreTyres, progress }, i) => {
+      saved.forEach(({ entry, restoreDriver, restoreTyres, progress }) => {
         restoreDriver();
         restoreTyres();
-        Object.assign(this.entries[i], progress);
+        Object.assign(entry, progress);
       });
     };
   }

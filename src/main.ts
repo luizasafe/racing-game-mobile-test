@@ -43,6 +43,8 @@ import { OnlineRace } from './online/OnlineRace';
 import { RaceStart, type StartSignal } from './ui/RaceStart';
 import { Qualifying, type QualifyingResult } from './racing/Qualifying';
 import { QualifyingPanel } from './ui/QualifyingPanel';
+import { KnockoutQualifying, lapPace } from './racing/KnockoutQualifying';
+import { KnockoutPanel } from './ui/KnockoutPanel';
 import { TimeTrialPanel, seconds } from './ui/TimeTrialPanel';
 import { Flashback, type Moment } from './racing/Flashback';
 import { FlashbackPanel } from './ui/FlashbackPanel';
@@ -123,7 +125,7 @@ document.addEventListener('touchstart', (event) => {
   // o Safari não abrir a lupa de seleção (o balão que aparecia perto de "Som").
   // Depois de um arrasto não é toque duplo: cancelar travaria a próxima rolagem.
   const target = event.target as Element;
-  const inMenu = target.closest('.gear-button, .flashback-button, .flashback-panel, .restart-confirm, .settings-overlay, .start-menu, .garage-screen, .online-panel, .race-setup, .layout-editor');
+  const inMenu = target.closest('.gear-button, .flashback-button, .flashback-panel, .knockout, .restart-confirm, .settings-overlay, .start-menu, .garage-screen, .online-panel, .race-setup, .layout-editor');
   const isControl = target.closest('button, a, input, select, textarea, label, [role="button"], [data-do]');
   const now = performance.now();
   const quick = now - lastTouchStart < 500;
@@ -134,6 +136,10 @@ document.addEventListener('touchstart', (event) => {
 }, { capture: true, passive: false });
 /** Decisões dos rivais por segundo, no mínimo. */
 const RIVAL_RATE = 60;
+/** AVANÇAR TEMPO no box: quantas vezes mais rápido. */
+const BOX_FAST = 12;
+/** Os carros do grid andam este tanto mais devagar que a volta da tabela (medido em Interlagos no seco e em Spa na chuva). */
+const SESSION_PACE = 1.005;
 const statusElement: HTMLSpanElement = status;
 const fullscreenButton = setupFullscreen();
 const loadedVersion = __APP_VERSION__;
@@ -275,7 +281,7 @@ async function startGame() {
     // O adversário do jogo só volta em uma largada, nunca no meio da corrida.
     // Na classificação e na tomada de tempo o jogador anda sozinho.
     // Na garagem da carreira só aparece o carro dele; nas provas, sempre há adversário.
-    const alone = !!careerPanel?.isOpen || !!online?.connected || qualifying.active || !!trial?.active;
+    const alone = !!careerPanel?.isOpen || !!online?.connected || qualifying.active || knockout.active || !!trial?.active;
     const bots = careerRace ? 1 : botCount();
     // Um adversário só é o piloto que aprende com o jogador; mais que um, um grid. A carreira de GT3 tem o dela.
     const withPack = !alone && (careerRace ? !careerRace.event.level : bots > 1);
@@ -306,7 +312,7 @@ async function startGame() {
     if (rival?.pole === 'rival' && rival.active && vehicle instanceof Gt3Vehicle) vehicle.placeAt(rival.secondSpot, 0);
     online?.lineUp();
     if (trial?.active) trial.place();
-    session.reset(online?.connected ? signal?.laps ?? 0 : qualifying.active || trial?.active ? 0 : careerRace ? careerRace.event.laps : chosenLaps());
+    session.reset(online?.connected ? signal?.laps ?? 0 : qualifying.active || knockout.active || trial?.active ? 0 : careerRace ? careerRace.event.laps : chosenLaps());
     flashback.reset();
     engineAudio.engineer.reset();
     odometer.reset();
@@ -402,6 +408,7 @@ async function startGame() {
   sceneElement.append(diagnosticsPanel, fpsDisplay.badge);
   const recorder = new TelemetryRecorder({ version: loadedVersion, commitId: loadedCommitId }, track);
   recorder.onLap = (lap) => {
+    if (knockout.active) return knockoutLap(lap.lapMs);
     const result = qualifying.lap(lap.lapMs);
     if (!result) return;
     qualifyingResult = result;
@@ -443,7 +450,7 @@ async function startGame() {
   const restartConfirm = new RestartConfirm(sceneElement, () => refreshPause());
   function askRestart() { restartConfirm.ask(restartRace); }
   function refreshPause() {
-    paused = (menuOpen || restartConfirm.isOpen || !!layoutEditor?.open || !!online?.panel.open || qualifyingPanel.open || flashback.active) && !online?.connected;
+    paused = (menuOpen || restartConfirm.isOpen || !!layoutEditor?.open || !!online?.panel.open || qualifyingPanel.open || knockoutPanel.open || flashback.active) && !online?.connected;
     menu.setNote(online?.connected ? 'A corrida continua' : 'Jogo pausado');
   }
   // Flashback: volta até 10 segundos com os adversários, as posições e o cronômetro.
@@ -460,7 +467,7 @@ async function startGame() {
   const flashbackPanel = new FlashbackPanel(sceneElement, flashback);
   /** Só pilotando sozinho contra o jogo: com um amigo, voltaria o tempo dele também. */
   function flashbackAllowed() {
-    return vehicle instanceof Gt3Vehicle && !online?.connected && !raceStart.held && !session.finished && !qualifying.active
+    return vehicle instanceof Gt3Vehicle && !online?.connected && !raceStart.held && !session.finished && !qualifying.active && !knockout.active
       && !careerPanel?.isOpen && !raceSetup.isOpen && (!trial?.active || (!trial.driving && !trialShared));
   }
   /** Tudo o que o flashback precisa devolver, como está neste quadro. */
@@ -676,8 +683,113 @@ async function startGame() {
   function endQualifying() {
     qualifying.stop();
     qualifyingPanel.hide();
+    endKnockout();
     raceSetup.restart = null;
     refreshPause();
+  }
+  // Classificação do campeonato: Q1, Q2 e Q3, saindo do box com os rivais na pista.
+  const paceNow = () => lapPace(brakingGuide?.line.maxSpeed ?? track.nodes.map(() => 50), track.spacing);
+  const knockout = new KnockoutQualifying(paceNow(), TRACK);
+  const knockoutPanel = new KnockoutPanel(sceneElement, knockout, track.nodes, (pilot) => teamLivery(pilot, carColour.number), {
+    go: () => knockoutGo(),
+    finishPart: () => { knockout.finishPart(); knockoutPanel.refresh(); },
+    quit: () => travel(quitRace, true),
+    box: () => { if (!paused) goToBox(); },
+  });
+  let knockoutUiUpdate = 0;
+  /** Na pista, desde a saída do box até a volta a ele. */
+  let flying = false;
+  /** Leva o carro embalado até a linha e entrega o comando, como na tomada de tempo. */
+  const flyingStart = brakingGuide && vehicle instanceof Gt3Vehicle ? new TimeTrial(track, brakingGuide.line, vehicle, {
+    countdown: (left) => {
+      trialPanel.announce(String(left), 'Prepare-se: o carro vai ser seu');
+      engineAudio.beep(660);
+    },
+    takeOver: () => {
+      flyingStart!.stop();
+      if (!knockout.playerCrossed()) return goToBox();
+      controls.start();
+      trialPanel.announce('VALENDO!', 'O carro é seu', 1.6);
+      engineAudio.beep(1100, 0.35);
+    },
+    finished: () => {},
+    over: () => {},
+  }) : null;
+  function startKnockout() {
+    knockout.start(PILOT_NAMES, (name) => pack!.qualifying(0).find((lap) => lap.name === name)!.ms * SESSION_PACE, paceNow());
+    knockoutPanel.length = track.nodes.length * track.spacing;
+    raceStart.roll();
+    lineUp();
+    knockoutPanel.show(`${TRACK.name} · ${hour === 'night' ? 'Noite' : hour === 'morning' ? 'Manhã' : 'Tarde'} · ${wet ? 'Chuva' : 'Seco'}`);
+    boxButton.hidden = false;
+    // REINICIAR na pista larga a volta e tenta outra; o relógio não volta.
+    raceSetup.restart = () => {
+      if (!flying) return;
+      leaveTrack();
+      leaveBox();
+    };
+    refreshPause();
+  }
+  /** Botão laranja do box. */
+  function knockoutGo() {
+    if (knockout.phase === 'over') {
+      knockout.next();
+      knockoutPanel.show();
+    } else if (knockout.phase === 'done') {
+      const { grid } = knockout;
+      travel(() => {
+        endQualifying();
+        raceSetup.qualified = { slot: grid.indexOf(PLAYER), order: grid.filter((name) => name !== PLAYER) };
+        raceStart.begin();
+      });
+    } else if (knockout.canLeave) travel(leaveBox);
+  }
+  function leaveBox() {
+    if (!knockout.waitForGap() || !flyingStart || !pack) {
+      knockoutPanel.show();
+      return refreshPause();
+    }
+    flying = true;
+    knockoutPanel.drive();
+    engineAudio.setMenu(false);
+    lineUp();
+    flyingStart.start();
+    pack.openSession();
+    knockout.playerOut(pack);
+    trialPanel.announce('VOLTA LANÇADA', 'O carro é seu na linha');
+    refreshPause();
+  }
+  function leaveTrack() {
+    flying = false;
+    flyingStart?.stop();
+    trialPanel.quiet();
+    knockout.playerBack();
+    pack?.setEnabled(false);
+    controls.releaseAll();
+    controls.stop();
+  }
+  /** Pode ser chamada várias vezes: durante a troca de tela, os outros pedidos são ignorados. */
+  function goToBox() { if (flying) travel(backToBox, true); }
+  function backToBox() {
+    if (!flying) return;
+    leaveTrack();
+    engineAudio.setMenu(true);
+    knockoutPanel.show();
+    refreshPause();
+  }
+  function knockoutLap(lapMs: number) {
+    if (!flying || !knockout.playerLap) return;
+    const place = knockout.playerFinished(lapMs, lapTimer.snapshot().lastSectors.flatMap((split) => split?.ms ?? []));
+    trialPanel.announce(formatLapTime(lapMs), `${place}º no ${knockout.name}`, 4);
+    // O tempo acabou: não há outra volta.
+    if (!knockout.playerLap) goToBox();
+  }
+  function endKnockout() {
+    if (!knockout.active) return;
+    if (flying) leaveTrack();
+    knockout.stop();
+    knockoutPanel.hide();
+    boxButton.hidden = true;
   }
   if (rival) {
     raceSetup.beforeStart = (go) => {
@@ -786,12 +898,7 @@ async function startGame() {
     pack.level = null;
     pack.count = PILOT_NAMES.length;
     pack.step = event.step ?? 0;
-    qualifyingResult = null;
-    afterQualifying = () => raceStart.begin();
-    qualifying.start(pack.qualifying(0));
-    qualifyingPanel.show();
-    raceSetup.restart = () => { qualifyingPanel.show(); refreshPause(); raceStart.begin(); };
-    raceStart.begin();
+    startKnockout();
   }
   /** A corrida em andamento é do campeonato. */
   function inSeason() {
@@ -1032,6 +1139,7 @@ async function startGame() {
     if (restartConfirm.isOpen) menuNavigator.press(menuScreen()!);
     else if (flashback.active) flashback.confirm();
     else if (qualifyingPanel.open) raceFromQualifying();
+    else if (knockoutPanel.open) knockoutGo();
     else if (resultPanel.isOpen) restartRace();
     else if (careerPanel?.isOpen) careerPanel.confirm();
     else if (raceSetup.isOpen) travel(startFromSetup);
@@ -1052,6 +1160,7 @@ async function startGame() {
     if (layoutEditor?.open) return { root: inScene('.layout-editor'), primary: '[data-done]', back: () => layoutEditor!.close() };
     if (online?.panel.open) return { root: online.panel.element, primary: '.start-race, [data-key="1"]', back: () => online.panel.back() };
     if (qualifyingPanel.open) return { root: inScene('.quali-card'), primary: '[data-race]' };
+    if (knockoutPanel.open) return { root: knockoutPanel.element, primary: '[data-go]' };
     if (resultPanel.isOpen) return { root: inScene('.race-result'), primary: '.setup-go', back: () => inScene('.race-result .setup-back').click() };
     if (careerPanel?.isOpen) return { root: inScene('.career'), primary: '.setup-go', back: () => inScene('.career [data-do="back"]').click() };
     if (raceSetup.isOpen) return { root: inScene('.race-setup:not(.career, .race-result)'), primary: '.setup-go', back: () => inScene('.race-setup:not(.career, .race-result) .setup-back').click() };
@@ -1166,6 +1275,8 @@ async function startGame() {
     });
     return settingsRow(label, configure);
   }
+  const boxButton = menu.addAction('VOLTAR AO BOX', () => { menu.toggle(); goToBox(); });
+  boxButton.hidden = true;
   menu.addAction('REINICIAR', () => { menu.toggle(); askRestart(); });
   if (rival) {
     if (online) {
@@ -1327,10 +1438,10 @@ async function startGame() {
     const stopped = raceStart.held || session.finished || (!paused && (menuOpen || !!layoutEditor?.open || raceSetup.isOpen || !!online?.panel.open));
     if (stopped) Object.assign(input, { accelerate: false, reverse: false, brake: true, brakeAmount: 1 });
     if (running && state) brakeReverse.apply(input, state.speedKmh, delta, stopped);
-    if (gearbox) gearbox.manualGearbox = manualChosen && (gamepad.active || keyboard.active) && !trial?.driving;
+    if (gearbox) gearbox.manualGearbox = manualChosen && (gamepad.active || keyboard.active) && !trial?.driving && !flyingStart?.driving;
     if (state) input.assist = assists?.update(state);
     if (running && state) {
-      input = trial?.drive(delta, state) ?? input;
+      input = trial?.drive(delta, state) ?? flyingStart?.drive(delta, state) ?? input;
       rival?.watch(delta, state);
     }
     online?.sync();
@@ -1349,7 +1460,7 @@ async function startGame() {
     state = state!;
     // Só treme quando é o jogador que está guiando.
     const impact = vehicle.takeImpact();
-    if (running && !flashback.active && !stopped && !trial?.driving) {
+    if (running && !flashback.active && !stopped && !trial?.driving && !flyingStart?.driving) {
       rumble.update(delta, state.speedKmh, state.wheels, impact);
       if (impact.force > 3.5) {
         // Flash muito sutil e opcional
@@ -1385,7 +1496,7 @@ async function startGame() {
     // No flashback o carro é desenhado entre dois pontos guardados: passar pela linha ali não conta.
     const lapState = flashback.active ? lapTimer.snapshot() : lapTimer.update(state.position, running ? delta : 0);
     const meters = odometer.update(state.position);
-    const racers = online?.connected ? online.rivals : pack?.active ? pack.racers : rival ? [{ id: 0, name: 'Rival', meters: rival.raceMeters }] : [];
+    const racers = knockout.active ? [] : online?.connected ? online.rivals : pack?.active ? pack.racers : rival ? [{ id: 0, name: 'Rival', meters: rival.raceMeters }] : [];
     if (running && session.update(delta, {
       lap: lapState.lap, lastLapMs: lapState.lastLapMs, meters,
       others: racers,
@@ -1395,9 +1506,23 @@ async function startGame() {
       // O jogador para logo depois da linha: o pelotão que ainda vem não pode bater nele.
       if (pack?.active) vehicle.setGhost(true);
     }
-    if (running) trial?.update(delta, lapState, meters, state.speedKmh);
+    if (running) {
+      trial?.update(delta, lapState, meters, state.speedKmh);
+      flyingStart?.update(delta, lapState, meters, state.speedKmh);
+    }
+    // O relógio da classificação anda na pista e no box, menos com o jogo pausado.
+    if (knockout.active) {
+      if (flying && running) knockout.update(delta, meters);
+      else if (knockoutPanel.open && !menuOpen && !restartConfirm.isOpen && !document.hidden) {
+        for (let left = delta * (knockoutPanel.fast ? BOX_FAST : 1); left > 0; left -= 0.1) knockout.update(Math.min(left, 0.1), null);
+      }
+      const at = performance.now();
+      if (at - knockoutUiUpdate > 200) { knockoutPanel.refresh(); knockoutUiUpdate = at; }
+      // Zerou com o jogador a caminho da linha ou parado sem volta aberta.
+      if (flying && running && knockout.clock <= 0 && !knockout.playerLap && !flyingStart?.driving) goToBox();
+    }
     // Na tomada de tempo o carro chega à linha sozinho: a velocidade não seria do jogador.
-    if (flashback.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen || session.finished) {
+    if (flashback.active || trial?.active || flyingStart?.driving || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen || session.finished) {
       speedTrap.reset();
       speedTrapPanel.hide();
     } else if (running) {
@@ -1416,7 +1541,7 @@ async function startGame() {
       tyrePanel.update(delta, tyreSystem!);
     }
     // Na classificação e na tomada de tempo a tela própria já diz o tempo.
-    if (session.finished || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
+    if (session.finished || qualifying.active || knockout.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
       fastestNotice.hide();
       finalLap.hide();
     } else if (running && !flashback.active && !raceStart.held) {
@@ -1432,7 +1557,7 @@ async function startGame() {
     if (running && !raceStart.held) tower.tick(delta);
     const nearby = nearbyCars(state, others.map(({ state: other }) => other));
     // O engenheiro de rádio fica calado na classificação, na tomada de tempo, nos menus e com o jogo parado.
-    if (!running || flashback.active || qualifying.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
+    if (!running || flashback.active || qualifying.active || knockout.active || trial?.active || raceStart.inMenu || careerPanel?.isOpen || raceSetup.isOpen) {
       engineAudio.engineer.silence();
     } else if (!raceStart.held) {
       engineAudio.engineer.update(delta, {
@@ -1481,7 +1606,7 @@ async function startGame() {
     if (lapNow - lastLapUiUpdate >= 100) {
       rival?.showNotice();
       const field = towerCars(meters);
-      if (session.finished || qualifying.active || careerPanel?.isOpen || raceSetup.isOpen || raceStart.inMenu) tower.hide();
+      if (session.finished || qualifying.active || knockout.active || careerPanel?.isOpen || raceSetup.isOpen || raceStart.inMenu) tower.hide();
       else tower.update({ colour: CAR_COLOURS[ownColour()].team.base, meters, speedKmh: state.speedKmh }, field, !raceStart.held);
       lapPanel.update({ ...lapState, laps: session.totalLaps, position: session.place, field: field.length + 1, totalMs: session.timeMs });
       // Aviso ao entrar na última volta; um flashback para antes dela deixa o aviso voltar a tocar.
@@ -1516,7 +1641,7 @@ async function startGame() {
     frames++; total += frameMs; lastFrame = now;
     const inLobby = !!lobby?.ready && raceStart.inMenu && !layoutEditor?.open;
     // A nitidez da pista só se ajusta com ela na tela.
-    if (!inLobby) resolution.frame(frameMs);
+    if (!inLobby && !knockoutPanel.open) resolution.frame(frameMs);
     if (running) recorder.frame({ frameMs, state, input, lap: lapState, steeringMode: keys ? (keys.steering === undefined ? 'teclado' : 'mouse') : padInput ? 'controle' : tiltSteering.active ? 'giroscópio' : input.steering === undefined ? 'toque' : 'volante', assists: assists?.active ?? [], wet });
     if (now - last >= 600) {
       const duration = now - last, size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -1544,7 +1669,8 @@ async function startGame() {
       renderer.setPixelRatio(resolution.pixelRatio);
     }
     lobbyShown = inLobby;
-    if (inLobby) return budget.end();
+    // No box só a tela de tempos aparece: a pista nem é desenhada.
+    if (inLobby || knockoutPanel.open) return budget.end();
     // As posições são calculadas uma vez e servem para todos os desenhos do quadro.
     scene.updateMatrixWorld();
     scene.matrixWorldAutoUpdate = false;
