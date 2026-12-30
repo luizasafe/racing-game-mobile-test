@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.115.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.116.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -9,6 +9,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Lobby, o fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, giro por modo em `POSE`, reflexo, qualidade) e `showroom.ts` (a imagem da garagem, o recorte dela na tela e a cor do céu de cada modo, na ordem dos modos do menu). O que ele mostra em cada tela: `lobbyView` em `main.ts`. No menu inicial, traçado, próximo evento, melhor volta e ficha do carro: `showroomHud.ts` e `showroom.css`. Imagens em `src/lobby/assets` (`showroom.webp` e a máscara do céu, `showroom-sky.webp`). A sala antiga (`room.ts`, `trackLight.ts`, `moods.ts`, `light-*.webp`) só é montada para o carro a refletir.
 - Transição de tela inteira: `src/ui/ScreenTransition.ts` e `.css`; para usar em uma tela nova, chame `travel` em `main.ts`.
 - Tela de carregamento: `#boot` em `index.html` (estilo junto, aparece antes do jogo); quem a apaga é `finishBoot` em `main.ts`.
+- Cartão de pista do lobby (sorteio e desenhos, inclusive pistas que ainda vão entrar): `src/lobby/trackOutlines.ts`; desenho e animação em `showroomHud.ts`.
 - Escolha do carro da corrida rápida: `src/lobby/GarageScreen.ts` e `.css`.
 - `garageView` (`src/career/garageCamera.ts`) só aparece se o lobby não carregar e no Editar layout.
 - Abertura, troca de carro e tela inicial: `src/main.ts` (lê `?carro=antigo` para o carro clássico).

@@ -742,7 +742,7 @@ async function startGame() {
   }
   // Carreira: categorias, garagem e provas, com o progresso guardado no aparelho.
   const careerProgress = new CareerProgress();
-  if (lobby) dressShowroom(sceneElement, track, careerProgress, recordKey(false), lobbyView, raceStart.row);
+  if (lobby) dressShowroom(sceneElement, careerProgress, recordKey(false), lobbyView, raceStart.row);
   if (rival) {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
       preview: (id) => { useCar(id); lineUp(); },

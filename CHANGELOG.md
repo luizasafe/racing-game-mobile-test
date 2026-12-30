@@ -1,3 +1,9 @@
+## [0.116.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- O cartão da pista no lobby sorteia um desenho a cada carregamento: Interlagos, Monza, Nürburgring GP ou Spa. As que ainda não dá para correr aparecem como "Em breve". O sorteio não muda a pista da corrida.
+- O cartão da melhor volta passa a dizer de qual pista ela é.
+
 ## [0.115.0] — 2026-12-30
 **Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 

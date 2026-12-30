@@ -3,7 +3,7 @@ import { CATEGORIES } from '../career/careerData';
 import type { CareerProgress } from '../career/CareerProgress';
 import { TRACK } from '../tracks/trackConfigs';
 import { CARS, isGt3, type CarId } from '../physics/carSpecs';
-import type { Track } from '../tracks/Track';
+import { drawOutline } from './trackOutlines';
 
 // Por cima do fundo do lobby: o traçado no céu e os painéis de informação.
 
@@ -40,6 +40,8 @@ const neon = (tone: 'cyan' | 'warm', d: string) => ['halo', 'glow', 'core'].map(
 /** Rastro atrás do carrinho, em [comprimento na volta, largura, opacidade]. */
 const TRAIL = [[0.16, 2.8, 0.3], [0.1, 3.4, 0.5], [0.045, 4.2, 0.85]];
 const LAP_MS = 12000;
+/** Quadro do desenho da pista, nas unidades do SVG. */
+const MAP_WIDTH = 200, MAP_HEIGHT = 124;
 /** Pontos do traçado guardados para desenhar o rastro. */
 const SAMPLES = 360;
 
@@ -113,39 +115,38 @@ function cardsOf(progress: CareerProgress, recordKey: string) {
   const next = career.events.find((event) => !progress.isDone(career, event));
   const event = next ? `<small>Próximo evento • ${career.name}</small><b>${next.name}</b><span>${next.laps} voltas • ${next.about}</span>`
     : `<small>Carreira • ${career.name}</small><b>Provas concluídas</b>`;
-  return `<div>${event}</div><div><small>Sua melhor volta</small><b>${time}</b></div>`;
+  return `<div>${event}</div><div><small>Sua melhor volta • ${TRACK.name}</small><b>${time}</b></div>`;
 }
 
-export function dressShowroom(root: HTMLElement, track: Track, progress: CareerProgress, recordKey: string, view: () => { car: CarId }, row: { small: number; measure(): void }) {
+export function dressShowroom(root: HTMLElement, progress: CareerProgress, recordKey: string, view: () => { car: CarId }, row: { small: number; measure(): void }) {
   const menu = root.querySelector<HTMLElement>('.start-menu')!;
   menu.classList.add('is-showroom');
   row.small = 0.86;
   row.measure();
-  // Deitado, com o lado maior na horizontal.
-  const points = track.nodes.map((node) => ({ x: node.z, z: -node.x }));
-  const xs = points.map((node) => node.x), zs = points.map((node) => node.z);
-  const minX = Math.min(...xs), minZ = Math.min(...zs);
-  const scale = 200 / Math.max(Math.max(...xs) - minX, Math.max(...zs) - minZ);
-  const width = (Math.max(...xs) - minX) * scale, height = (Math.max(...zs) - minZ) * scale;
-  const count = track.nodes.length;
-  const path = (from: number, to: number) => 'M' + points.slice(Math.floor(from * count), Math.ceil(to * count))
-    .map((node) => `${((node.x - minX) * scale).toFixed(1)} ${((node.z - minZ) * scale).toFixed(1)}`).join('L');
-  /** Onde cada setor começa, em fração da volta. */
-  const shares = TRACK.sectorStarts.map((meters) => meters / (count * track.spacing));
-  const first = path(0, 1 / count).slice(1).split('L')[0];
-  const km = ((count * track.spacing) / 1000).toFixed(3).replace('.', ',');
+  const track = drawOutline();
+  const xs = track.points.map((point) => point.x), ys = track.points.map((point) => point.y);
+  const minX = Math.min(...xs), minY = Math.min(...ys);
+  const spanX = Math.max(...xs) - minX, spanY = Math.max(...ys) - minY;
+  // Toda pista cabe no mesmo quadro, para o cartão não mudar de tamanho.
+  const scale = Math.min(MAP_WIDTH / spanX, MAP_HEIGHT / spanY);
+  const left = (MAP_WIDTH - spanX * scale) / 2, top = (MAP_HEIGHT - spanY * scale) / 2;
+  const screen = track.points.map(({ x, y }) => `${((x - minX) * scale + left).toFixed(1)} ${((y - minY) * scale + top).toFixed(1)}`);
+  const count = screen.length;
+  const path = (from: number, to: number) => 'M' + screen.slice(Math.floor(from * count), Math.ceil(to * count) + 1).join('L');
+  const km = (track.meters / 1000).toFixed(3).replace('.', ',');
   const map = document.createElement('div');
   map.className = 'show-map';
-  map.innerHTML = `<b><em>${TRACK.name}</em> • ${km} km</b>
-    <svg viewBox="-6 -6 ${width + 12} ${height + 12}">${neon('cyan', `${path(0, 1)}Z`)}${shares.map((from, i) =>
-      `<g class="sector">${neon('warm', path(from, shares[i + 1] ?? 1) + (i === shares.length - 1 ? `L${first}` : ''))}</g>`).join('')}</svg>`;
+  map.innerHTML = `<b><em>${track.name}</em> • ${km} km</b>
+    <svg viewBox="-6 -6 ${MAP_WIDTH + 12} ${MAP_HEIGHT + 12}">${neon('cyan', `${path(0, 1)}Z`)}${track.sectors.map((from, i) =>
+      `<g class="sector">${neon('warm', path(from, track.sectors[i + 1] ?? 1) + (i === track.sectors.length - 1 ? `L${screen[0]}` : ''))}</g>`).join('')}</svg>
+    ${track.ready ? '' : '<span class="show-soon">Em breve</span>'}`;
 
   const cards = document.createElement('div');
   cards.className = 'show-cards';
   const panel = document.createElement('div');
   panel.className = 'show-specs';
   menu.append(map, cards, panel);
-  animateLap(menu, map.querySelector('svg')!, shares);
+  animateLap(menu, map.querySelector('svg')!, track.sectors);
   let shown: CarId | null = null;
   // Carro, prova e melhor volta mudam fora daqui; o menu escondido não precisa de nada.
   setInterval(() => {
