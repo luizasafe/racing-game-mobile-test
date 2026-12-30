@@ -1,3 +1,14 @@
+## [0.124.0] — 2026-12-30
+**Status: implementada, medida em simulação e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Classificação do Campeonato GT3 como na F1, com Q1, Q2 e Q3. Dos dez carros, sete passam ao Q2 e quatro disputam a pole no Q3. O grid da 1ª corrida de cada pista sai daí.
+- Box com tela de tempos: relógio, melhor volta, diferença e setores de cada um, quem está na pista e um mapa com os carros andando ao vivo. Dá para avançar o tempo ou ir direto ao fim da parte.
+- A volta é sempre lançada: o carro aparece embalado antes da linha, em um espaço livre, e é seu quando cruza a linha. Seguindo na pista, a próxima volta já vale. Volta aberta antes do zero conta.
+- Até quatro rivais dão voltas ao mesmo tempo que você, e o tempo deles é o que fizerem na pista. Com você no box, as voltas deles são calculadas.
+- Na pista, uma faixa no alto mostra a parte, o relógio, o seu lugar e o tempo de corte, com o botão BOX. VOLTAR AO BOX também está no menu de pausa, e REINICIAR abandona a volta e tenta outra sem devolver o tempo.
+- Q1, Q2 e Q3 têm 6, 5 e 4 minutos; crescem um pouco onde a volta é mais longa, como em Spa e na chuva.
+- A classificação da corrida rápida não mudou.
+
 ## [0.123.0] — 2026-12-30
 **Status: implementada, medida em corridas simuladas e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
