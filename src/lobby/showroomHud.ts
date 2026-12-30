@@ -4,7 +4,16 @@ import type { CareerProgress } from '../career/CareerProgress';
 import { CARS, isGt3, type CarId } from '../physics/carSpecs';
 import type { Track } from '../tracks/Track';
 
-// Prévia do novo lobby (`?lobby=novo`): o traçado no céu e os painéis de informação.
+// Por cima do fundo do lobby: o traçado no céu e os painéis de informação.
+
+/** Brilho no trecho laranja do traçado, ao escolher uma prova. */
+export function pulseShowroomMap() {
+  for (const path of document.querySelectorAll('.show-map .warm')) {
+    path.classList.remove('is-pulse');
+    void path.getBoundingClientRect();
+    path.classList.add('is-pulse');
+  }
+}
 
 const HP = 1.3596;
 /** Peso do piloto que a ficha da física soma ao do carro. */
@@ -22,6 +31,16 @@ function specsOf(id: CarId) {
     ['Downforce a 200', `${number(downforce)} kg`, downforce / 800],
     ['Velocidade máx.', `${number(spec.topSpeed)} km/h`, spec.topSpeed / 320],
   ] as const;
+}
+
+function cardsOf(progress: CareerProgress, recordKey: string) {
+  const best = Number(localStorage.getItem(recordKey));
+  const time = best > 0 ? `${Math.floor(best / 60000)}:${((best % 60000) / 1000).toFixed(3).padStart(6, '0').replace('.', ',')}` : '--:--';
+  const career = CATEGORIES.find((category) => category.id === progress.category)!;
+  const next = career.events.find((event) => !progress.isDone(career, event));
+  const event = next ? `<small>Próximo evento • ${career.name}</small><b>${next.name}</b><span>${next.laps} voltas • ${next.about}</span>`
+    : `<small>Carreira • ${career.name}</small><b>Provas concluídas</b>`;
+  return `<div>${event}</div><div><small>Sua melhor volta</small><b>${time}</b></div>`;
 }
 
 export function dressShowroom(root: HTMLElement, track: Track, progress: CareerProgress, recordKey: string, view: () => { car: CarId }, row: { small: number; measure(): void }) {
@@ -44,20 +63,17 @@ export function dressShowroom(root: HTMLElement, track: Track, progress: CareerP
   map.innerHTML = `<b><em>Interlagos</em> • ${km} km</b>
     <svg viewBox="-6 -6 ${width + 12} ${height + 12}"><path class="cyan" d="${path(0, 1)}Z"/><path class="warm" d="${path(0, 0.13)}"/><path class="warm" d="${path(0.45, 0.6)}"/></svg>`;
 
-  const best = Number(localStorage.getItem(recordKey));
-  const time = best > 0 ? `${Math.floor(best / 60000)}:${((best % 60000) / 1000).toFixed(3).padStart(6, '0').replace('.', ',')}` : '--:--';
-  const career = CATEGORIES.find((category) => category.id === progress.category)!;
-  const next = career.events.find((event) => !progress.isDone(career, event)) ?? career.events.at(-1)!;
   const cards = document.createElement('div');
   cards.className = 'show-cards';
-  cards.innerHTML = `<div><small>Próximo evento • ${career.name}</small><b>${next.name}</b><span>${next.laps} voltas • ${next.about}</span></div>
-    <div><small>Sua melhor volta</small><b>${time}</b></div>`;
-
   const panel = document.createElement('div');
   panel.className = 'show-specs';
   menu.append(map, cards, panel);
   let shown: CarId | null = null;
+  // Carro, prova e melhor volta mudam fora daqui; o menu escondido não precisa de nada.
   setInterval(() => {
+    if (!menu.offsetParent) return;
+    const html = cardsOf(progress, recordKey);
+    if (cards.innerHTML !== html) cards.innerHTML = html;
     const { car } = view();
     if (car === shown) return;
     shown = car;

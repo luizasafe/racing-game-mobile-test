@@ -1,4 +1,4 @@
-/* Prévia do novo lobby (`?lobby=novo`). */
+/* O menu inicial sobre o lobby. */
 .start-menu.is-showroom { background: linear-gradient(0deg, rgba(4, 4, 7, .7), rgba(4, 4, 7, 0) 30%); }
 .is-showroom h2 { font-size: 32px !important; top: 16px !important; }
 .is-showroom h2 small { display: block; margin: 0 !important; }
@@ -31,3 +31,9 @@
 .show-specs i { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #ff6a14 calc(var(--share) * 100%), rgba(255, 255, 255, .14) 0); }
 .is-showroom .lobby-go { display: flex; align-items: center; gap: 14px; }
 .is-showroom .lobby-go::before { order: 1; content: '›'; font-size: 38px; }
+/* Na tomada de tempo, o histórico fica no canto de cima: o traçado sai. */
+.is-showroom[data-mode="trial"]:has(.trial-history div) .show-map { display: none; }
+.show-map .warm.is-pulse { animation: show-pulse 0.7s ease-out; }
+@keyframes show-pulse { 40% { stroke-width: 6; filter: drop-shadow(0 0 8px #ff6a14) drop-shadow(0 0 18px #ff6a14); } }
+/* Telas baixas (iPhone SE): os painéis encolhem. */
+@media (max-height: 380px) { .show-map { top: 52px; } .show-map svg { max-height: 92px; } .show-cards { top: 66px; } .show-specs { bottom: 74px; } }

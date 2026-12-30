@@ -58,8 +58,8 @@ import { TyreSystem } from './racing/TyreSystem';
 import { TyrePanel } from './ui/TyrePanel';
 import { ScreenTransition } from './ui/ScreenTransition';
 import { GraphicsOptions } from './ui/GraphicsOptions';
-import { dressShowroom } from './lobby/showroomHud';
-import { Lobby, SHOWROOM, type LobbyView } from './lobby/Lobby';
+import { dressShowroom, pulseShowroomMap } from './lobby/showroomHud';
+import { Lobby, type LobbyView } from './lobby/Lobby';
 import { GARAGE_CARS, GARAGE_IDS, GarageScreen } from './lobby/GarageScreen';
 import { savedSwitch, SettingsMenu, settingsRow } from './ui/SettingsMenu';
 import { BrakeReverse } from './input/BrakeReverse';
@@ -642,12 +642,12 @@ async function startGame() {
   }
   // Carreira: categorias, garagem e provas, com o progresso guardado no aparelho.
   const careerProgress = new CareerProgress();
-  if (SHOWROOM) dressShowroom(sceneElement, track, careerProgress, recordKey(false), lobbyView, raceStart.row);
+  if (lobby) dressShowroom(sceneElement, track, careerProgress, recordKey(false), lobbyView, raceStart.row);
   if (rival) {
     careerPanel = new CareerPanel(sceneElement, careerProgress, carColour.createPicker(), {
       preview: (id) => { useCar(id); lineUp(); },
       team: (id) => teamOf(id),
-      onSelect: () => lobby?.pulseMap(),
+      onSelect: pulseShowroomMap,
       race: (category, event) => {
         travel(() => {
           careerRace = { category, event };
