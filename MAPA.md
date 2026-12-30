@@ -1,6 +1,6 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.123.0). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.125.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
@@ -36,6 +36,7 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 ## Carreira
 - Categorias, carros e provas (dados): `src/career/careerData.ts`. Para um carro ou uma prova nova, comece aqui.
 - Telas (categorias, provas, garagem, melhorias): `src/career/CareerPanel.ts` e `CareerPanel.css`. A Carreira abre no campeonato (`open` e `firstTab`); VOLTAR leva às categorias. L1/R1 trocam de aba: `tab` nas ações do controle (`main.ts`) e `stepTab` no painel. A tabela do campeonato é montada em `seasonScreen`. Toda tela tem um botão principal (`.setup-go`): LARGAR, ou CONTINUAR (`continueButton`) onde não se larga.
+- Acerto do carro no Campeonato GT3 (asa, freio, marchas, suspensão e pressão dos pneus): níveis, textos e números em `SETUP` (`src/physics/carSetup.ts`); o nível do meio não muda nada, e `tunedCar` devolve o próprio carro de `CARS`. Tela em `src/career/SetupScreen.ts` e `.css`, usada na aba Acerto (`CareerPanel.ts`) e na janela do box (`SetupWindow`). Guardado por pista em `setups` (`CareerProgress.ts`) e posto no carro em `lineUp` (`main.ts`), só no campeonato. Os rivais usam sempre o carro padrão (`useCar`, em `RivalPack.ts`); por isso há duas linhas ideais em `BrakingGuide.ts`: `line`, dos rivais, e `playerLine`, do jogador (guia, ajudas e volta lançada). Volta com acerto não ensina o rival que aprende (`watch`, em `Rival.ts`). Mexeu nos números: medir com um `RivalDriver` sozinho, com a linha do carro acertado, nas quatro pistas.
 - Classificação do campeonato (Q1, Q2 e Q3): regras, relógio, saídas e tempos em `src/racing/KnockoutQualifying.ts` (com o jogador no box os rivais andam só na conta, por `lapPace`; com ele na pista, valem os carros de verdade: `openSession`, `send` e `recall` em `RivalPack.ts`); box e faixa da pista em `src/ui/KnockoutPanel.ts`; ligação em `main.ts` (`startKnockout`, `leaveBox`, `backToBox`, `knockoutGo`). A volta lançada usa um segundo `TimeTrial` (`flyingStart`). Duração, corte e quantos na pista: constantes no alto de `KnockoutQualifying.ts`.
 - Campeonato GT3: pistas em `CHAMPIONSHIP_TRACKS`, duas corridas em cada (a 1ª com classificação, a 2ª larga na chegada da 1ª: `startCareerRace` em `main.ts`); equipes, pinturas e modelos em `src/racing/teams.ts`; chuva e horário sorteados e ajustes em `CareerProgress.ts` (`skyOf`); corridas em `championship` (`careerData.ts`), pontos (tabela da 1ª e da 2ª corrida) e desempate em `src/career/championship.ts`, ordens de chegada e troféus em `CareerProgress.ts` (`seasons`), tela em `seasonScreen` (`CareerPanel.ts`: cartões em `raceCard`, linha da temporada em `timeline`, resumo em `situation`; o traçado do cartão vem de `outline`, ligado em `main.ts`), chegada em `seasonResult` (`main.ts`). Quanto os rivais melhoram em cada prova, das três provas de GT3 à Decisão: `FIELD_STEPS` em `src/racing/RivalPack.ts`.
 - Progresso salvo: `src/career/CareerProgress.ts`. Câmera da garagem: `garageCamera.ts`.
@@ -155,4 +156,4 @@ Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo
 - Versão publicada: `dist/version.json`, criado no build. O app compara sem cache (`src/main.ts`).
 
 ## A fazer
-- Carreira: etapas 1 a 3 prontas (Novatos com som próprio desde a v0.43.0) e provas de GT3 com dez carros (v0.44.0). Campeonato GT3 com pontos (v0.67.0). Depois: melhorias.
+- Carreira: etapas 1 a 3 prontas (Novatos com som próprio desde a v0.43.0) e provas de GT3 com dez carros (v0.44.0). Campeonato GT3 com pontos (v0.67.0). Acerto do carro no campeonato (v0.125.0). Depois: melhorias dos Novatos, ABS e controle de tração.

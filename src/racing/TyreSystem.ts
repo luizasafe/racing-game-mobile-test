@@ -71,19 +71,19 @@ export class TyreSystem {
 
   /** Avança com o que as rodas fizeram e devolve ao carro o quanto cada uma segura. */
   update(delta: number, vehicle: Gt3Vehicle, { speedKmh, position }: VehicleState) {
-    const speed = Math.abs(speedKmh) / 3.6, { strain, condition } = vehicle;
+    const speed = Math.abs(speedKmh) / 3.6, { strain, condition, car: { spec: { tyre: { wear = 1, heat = 1 } } } } = vehicle;
     const clean = this.lineGrip(position.x, position.z);
     this.tyres.forEach((tyre, i) => {
       const axle = i < 2 ? 0 : 1;
       const cooling = TYRE_COOLING[0] + TYRE_COOLING[1] * speed;
-      tyre.temp = clamp(tyre.temp + (strain.tyre[i] / TYRE_HEAT[axle] - cooling * (tyre.temp - AIR)) * delta, AIR, MAX_TYRE);
+      tyre.temp = clamp(tyre.temp + ((strain.tyre[i] * heat) / TYRE_HEAT[axle] - cooling * (tyre.temp - AIR)) * delta, AIR, MAX_TYRE);
       const burning = tyre.temp > this.range.good[1] ? OVERHEATED_WEAR : 1;
-      tyre.life = Math.max(0, tyre.life - (strain.tyre[i] * burning * delta) / (TYRE_LIFE[axle] * this.lap));
+      tyre.life = Math.max(0, tyre.life - (strain.tyre[i] * wear * burning * delta) / (TYRE_LIFE[axle] * this.lap));
       condition.grip[i] = clean * this.tyreGrip(tyre, axle);
 
       const wind = BRAKE_COOLING[0] + BRAKE_COOLING[1] * speed;
-      const heat = strain.brake[i] / BRAKE_HEAT[axle];
-      this.brakes[i] = clamp(this.brakes[i] + (heat - wind * (this.brakes[i] - AIR)) * delta, AIR, MAX_BRAKE);
+      const warmth = strain.brake[i] / BRAKE_HEAT[axle];
+      this.brakes[i] = clamp(this.brakes[i] + (warmth - wind * (this.brakes[i] - AIR)) * delta, AIR, MAX_BRAKE);
     });
     // Por eixo: um disco mais quente que o outro não puxa o carro para o lado.
     for (const i of [0, 2]) {

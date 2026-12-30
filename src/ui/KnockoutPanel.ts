@@ -19,6 +19,7 @@ export interface KnockoutActions {
   /** Botão laranja: volta lançada, próxima parte ou corrida, conforme a hora. */
   go(): void;
   finishPart(): void;
+  setup(): void;
   quit(): void;
   /** Da pista para o box. */
   box(): void;
@@ -54,12 +55,13 @@ export class KnockoutPanel {
         <svg viewBox="${left - pad} ${top - pad} ${width + 2 * pad} ${height + 2 * pad}" aria-hidden="true"><polygon points="${nodes.filter((_, i) => i % 3 === 0).map(({ x, z }) => `${x.toFixed(0)},${z.toFixed(0)}`).join(' ')}"/></svg>
         <p data-count></p></section>
       <section class="knockout-times"><table><thead><tr><th>Pos</th><th>Piloto</th><th class="car">Carro</th><th>Setores</th><th>Melhor</th><th>Dif.</th><th class="now">Agora</th></tr></thead><tbody></tbody></table></section>
-      <footer><button type="button" data-quit>SAIR</button><button type="button" data-fast aria-pressed="false">AVANÇAR TEMPO</button><button type="button" data-finish></button>
+      <footer><button type="button" data-quit>SAIR</button><button type="button" data-fast aria-pressed="false">AVANÇAR TEMPO</button><button type="button" data-finish></button><button type="button" data-setup>ACERTO</button>
         <span data-note role="status"></span><button type="button" class="knockout-go" data-go></button></footer>`;
     this.map = this.element.querySelector('svg')!;
     const on = (name: string, act: () => void) => this.part(name).addEventListener('click', act);
     on('go', () => actions.go());
     on('quit', () => actions.quit());
+    on('setup', () => actions.setup());
     on('finish', () => actions.finishPart());
     on('fast', () => { this.fast = !this.fast; this.refresh(); });
 

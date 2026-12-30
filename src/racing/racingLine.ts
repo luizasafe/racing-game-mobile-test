@@ -24,6 +24,8 @@ export interface RacingLine {
   /** Carro para o qual as velocidades valem. */
   readonly car: CarModel;
   setCar(car: CarModel): void;
+  /** O mesmo traçado com velocidades próprias: a do jogador, quando o acerto muda só o carro dele. */
+  twin(): RacingLine;
 }
 
 const G = 9.81;
@@ -105,19 +107,25 @@ export function curvatureOf(points: LinePoint[]) {
 
 export function buildRacingLine(nodes: TrackNode[], limits: (car: CarModel, grip: number) => CarLimits): RacingLine {
   const points = idealPath(nodes), curvature = curvatureOf(points);
-  const line = {
-    points, curvature, maxSpeed: [] as number[], grip: 1, car: CARS.gt3,
-    setGrip(grip: number) {
-      line.grip = grip;
-      line.maxSpeed = speedsOf(nodes, points, curvature, limits(line.car, grip));
-    },
-    setCar(car: CarModel) {
-      line.car = car;
-      line.setGrip(line.grip);
-    },
+  const create = (original?: RacingLine): RacingLine => {
+    const line = {
+      points, curvature, maxSpeed: [] as number[], grip: 1, car: CARS.gt3,
+      setGrip(grip: number) {
+        line.grip = grip;
+        // Com o mesmo carro no mesmo chão, a conta já está feita.
+        line.maxSpeed = original?.car === line.car && original.grip === grip
+          ? original.maxSpeed : speedsOf(nodes, points, curvature, limits(line.car, grip));
+      },
+      setCar(car: CarModel) {
+        line.car = car;
+        line.setGrip(line.grip);
+      },
+      twin: () => create(line),
+    };
+    line.setGrip(1);
+    return line;
   };
-  line.setGrip(1);
-  return line;
+  return create();
 }
 
 /** Quanto a rampa muda por metro: positivo na compressão, negativo na crista. */

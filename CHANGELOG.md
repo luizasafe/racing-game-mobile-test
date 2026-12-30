@@ -1,3 +1,13 @@
+## [0.125.0] — 2026-12-30
+**Status: implementada, medida em voltas simuladas nas quatro pistas e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Acerto do carro no Campeonato GT3, na aba Acerto, no lugar de Melhorias: asa, freio, marchas, suspensão e pressão dos pneus, com três níveis cada. O nível do meio é o carro de sempre.
+- Cada escolha mostra o que ganha e o que perde, e ao lado aparecem o que a pista pede e a mudança na velocidade máxima. Nenhum acerto é o melhor em todas as pistas.
+- É uma vantagem de verdade: os rivais correm com o carro padrão e não compensam o tempo que você ganha.
+- Pressão dos pneus: baixa segura mais, mas esquenta e gasta mais rápido; alta dura mais e segura menos.
+- Cada pista guarda o seu acerto. Na classificação, o botão ACERTO do box deixa mudar entre uma saída e outra, com o relógio parado.
+- A linha de frenagem e as ajudas de freio e direção seguem o carro com o acerto.
+
 ## [0.124.0] — 2026-12-30
 **Status: implementada, medida em simulação e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 
