@@ -1,3 +1,8 @@
+## [0.118.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- A Carreira agora abre direto no Campeonato GT3, que passou a ser a primeira aba. VOLTAR leva às categorias (Novatos e GT3).
+
 ## [0.117.0] — 2026-12-30
 **Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
 

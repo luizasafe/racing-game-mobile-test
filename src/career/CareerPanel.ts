@@ -32,9 +32,11 @@ const TROPHY = `<svg class="trophy" viewBox="0 0 96 112" aria-hidden="true">
   <path d="M23 87h50v18H23z" fill="#14171c" stroke="#e2a53c" stroke-width="2"/><path d="M34 96h28" stroke="#ff8a4d" stroke-width="3" stroke-linecap="round"/>
   <path d="m48 20 4.2 8.5 9.4 1.4-6.8 6.6 1.6 9.3-8.4-4.4-8.4 4.4 1.6-9.3-6.8-6.6 9.4-1.4z" fill="#7d4a10" opacity=".7"/></svg>`;
 
-const TABS = [['events', 'Provas'], ['season', 'Campeonato'], ['garage', 'Garagem'], ['upgrades', 'Melhorias']] as const;
+const TABS = [['season', 'Campeonato'], ['events', 'Provas'], ['garage', 'Garagem'], ['upgrades', 'Melhorias']] as const;
 type Tab = (typeof TABS)[number][0];
 const tabsOf = (category: Category) => TABS.filter(([id]) => id !== 'season' || category.championship);
+/** A aba em que uma categoria abre: o campeonato, onde há um. */
+const firstTab = (category: Category | null): Tab => (category?.championship ? 'season' : 'events');
 
 export interface CareerActions {
   race(category: Category, event: CareerEvent): void;
@@ -92,12 +94,14 @@ export class CareerPanel {
     return !this.overlay.hidden;
   }
 
-  /** Abre nas categorias ou, na volta de uma corrida, nas provas da categoria. */
-  open(category: Category | null = null, tab: Tab = 'events') {
+  /** Abre direto no campeonato ou, na volta de uma corrida, na aba de onde ela saiu. VOLTAR leva às categorias. */
+  open(category: Category | null = null, tab?: Tab) {
     this.overlay.hidden = false;
     this.parent.classList.add('is-race-setup');
-    this.preview(category ?? CATEGORIES.find(({ id }) => id === this.progress.category)!);
-    this.enter(category, tab);
+    const shown = category ?? CATEGORIES.find(({ championship }) => championship)!;
+    this.progress.category = shown.id;
+    this.preview(shown);
+    this.enter(shown, tab);
   }
 
   close() {
@@ -133,7 +137,7 @@ export class CareerPanel {
     return this.progress.isSeasonOpen(this.category) ? this.progress.nextRace(this.category) : null;
   }
 
-  private enter(category: Category | null, tab: Tab = 'events') {
+  private enter(category: Category | null, tab: Tab = firstTab(category)) {
     this.category = category;
     this.tab = tab;
     this.sure = false;
