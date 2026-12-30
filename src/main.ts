@@ -291,9 +291,9 @@ async function startGame() {
   let careerPanel: CareerPanel | null = null;
   let careerFrames = 0;
   const carId = (): CarId => (vehicle instanceof Gt3Vehicle ? vehicle.car.spec.id : 'gt3');
-  const recordKey = (rain: boolean) => `racing-lab-best-lap-${track.id}-v2${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
+  const recordKey = (rain: boolean) => `racing-lab-best-lap-${TRACK.recordId}-v2${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const lapTimer = new LapTimer(track.finish, track.checkpoints, track.gateHalfWidth, recordKey(wet));
-  const trapKey = (rain: boolean) => `racing-lab-speed-trap-${track.id}${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
+  const trapKey = (rain: boolean) => `racing-lab-speed-trap-${TRACK.recordId}${isGt3(carId()) ? '' : `-${carId()}`}${rain ? '-chuva' : ''}`;
   const speedTrap = new SpeedTrap(track.nodes.length * track.spacing, trapKey(wet));
   const speedTrapPanel = new SpeedTrapPanel(sceneElement);
   const proximity = new ProximityRadar(sceneElement);

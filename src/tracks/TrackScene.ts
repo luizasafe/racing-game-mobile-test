@@ -4,7 +4,7 @@ import { addMirrorTrack } from './mirrorTrack';
 import { ribbon, type Offset } from './ribbon';
 import { addBarriers, addGrassTufts } from './Trackside';
 import { addGrandstands } from './Grandstands';
-import { addCity, addPitBuilding, addTerrain, createCity } from './Surroundings';
+import { addCity, addOvalBridge, addPitBuilding, addTerrain, createCity } from './Surroundings';
 import { addForest } from './Forest';
 import { addTrees } from './Trees';
 import { TRACK } from './trackConfigs';
@@ -157,6 +157,7 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   addBarriers(scene, track, findBrakingZones(track));
   const setGrassReach = addGrassTufts(scene, track);
   addPitBuilding(scene, track, materials.apron);
+  if (TRACK.scenery.ovalBridge !== null) addOvalBridge(scene, track, TRACK.scenery.ovalBridge);
   addGrandstands(scene, track);
   // Só Interlagos fica no meio da cidade.
   const city = track.id === 'interlagos' ? createCity(ground) : [];

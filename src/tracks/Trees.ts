@@ -123,18 +123,19 @@ function foliageMaterial() {
 
 export function addTrees(scene: THREE.Scene, ground: Ground, track: Track, city: Block[]) {
   const random = createRandom(1940), { nodes } = track;
-  const { trees: { count: wanted, spread }, stands: [, otherStands] } = TRACK.scenery;
+  const { trees: { count: wanted, spread }, clearings } = TRACK.scenery;
   interface Spot { x: number; z: number; kind: number; scale: number }
   const regions = new Map<string, Spot[]>();
   let planted = 0;
-  // Do começo do primeiro módulo ao fim do último, com folga.
-  const farStands = [otherStands[0] - 20, otherStands[otherStands.length - 1] + 21].map((meters) => Math.round(meters / track.spacing));
+  const cleared = clearings.map(([from, to, radius]) => {
+    const first = Math.round(from / track.spacing), last = Math.round(to / track.spacing);
+    return { radius, nodes: Array.from({ length: last - first }, (_, i) => nodes[(first + i + nodes.length) % nodes.length]) };
+  });
   const plant = (x: number, z: number, kind: number) => {
     const gap = ground.gap(x, z);
     if (gap < 13 || gap > 210) return;
     // A área dos boxes e das arquibancadas fica livre.
-    if (nodes.slice(0, 150).some((other) => Math.hypot(other.x - x, other.z - z) < 75)) return;
-    if (nodes.slice(...farStands).some((other) => Math.hypot(other.x - x, other.z - z) < 42)) return;
+    if (cleared.some((area) => area.nodes.some((other) => Math.hypot(other.x - x, other.z - z) < area.radius))) return;
     if (city.some((block) => Math.hypot(block.x - x, block.z - z) < Math.max(block.width, block.depth) / 2 + 4)) return;
     const key = `${kind}:${Math.floor(x / REGION)}:${Math.floor(z / REGION)}`;
     const list = regions.get(key) ?? [];

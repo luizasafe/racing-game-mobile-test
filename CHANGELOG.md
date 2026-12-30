@@ -1,3 +1,14 @@
+## [0.111.0] — 2026-12-30
+**Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
+
+- Monza com a geometria real: as duas primeiras chicanes, que estavam abertas, voltaram ao desenho de verdade, e a largura mínima é a oficial, de 10 m.
+- Relevo real, com 12,4 m de diferença: subida até a Roggia, descida nas Lesmo, mergulho embaixo do oval antigo e descida até a Parabolica.
+- Setores e radar nos pontos em que a F1 cronometra (referência: classificação do GP da Itália de 2025).
+- Boxes, passarelas, viaduto do oval antigo e arquibancadas nas posições reais; áreas de escape maiores nas curvas.
+- Adversários medidos de novo em simulação, no seco, na chuva e com todos os carros.
+- Os recordes de Monza recomeçam, porque o traçado mudou. Interlagos não mudou.
+- Diferença que ficou: a linha de chegada continua junto da largada; na pista de verdade ela fica 309 m antes.
+
 ## [0.110.0] — 2026-12-30
 **Status: implementada e verificada em simulação e no navegador — teste do Asafe no iPhone pendente**
 

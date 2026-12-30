@@ -11,20 +11,18 @@ const SHOULDER = 4;
 const PADDOCK = 48;
 const BLEND = 40;
 const CELL = 14;
-/** Trecho dos boxes, em metros a partir da largada; o lado é `pitSide`, da pista. */
-export const PIT = { from: 4, to: 288 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-interface Terrain { x: number; y: number; width: number; depth: number; cell: number; height(x: number, z: number): number }
-/** Chão plano em volta de uma pista sem altitudes: margem e lado de cada quadrado, em metros. */
-const FLAT = { margin: 300, cell: 20 };
+interface Terrain { x: number; y: number; width: number; depth: number; cell: number; /** Sem relevo próprio, o chão continua o da pista. */ height: ((x: number, z: number) => number) | null }
+/** Chão em volta de uma pista sem grade de altitudes: margem e lado de cada quadrado, em metros. */
+const AROUND = { margin: 300, cell: 20 };
 
 function createTerrain(track: Track): Terrain {
   if (track.id !== 'interlagos') {
-    const xs = track.nodes.map(({ x }) => x), ys = track.nodes.map(({ z }) => -z), { margin, cell } = FLAT;
+    const xs = track.nodes.map(({ x }) => x), ys = track.nodes.map(({ z }) => -z), { margin, cell } = AROUND;
     const x = Math.min(...xs) - margin, y = Math.min(...ys) - margin;
-    return { x, y, width: Math.max(...xs) + margin - x, depth: Math.max(...ys) + margin - y, cell, height: () => 0 };
+    return { x, y, width: Math.max(...xs) + margin - x, depth: Math.max(...ys) + margin - y, cell, height: null };
   }
   const { x, y, step, columns, rows } = INTERLAGOS_TERRAIN;
   return { x, y, width: (columns - 1) * step, depth: (rows - 1) * step, cell: CELL, height: interlagosHeights() };
@@ -53,10 +51,17 @@ export interface Ground {
   gap(x: number, z: number): number;
 }
 
+/** Se o nó fica no trecho dos boxes. */
+function inPits(track: Track, index: number) {
+  const [from, to] = TRACK.scenery.pits, count = track.nodes.length, i = index % count;
+  const meters = (i > count / 2 ? i - count : i) * track.spacing;
+  return meters >= Math.min(from - 4, 0) && meters <= to;
+}
+
 interface Probe { gap: number; road: number; shoulder: number }
 
 function createProbe(track: Track) {
-  const pitEnd = PIT.to / track.spacing;
+  const pits = track.nodes.map((_, i) => inPits(track, i));
   return (x: number, z: number): Probe => {
     let gap = Infinity, weights = 0, sum = 0, shoulder = SHOULDER;
     for (let i = 0; i < track.nodes.length; i += 2) {
@@ -66,7 +71,7 @@ function createProbe(track: Track) {
       const distance = Math.sqrt(dx * dx + dz * dz) - (left ? node.wallLeft : node.wallRight);
       if (distance < gap) {
         gap = distance;
-        shoulder = left === (TRACK.scenery.pitSide === 1) && i <= pitEnd ? PADDOCK : SHOULDER;
+        shoulder = left === (TRACK.scenery.pitSide === 1) && pits[i] ? PADDOCK : SHOULDER;
       }
       const near = Math.max(distance, 0.5);
       const weight = 1 / (near * near * near * near);
@@ -80,7 +85,7 @@ function createProbe(track: Track) {
 export function addTerrain(scene: THREE.Scene, track: Track, material: THREE.Material): Ground {
   const terrain = createTerrain(track), hasCity = track.id === 'interlagos', probe = createProbe(track);
   const blended = (x: number, z: number, { gap, road, shoulder }: Probe) =>
-    lerp(road, terrain.height(x, z), smoothstep(shoulder, shoulder + BLEND, gap));
+    (terrain.height ? lerp(road, terrain.height(x, z), smoothstep(shoulder, shoulder + BLEND, gap)) : road);
 
   const grass = new THREE.Color(0xffffff), town = new THREE.Color(0xd8b8a8);
   const positions: number[] = [], uvs: number[] = [], colors: number[] = [], indices: number[] = [];
@@ -128,7 +133,7 @@ export function addTerrain(scene: THREE.Scene, track: Track, material: THREE.Mat
     for (let i = 0; i <= count; i += 2) {
       const node = track.nodes[i % count];
       const wall = side === 1 ? node.wallLeft : node.wallRight;
-      const flat = side === TRACK.scenery.pitSide && i % count <= PIT.to / track.spacing ? PADDOCK : SHOULDER;
+      const flat = side === TRACK.scenery.pitSide && inPits(track, i) ? PADDOCK : SHOULDER;
       // Entre dois trechos vizinhos, cada faixa passa pouco do meio do caminho.
       const reach = (wanted: number) => {
         let free = 0;
@@ -370,9 +375,11 @@ function garageTexture() {
   return texture;
 }
 
-/** Boxes ao longo da reta e a passarela que cruza a pista antes do S do Senna. */
+/** Boxes ao longo da reta e as passarelas que cruzam a pista. */
 export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.Material) {
-  const first = Math.round(PIT.from / track.spacing), last = Math.round(PIT.to / track.spacing);
+  const { pits: [from, to], footbridges } = TRACK.scenery;
+  const first = Math.round(from / track.spacing), last = Math.round(to / track.spacing);
+  const nodeAt = (index: number) => track.nodes[(index + track.nodes.length) % track.nodes.length];
   const setback = 12, depth = 17, height = 9.5, side = TRACK.scenery.pitSide;
   const wall = (node: TrackNode) => (side === 1 ? node.wallLeft : node.wallRight);
   const strip = (
@@ -380,7 +387,7 @@ export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.
   ) => {
     const position: number[] = [], uv: number[] = [], index: number[] = [];
     for (let i = first; i <= last; i += 2) {
-      const node = track.nodes[i];
+      const node = nodeAt(i);
       for (const [k, { lateral, y }] of [a, b].entries()) {
         const point = offsetPoint(node, side * (wall(node) + lateral));
         position.push(point.x, node.y + y, point.z);
@@ -419,15 +426,48 @@ export function addPitBuilding(scene: THREE.Scene, track: Track, asphalt: THREE.
     scene.add(mesh);
   };
   for (const index of [first, last - ((last - first) % 2)]) {
-    const node = track.nodes[index];
+    const node = nodeAt(index);
     upright(node, side * (wall(node) + setback + depth / 2), height / 2, [depth, height, 0.4]);
   }
-  const bridge = track.nodes[Math.round(300 / track.spacing)];
-  const left = bridge.wallLeft + 3, right = bridge.wallRight + 3;
-  upright(bridge, (left - right) / 2, 11.2, [left + right, 0.7, 4]);
-  for (const edge of [-1.9, 1.9]) {
-    const node = track.nodes[Math.round((300 + edge) / track.spacing)];
-    upright(node, (left - right) / 2, 12.1, [left + right, 1.2, 0.12]);
+  for (const meters of footbridges) {
+    const bridge = track.nodes[Math.round(meters / track.spacing)];
+    const left = bridge.wallLeft + 3, right = bridge.wallRight + 3;
+    upright(bridge, (left - right) / 2, 11.2, [left + right, 0.7, 4]);
+    for (const edge of [-1.9, 1.9]) {
+      const node = track.nodes[Math.round((meters + edge) / track.spacing)];
+      upright(node, (left - right) / 2, 12.1, [left + right, 1.2, 0.12]);
+    }
+    for (const lateral of [left, -right]) upright(bridge, lateral, 5, [1.2, 13, 3.4]);
   }
-  for (const lateral of [left, -right]) upright(bridge, lateral, 5, [1.2, 13, 3.4]);
+}
+
+/** Viaduto do oval antigo de Monza: um tabuleiro de concreto por cima da pista, com aterro dos dois lados. */
+export function addOvalBridge(scene: THREE.Scene, track: Track, meters: number) {
+  const node = track.nodes[Math.round(meters / track.spacing)];
+  const concrete = new THREE.MeshLambertMaterial({ color: 0xa9a59a });
+  const bank = new THREE.MeshLambertMaterial({ color: 0x7c8358 });
+  const box = (lateral: number, y: number, size: [number, number, number], material: THREE.Material) => {
+    const point = offsetPoint(node, lateral);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+    mesh.position.set(point.x, node.y + y, point.z);
+    mesh.rotation.y = Math.atan2(-node.tx, -node.tz);
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+  };
+  const width = 11, clear = 5.2, slab = 0.9, reach = 55;
+  const left = node.wallLeft + 1, right = node.wallRight + 1;
+  box((left - right) / 2, clear + slab / 2, [left + right + reach * 2, slab, width], concrete);
+  for (const edge of [-1, 1]) {
+    // Mureta dos dois lados do tabuleiro.
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(left + right + reach * 2, 0.9, 0.35), concrete);
+    const point = offsetPoint(node, (left - right) / 2);
+    rail.position.set(point.x + node.tx * edge * (width / 2 - 0.2), node.y + clear + slab + 0.45, point.z + node.tz * edge * (width / 2 - 0.2));
+    rail.rotation.y = Math.atan2(-node.tx, -node.tz);
+    rail.castShadow = true;
+    scene.add(rail);
+  }
+  for (const [side, wall] of [[1, left], [-1, right]] as const) {
+    box(side * (wall + 0.6), clear / 2 - 1, [1.2, clear + 2, width], concrete);
+    box(side * (wall + 1.2 + (reach - 1.2) / 2), clear / 2 - 1, [reach - 1.2, clear + 2, width - 0.6], bank);
+  }
 }

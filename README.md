@@ -12,7 +12,7 @@ O Racing Lab está sendo desenvolvido com foco em uma experiência de condução
 
 ## Sobre o projeto
 
-O jogo roda no Safari do iPhone, na horizontal. Já tem física de veículo, direção por toque ou inclinação, voltas cronometradas e as pistas de Interlagos (com relevo real) e Monza.
+O jogo roda no Safari do iPhone, na horizontal. Já tem física de veículo, direção por toque ou inclinação, voltas cronometradas e as pistas de Interlagos e Monza, com relevo real.
 
 ## Tecnologias
 
@@ -56,6 +56,7 @@ Os colaboradores aparecem no jogo, no fim das Configurações.
 
 - Traçados de Interlagos e Monza derivados de [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database), sob [LGPL-3.0](./licenses/LGPL-3.0.txt), com dados © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Os dados foram reamostrados e suavizados.
 - Altitudes derivadas do Copernicus DEM GLO-30, © DLR e.V. 2010-2014 e © Airbus Defence and Space GmbH 2014-2018, fornecido no âmbito do COPERNICUS pela União Europeia e ESA; todos os direitos reservados. Suavizadas e reamostradas.
+- Altitudes de Monza derivadas da telemetria do GP da Itália de 2025, por [FastF1](https://github.com/theOehrly/Fast-F1) e [TracingInsights](https://github.com/TracingInsights-Archive/2025) (Apache-2.0). Posição das arquibancadas: Overture Maps.
 - Prédios e lago derivados de [Overture Maps](https://overturemaps.org/), que inclui dados © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). Simplificados. O arquivo `src/tracks/interlagosData.ts` fica sob ODbL na parte derivada desses dados.
 
 ---

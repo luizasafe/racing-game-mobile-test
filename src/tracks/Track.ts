@@ -52,8 +52,6 @@ export interface Track {
 
 export const WALL_THICKNESS = 0.6;
 export const ROAD_LIFT = 0.02;
-const RUNOFF = 7;
-const CORNER_RUNOFF = 17;
 const CORNER_CURVATURE = 1 / 130;
 
 const wrap = (index: number, length: number) => ((index % length) + length) % length;
@@ -100,12 +98,13 @@ const average = (slice: number[]) => slice.reduce((sum, value) => sum + value, 0
 
 /** Afasta o muro nas saídas de curva, sem invadir outro trecho da pista. */
 function computeWalls(nodes: TrackNode[], side: 1 | -1) {
+  const [straight, outside] = TRACK.scenery.runoff;
   const half = (node: TrackNode) => (side === 1 ? node.left : node.right);
   const corner = nodes.map((node) => (-side * node.curvature > CORNER_CURVATURE ? 1 : 0));
   const spread = windowed(windowed(corner, 14, (s) => Math.max(...s)), 10, average);
   const fitted = nodes.map((node, i) => {
     const minimum = half(node) + 1.5;
-    let distance = half(node) + RUNOFF + (CORNER_RUNOFF - RUNOFF) * spread[i];
+    let distance = half(node) + straight + (outside - straight) * spread[i];
     for (; distance > minimum; distance -= 1) {
       const point = offsetPoint(node, side * distance);
       const free = nodes.every((other, j) => {

@@ -82,12 +82,14 @@ export function addGrandstands(scene: THREE.Scene, track: Track) {
   ]));
   const roof = merge([box(back + 2.4, 0.16, LENGTH, back / 2 - 0.6, ROOF_HEIGHT, 0), box(0.12, 0.95, LENGTH, -1.8, ROOF_HEIGHT - 0.2, 0)]);
 
-  const { stands, pitSide } = TRACK.scenery, side = -pitSide;
-  const groups = stands.map((stations) => stations.map((meters) => track.nodes[(Math.round(meters / track.spacing) + track.nodes.length) % track.nodes.length]));
+  const { stands } = TRACK.scenery;
+  const groups = stands.map(({ side, at }) => ({
+    side, nodes: at.map((meters) => track.nodes[(Math.round(meters / track.spacing) + track.nodes.length) % track.nodes.length]),
+  }));
   const place = new THREE.Object3D();
   const add = (geometry: THREE.BufferGeometry, material: THREE.Material, castShadow: boolean) => {
-    // Os dois trechos em grupos separados: só se desenha o que está à vista.
-    for (const group of groups) {
+    // Cada trecho em um grupo separado: só se desenha o que está à vista.
+    for (const { side, nodes: group } of groups) {
       const mesh = new THREE.InstancedMesh(geometry, material, group.length);
       group.forEach((node, i) => {
         const point = offsetPoint(node, side * ((side === 1 ? node.wallLeft : node.wallRight) + 4.6));
