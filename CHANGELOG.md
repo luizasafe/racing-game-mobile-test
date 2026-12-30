@@ -1,3 +1,11 @@
+## [0.105.0] — 2026-12-30
+**Status: implementada e verificada no navegador com o tamanho do iPhone e do computador — teste do Asafe no iPhone pendente**
+
+- Lobby novo, aprovado pelo Asafe a partir de uma imagem dele: garagem com a pista lá fora, carro em 3D no palco com reflexo no piso, faróis e lanternas acesos.
+- O céu muda com o modo: fim de tarde (Correr), noite (Carreira), amanhecer (Volta rápida) e roxo (Amigos).
+- No menu inicial: traçado de Interlagos, próximo evento da carreira, melhor volta e ficha do carro (potência, peso, downforce e velocidade máxima), lida de `carSpecs.ts`.
+- Modos embaixo em fila, com o marcado em destaque, e botão laranja grande.
+
 ## [0.104.1] — 2026-12-29
 **Status: implementada — teste do Asafe no iPhone pendente**
 

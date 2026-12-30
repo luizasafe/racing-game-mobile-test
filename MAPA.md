@@ -1,12 +1,12 @@
 # Mapa do código — Racing Lab
 
-Onde fica cada coisa do jogo (versão 0.104.1). Confira aqui antes de mexer em algo grande.
+Onde fica cada coisa do jogo (versão 0.105.0). Confira aqui antes de mexer em algo grande.
 Os caminhos são de `src/`. O arquivo de entrada é `src/main.ts`, que liga tudo.
 
 ## Menus e telas
 - Visual do jogo (cores, fonte, luz e margens do recorte do iPhone: `--side-left` e `--side-right`): `src/ui/theme.css`. Botões de texto e o traço de luz de todas as telas: `src/ui/light.css` (feedback de scale + brilho ao tocar, focar ou selecionar com controle; no fim: com controle ou teclado o traço acompanha o botão marcado; botão principal novo entra nessa regra). Chave de duas palavras: `src/ui/switchWords.ts`. Ícones: `src/ui/icons.ts`. Tela nova usa as variáveis de `theme.css`.
 - Menu inicial: `src/ui/RaceStart.ts` e `.css`; a fila de modos (arrasto, toque, setas) é `src/ui/ModeRow.ts`. Modo novo entra na lista `modes` de `RaceStart.ts`. Quadro da corrida na pausa: `menu.summary` em `main.ts`.
-- Lobby, a garagem ao fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, qualidade), `room.ts` (paredes, chão e luz já calculada), `trackLight.ts` (luminária com o traçado), `moods.ts` (céu e luz de cada modo, na ordem dos modos do menu). O que ele mostra em cada tela: `lobbyView` em `main.ts`. Imagens em `src/lobby/assets`; a luz (`light-*.webp`, uma por fonte) é calculada no Blender, então mudar a sala ou a luminária pede calcular de novo.
+- Lobby, o fundo dos menus: `src/lobby/Lobby.ts` (cena, câmera, carros, reflexo, qualidade) e `showroom.ts` (a imagem da garagem, o recorte dela na tela e a cor do céu de cada modo, na ordem dos modos do menu). O que ele mostra em cada tela: `lobbyView` em `main.ts`. No menu inicial, traçado, próximo evento, melhor volta e ficha do carro: `showroomHud.ts` e `showroom.css`. Imagens em `src/lobby/assets` (`showroom.webp` e a máscara do céu, `showroom-sky.webp`). A sala antiga (`room.ts`, `trackLight.ts`, `moods.ts`, `light-*.webp`) só é montada para o carro a refletir.
 - Transição de tela inteira: `src/ui/ScreenTransition.ts` e `.css`; para usar em uma tela nova, chame `travel` em `main.ts`.
 - Escolha do carro da corrida rápida: `src/lobby/GarageScreen.ts` e `.css`.
 - `garageView` (`src/career/garageCamera.ts`) só aparece se o lobby não carregar e no Editar layout.
