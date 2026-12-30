@@ -126,6 +126,10 @@ const CENTERLINES: Record<TrackId, string> = {
   interlagos: INTERLAGOS_CENTERLINE, monza: MONZA_CENTERLINE, nurburgring: NURBURGRING_CENTERLINE,
 };
 
+/** O contorno de uma pista para um desenho pequeno ("x,z x,z …"), sem montar a pista. */
+export const trackOutline = (id: TrackId) => parseCenterline(CENTERLINES[id])
+  .filter((_, i) => i % 2 === 0).map(({ x, z }) => `${x.toFixed(0)},${z.toFixed(0)}`).join(' ');
+
 /** Monta a pista e passa a valer a configuração dela (`TRACK`). */
 export function createTrack(id: TrackId): Track {
   useTrackConfig(id);

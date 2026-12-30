@@ -7,7 +7,7 @@ import { isTrackId, type TrackId } from './trackConfigs';
 const CHOICE_KEY = 'racing-lab-race-track';
 const RESUME_KEY = 'racing-lab-resume';
 
-const SCREENS = ['setup', 'career', 'friends'] as const;
+const SCREENS = ['setup', 'career', 'events', 'friends'] as const;
 export type ResumeScreen = typeof SCREENS[number];
 
 let current: TrackId = 'interlagos';

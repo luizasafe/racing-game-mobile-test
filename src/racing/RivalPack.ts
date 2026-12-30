@@ -142,6 +142,8 @@ export class RivalPack {
   /** Ordem dos outros no grid, pelos nomes (da classificação); `null` sorteia. */
   order: string[] | null = null;
   private shown = 0;
+  /** No campeonato, o carro e a pintura de cada piloto; `null` usa os de sempre. Vale a partir do próximo `restart`. */
+  lineup: ((pilot: string) => { team: Team; car: CarId | null }) | null = null;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -206,7 +208,8 @@ export class RivalPack {
 
   /** Põe o piloto no mesmo carro do jogador, com o modelo certo. */
   private useCar(entry: Entry) {
-    const car = this.model;
+    const own = this.lineup?.(entry.name), car = own?.car ?? this.model;
+    entry.team = own?.team ?? PILOTS[entry.id - 1].team;
     entry.vehicle.setCar(this.player.car);
     let visual = entry.visuals.get(car);
     if (!visual) {
@@ -214,6 +217,7 @@ export class RivalPack {
       entry.visuals.set(car, visual);
       this.scene.add(visual.object);
     }
+    visual.repaint(entry.team);
     if (visual === entry.visual) return;
     entry.visual.object.visible = false;
     visual.object.visible = true;
@@ -287,6 +291,16 @@ export class RivalPack {
   qualifying(lapMs: number, random = Math.random) {
     while (this.entries.length < this.count) this.prepare();
     const wet = this.line.grip < 1;
+    // Na carreira cada piloto tem o nível dele, o mesmo com que vai correr.
+    if (!this.level) return this.entries.slice(0, this.count).map(({ name, ability }) => {
+      let strength: number;
+      if (ability === 'adaptive') strength = strengthForLap(wet, this.profile.lapMs);
+      else {
+        const { pace, expertise = 0 } = improved(ability, this.step, wet);
+        strength = pace + expertise;
+      }
+      return { name, ms: Math.round(lapFor(wet, strength) * (1 + (random() * 2 - 1) * 0.006)) };
+    });
     const level = this.level ?? 'adaptive';
     const base = level === 'adaptive' ? strengthForLap(wet, this.profile.lapMs) : LEVELS[level].pace + (LEVELS[level].expert ? 1 : 0);
     const field = this.entries.slice(0, this.count);

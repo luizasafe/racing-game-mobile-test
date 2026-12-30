@@ -62,28 +62,35 @@
 .season-line li.is-cup { border-color: rgba(232, 184, 75, .55); color: #e8b84b; }
 .season-line .icon { width: 13px; height: 13px; stroke-width: 2.6; }
 
-/* Cartões das corridas. */
-.season-race { position: relative; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 5px 10px; border: 1px solid rgba(255, 255, 255, .1); border-left-width: 3px; border-radius: 8px; background: rgba(8, 11, 18, .72); color: var(--dim); }
-.season-race > b { width: 24px; flex: none; font: italic 800 25px/1 var(--display); }
-.season-race > span { min-width: 0; }
-.career .season-race strong { font-size: 18px; white-space: nowrap; }
-.career .season-race small { display: flex; align-items: center; gap: 4px; margin-top: 1px; white-space: nowrap; }
-.season-race small .icon { width: 13px; height: 13px; margin-left: 1px; }
-.season-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-left: auto; }
-.season-side > .icon { width: 17px; height: 17px; opacity: .7; }
+/* Cartões das pistas, cada um com as duas corridas. */
+.season-race { position: relative; display: flex; align-items: center; gap: 8px; min-height: 57px; padding: 3px 8px; border: 1px solid rgba(255, 255, 255, .1); border-left-width: 3px; border-radius: 8px; background: rgba(8, 11, 18, .72); color: var(--dim); }
+.season-race > b { width: 22px; flex: none; font: italic 800 22px/1 var(--display); }
+.season-race > span { flex: 1; min-width: 0; }
+.career .season-race strong { font-size: 16px; white-space: nowrap; }
+.career .season-race small { display: flex; align-items: center; gap: 3px; margin: 0; font-size: 13px; line-height: 16px; white-space: nowrap; }
+.season-run i { width: 17px; color: var(--muted); font-style: italic; font-weight: 800; }
+.season-race small u { display: flex; text-decoration: none; }
+.season-race small .icon { flex: none; width: 13px; height: 13px; }
+.career .season-race small em { margin-left: auto; padding-left: 4px; font-size: 14px; }
+.career .season-race small.is-next, .career .season-race small.is-next em { color: #ffab7d; }
+.season-side { display: flex; flex: none; justify-content: flex-end; }
+.season-side > .icon { width: 15px; height: 15px; opacity: .7; }
 .season-tag { display: flex; align-items: center; gap: 3px; font: 800 11px/1 var(--display); font-style: normal; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
-.season-tag .icon { width: 12px; height: 12px; stroke-width: 3; }
+.season-tag .icon { width: 12px; height: 12px; }
 .season-race.is-done { border-color: rgba(70, 200, 120, .45); background: rgba(14, 38, 28, .78); color: #fff; }
-.season-race.is-done > b, .season-race.is-done .season-tag { color: #7be3a2; }
-.career .season-race em { font-size: 16px; }
-.season-race.is-next { min-height: 74px; border-color: var(--accent); background: linear-gradient(100deg, rgba(92, 37, 12, .9), rgba(20, 14, 16, .8)); box-shadow: 0 0 12px rgba(255, 106, 43, .35); color: #fff; }
+.season-race.is-done > b, .season-race.is-done .season-side { color: #7be3a2; }
+.season-race.is-next { border-color: var(--accent); background: linear-gradient(100deg, rgba(92, 37, 12, .9), rgba(20, 14, 16, .8)); box-shadow: 0 0 12px rgba(255, 106, 43, .35); color: #fff; }
 .season-race.is-next > b { color: var(--light); }
-.season-race.is-next .season-tag { margin-bottom: 3px; color: #ffab7d; }
 .season-race.is-next::after { position: absolute; inset: -1px -1px -1px -3px; border-radius: inherit; box-shadow: 0 0 16px 2px rgba(255, 106, 43, .55); content: ""; opacity: 0; pointer-events: none; animation: season-pulse 2.4s ease-in-out infinite; }
-.season-map { width: 62px; height: 56px; flex: none; }
-.season-map polygon { fill: none; stroke: #6fd9f7; stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.season-map { width: 40px; height: 46px; flex: none; }
+.season-map polygon { fill: none; stroke: #6fd9f7; stroke-width: 1.8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .season-race.is-final.is-later { border-color: rgba(232, 184, 75, .4); }
-.season-race.is-final.is-later .season-tag, .season-race.is-final.is-later .season-side > .icon { color: #e8b84b; opacity: 1; }
+.season-race.is-final.is-later .season-tag { color: #e8b84b; }
+
+/* Os ajustes do campeonato. */
+.season-settings { gap: 6px; }
+.season-settings .career-hint { margin-top: 8px; }
+.is-season .season-head h2 { white-space: nowrap; }
 
 /* Classificação. */
 .season-table { padding: 6px 8px 4px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; background: rgba(8, 11, 18, .74); }
@@ -92,7 +99,9 @@
 .season section h3 small b { color: #fff; font-weight: 800; }
 .standings { width: 100%; border-collapse: collapse; color: #fff; font: 600 16px/20px var(--display); font-variant-numeric: tabular-nums; }
 .standings thead th { padding: 0 4px 2px; border-bottom: 2px solid var(--accent); color: var(--muted); font-size: 12px; font-weight: 700; line-height: 14px; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
-.standings thead th:nth-child(2), .standings thead th:nth-child(3) { text-align: left; }
+.standings thead tr:first-child th:nth-child(2), .standings thead .number { text-align: left; }
+.standings thead th.stage { padding: 0; border-bottom: 1px solid var(--line); color: #fff; }
+.standings thead th { vertical-align: bottom; }
 .standings :is(td, tbody th) { padding: 0 4px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
 .standings tbody tr:last-child :is(td, th) { border-bottom: 0; }
 .standings tbody tr:nth-child(even) { background: rgba(255, 255, 255, .045); }
@@ -104,7 +113,8 @@
 .standings .pos b.is-p3 { background: #c9814a; color: #180d06; }
 .standings .number { min-width: 46px; padding-right: 10px; text-align: left; }
 .standings .number i { display: inline-block; width: 18px; height: 9px; margin-right: 6px; border-radius: 2px; background: linear-gradient(115deg, var(--base) 0 60%, var(--accent-car) 60% 78%, var(--base) 78%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .38); }
-.standings .round { min-width: 23px; color: var(--muted); }
+.standings .round { min-width: 17px; padding: 0 2px; color: var(--muted); }
+.standings .round:nth-child(even) { border-left: 1px solid var(--line); }
 .standings td.round.is-p1 { color: #ffd772; }
 .standings td.round.is-p2 { color: #e8eef7; }
 .standings td.round.is-p3 { color: #e9a06a; }
@@ -115,6 +125,20 @@
 .standings tr.is-you td:first-child { border-left: 3px solid var(--accent); }
 .standings tr.is-you td:last-child { border-right: 1px solid var(--accent); }
 .standings tr.is-you :is(th, .points, .gap) { color: var(--light); }
+
+/* Pilotos ou equipes, no alto da tabela. */
+.season section h3 { align-items: center; justify-content: flex-start; }
+.season section h3 small { margin-left: auto; }
+.setup-card .season h3 button { min-height: 20px; font-size: 17px; }
+.season h3 button[aria-pressed="true"]::after { --line-at: -4px; }
+.standings tr.is-mate .pos { box-shadow: inset 3px 0 0 rgba(255, 106, 43, .6); }
+.standings.is-teams :is(td, tbody th) { height: 38px; }
+.standings.is-teams tbody th { line-height: 18px; }
+.career .standings.is-teams small { overflow: hidden; margin: 0; font-size: 12.5px; line-height: 14px; text-overflow: ellipsis; }
+.team-paint { display: inline-block; width: 18px; height: 9px; margin-right: 6px; border-radius: 2px; background: linear-gradient(115deg, var(--base) 0 60%, var(--accent-car) 60% 78%, var(--base) 78%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .38); }
+.standings .stage-points { min-width: 28px; color: var(--muted); }
+@media (max-width: 760px) { .season h3 > small { display: none; } .standings .stage-points { min-width: 22px; } }
+@media (max-height: 385px) { .standings.is-teams :is(td, tbody th) { height: 34px; } }
 
 /* Embaixo: VOLTAR, a nota, RECOMEÇAR e, no canto, o botão laranja cheio do menu. */
 .is-season .setup-actions { gap: 16px; }
@@ -131,8 +155,14 @@
 .career-category .trophy { width: 30px; height: 36px; margin-left: auto; }
 .career-category .trophy + em { margin-left: 0; }
 .season-end .trophy { width: 40px; height: 47px; filter: drop-shadow(0 0 7px rgba(255, 170, 60, .55)); }
-.season-end ~ .season-race { min-height: 43px; padding-top: 2px; padding-bottom: 2px; }
-.season-races:has(.season-end) { gap: 4px; }
+.season-races.is-over { gap: 4px; }
+.is-over .season-race { min-height: 40px; }
+.career .is-over .season-race > span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.career .is-over .season-race strong { width: 100%; }
+.is-over .season-run { flex: 1; font-size: 0; }
+.career .is-over .season-race small { font-size: 0; }
+.career .is-over .season-race small i { font-size: 13px; }
+.career .is-over .season-race small em { margin-left: 0; }
 
 /* Os cartões entram um depois do outro, só ao chegar na aba. */
 .is-season .is-entering :is(.season-race, .season-table) { animation: season-in .32s ease-out both; animation-delay: calc(var(--i, 1) * 55ms); }
@@ -147,24 +177,30 @@
   .season-head .career-tabs button { font-size: 18px; }
   .season-line li + li { margin-left: 8px; }
   .season-line li + li::before { right: calc(100% + 1px); width: 6px; }
-  .season { grid-template-columns: minmax(0, .54fr) minmax(0, 1fr); gap: 0 8px; }
-  .season-race { gap: 7px; padding: 4px 7px; }
-  .season-race > b { width: 20px; font-size: 21px; }
-  .career .season-race strong { font-size: 16px; }
-  .career .season-race em { font-size: 14px; }
-  .season-map { width: 46px; height: 46px; }
+  .season { grid-template-columns: minmax(0, .56fr) minmax(0, 1fr); gap: 0 8px; }
+  .season-race { gap: 6px; padding: 3px 6px; }
+  .season-race > b { width: 18px; font-size: 18px; }
+  .career .season-race strong { font-size: 15px; }
+  .career .season-race small { font-size: 12px; }
+  .career .season-race small em { font-size: 13px; }
+  .season-side { display: none; }
+  .season-table { padding: 6px 4px 4px; }
+  .standings .number { display: none; }
+  .standings :is(td, tbody th) { padding: 0 2px; }
+  .standings .round { min-width: 14px; font-size: 13px; }
   .season section h3 > small { font-size: 12.5px; }
   .season section h3 { font-size: 15px; }
+  .is-season .setup-actions .career-hint { font-size: 12px; }
 }
 /* No celular os dez cabem sem rolar. */
 @media (max-height: 460px) { .standings { font-size: 15px; line-height: 19px; } .standings .gap { font-size: 13px; } .standings .points { font-size: 16px; } }
 @media (max-height: 385px) {
   .standings { line-height: 17px; }
   .standings .pos b { height: 15px; line-height: 15px; }
-  .season-race { min-height: 45px; }
-  .season-race.is-next { min-height: 66px; }
-  .season-end ~ .season-race { min-height: 40px; }
-  .career .season-end ~ .season-race small { display: none; }
+  .season-race { min-height: 52px; }
+  .career .season-race small { line-height: 15px; }
+  .is-over .season-race { min-height: 36px; }
+  .season-end { min-height: 40px; }
 }
 
 /* Estados bloqueados / Em breve: cores mais apagadas e acinzentadas, pouco blur */

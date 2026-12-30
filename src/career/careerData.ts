@@ -1,5 +1,7 @@
 import type { CarId } from '../physics/carSpecs';
 import type { Difficulty } from '../racing/Difficulty';
+import type { TimeOfDay } from '../graphics/Atmosphere';
+import { TRACK_CONFIGS, type TrackId } from '../tracks/trackConfigs';
 
 // Categorias, carros e provas da carreira. Para abrir uma categoria ou um
 // carro novo, basta acrescentar aqui.
@@ -17,6 +19,10 @@ export interface CareerEvent {
   laps: number;
   /** O quanto o grid de dez carros já evoluiu: índice de `FIELD_STEPS` em `RivalPack.ts`. */
   step?: number;
+  /** Só no campeonato: a pista, qual das duas corridas nela e o horário (a chuva vem em `rain`). */
+  track?: TrackId;
+  round?: 1 | 2;
+  time?: TimeOfDay;
 }
 
 /** Corridas em sequência, com pontos. Abre quando a última prova da categoria é concluída. */
@@ -24,6 +30,18 @@ export interface Championship {
   name: string;
   races: CareerEvent[];
 }
+
+/** As pistas do campeonato, na ordem; a última é a decisão. Cada uma tem duas corridas. */
+export const CHAMPIONSHIP_TRACKS: TrackId[] = ['interlagos', 'monza', 'nurburgring'];
+/** Voltas da primeira e da segunda corrida de cada pista. */
+const ROUND_LAPS = [3, 5] as const;
+
+/** Duas corridas por pista; os rivais melhoram a cada pista. Chuva e horário vêm dos ajustes (`CareerProgress.ts`). */
+const championshipRaces = (): CareerEvent[] => CHAMPIONSHIP_TRACKS.flatMap((track, stage) => ROUND_LAPS.map((laps, i) => ({
+  id: `gt3-${track}-${i + 1}`, name: `${TRACK_CONFIGS[track].name} · ${i + 1}ª corrida`, about: '', rain: false, laps,
+  track, round: (i + 1) as 1 | 2,
+  step: Math.round(3 + (3 * stage) / (CHAMPIONSHIP_TRACKS.length - 1)),
+})));
 
 export interface CareerCar {
   id: CarId;
@@ -76,15 +94,7 @@ export const CATEGORIES: Category[] = [
       { id: 'gt3-3', name: 'Final na Tempestade', about: '10 carros', rain: true, laps: 3, step: 2 },
     ],
     unlock: 5, against: 'contra nove pilotos de GT3, largando em último',
-    championship: {
-      name: 'Campeonato GT3',
-      races: [
-        { id: 'gt3-c1', name: 'Abertura', about: 'Corrida curta', rain: false, laps: 3, step: 3 },
-        { id: 'gt3-c2', name: 'Longa Distância', about: 'Rivais mais fortes', rain: false, laps: 6, step: 4 },
-        { id: 'gt3-c3', name: 'Sob Chuva', about: 'Mais fortes ainda', rain: true, laps: 4, step: 5 },
-        { id: 'gt3-c4', name: 'Decisão', about: 'Todos no limite', rain: false, laps: 5, step: 6 },
-      ],
-    },
+    championship: { name: 'Campeonato GT3', races: championshipRaces() },
   },
 ];
 
