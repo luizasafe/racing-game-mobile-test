@@ -34,7 +34,7 @@ export class GarageScreen {
     element.innerHTML = `<button type="button" class="garage-back" aria-label="Voltar">${arrow(LEFT)}</button>
       <button type="button" class="garage-step is-left" aria-label="Carro anterior">${arrow(LEFT)}</button>
       <button type="button" class="garage-step is-right" aria-label="Próximo carro">${arrow(RIGHT)}</button>
-      <div class="garage-car"><small></small><strong></strong><div class="garage-colours"></div></div>
+      <div class="garage-car"><small></small><strong></strong><p></p><div class="garage-colours"></div></div>
       <button type="button" class="lobby-go">USAR</button>`;
     element.querySelector('.garage-colours')!.append(colours);
     element.querySelector('.garage-back')!.addEventListener('click', () => this.leave());
@@ -83,8 +83,9 @@ export class GarageScreen {
   }
 
   private show() {
-    const index = GARAGE_IDS.indexOf(this.looking), { name, about } = GARAGE_CARS[index];
+    const index = GARAGE_IDS.indexOf(this.looking), { name, about, style } = GARAGE_CARS[index];
     this.element.querySelector('small')!.textContent = about;
+    this.element.querySelector('p')!.textContent = style;
     this.element.querySelector('strong')!.textContent = this.looking === 'gt3' ? 'GT3' : name;
     this.element.querySelector<HTMLButtonElement>('.is-left')!.disabled = index === 0;
     this.element.querySelector<HTMLButtonElement>('.is-right')!.disabled = index === GARAGE_IDS.length - 1;

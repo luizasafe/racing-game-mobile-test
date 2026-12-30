@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CARS, pullAt, type CarModel } from './carSpecs';
+import { ABS, CARS, pullAt, type CarModel } from './carSpecs';
 import { FriendVehicle } from './FriendVehicle';
 import type { RoadGrip } from '../racing/roadGrip';
 import type { Track, TrackNode } from '../tracks/Track';
@@ -389,7 +389,7 @@ export class Gt3Vehicle extends VehicleBody {
       const resist = Math.min(brakeForce + rolling, Math.abs(along) * stopping);
       const wanted = drive - Math.sign(along) * resist;
       const cornering = Math.min(0.97, Math.abs(lateral) / limit);
-      const share = wanted * along > 0 ? grip.traction : brakes.abs?.[spec.front ? 0 : 1] ?? 0.96;
+      const share = wanted * along > 0 ? grip.traction : brakes.abs?.[spec.front ? 0 : 1] ?? ABS;
       const reserve = limit * share * Math.sqrt(1 - cornering * cornering * (spec.front ? 0.8 : 0.92));
       const longitudinal = clamp(wanted, -reserve, reserve);
       lateral *= Math.sqrt(Math.max(0, 1 - (longitudinal / limit) ** 2));

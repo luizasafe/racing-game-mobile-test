@@ -12,6 +12,8 @@
 .garage-car { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: var(--side-left); display: flex; flex-wrap: wrap; align-items: center; column-gap: 26px; max-width: 72%; }
 .garage-car small { flex-basis: 100%; margin-bottom: 7px; color: #e6e8ee; font: 600 16px/1 var(--display); letter-spacing: .03em; }
 .garage-car strong { font: italic 800 clamp(40px, 15vh, 62px)/.82 var(--display); text-transform: uppercase; white-space: nowrap; }
+.garage-car p { flex-basis: 100%; order: -1; margin: 0 0 7px; color: #ffb48a; font: 600 16px/1.1 var(--display); letter-spacing: .02em; }
+.garage-car small { order: -2; }
 .garage-colours .colour-picker { gap: 7px; }
 .garage-colours .colour-picker.colour-picker button { width: 28px; height: 28px; }
 @media (min-height: 700px) and (min-width: 1100px) { .garage-screen > * { zoom: 1.5; } }

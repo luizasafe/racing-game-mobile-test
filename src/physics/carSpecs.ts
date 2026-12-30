@@ -4,7 +4,7 @@
 const GRAVITY = 9.81;
 
 export type HatchId = 'trovao' | 'solenne' | 'bravor' | 'agata' | 'faisca';
-/** Os GT3 têm a mesma mecânica e o mesmo som; só a carroceria muda. */
+/** Os GT3 saem da mesma ficha, com diferenças pequenas (`GT3_TRAITS`). */
 export type Gt3Id = 'gt3' | 'velkaro' | 'lacerta' | 'carmim' | 'vespera';
 export type CarId = Gt3Id | HatchId;
 export const isGt3 = (id: CarId): id is Gt3Id => id === 'gt3' || id === 'velkaro' || id === 'lacerta' || id === 'carmim' || id === 'vespera';
@@ -228,6 +228,9 @@ const FAISCA: CarSpec = {
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
+/** Quanto da aderência o ABS de fábrica usa na freada, e o máximo que um acerto alcança. */
+export const ABS = 0.96, FULL_ABS = 0.998;
+
 /** Quanto do limite teórico dos pneus o carro sustenta na prática. */
 const USABLE_GRIP = 0.87;
 
@@ -249,7 +252,7 @@ export function carModel(spec: CarSpec) {
   const gripAt = (speed: number, grip = 1) =>
     grip * tyre.front * USABLE_GRIP * (GRAVITY + (aero.downforce * speed * speed) / mass);
   /** Freada em relação ao ABS de fábrica (0,96), com o peso que a freada joga na frente. */
-  const braking = spec.brakes.abs ? (0.73 * spec.brakes.abs[0] + 0.27 * spec.brakes.abs[1]) / 0.96 : 1;
+  const braking = spec.brakes.abs ? (0.73 * spec.brakes.abs[0] + 0.27 * spec.brakes.abs[1]) / ABS : 1;
   const dragAt = (speed: number) => (aero.drag * speed * speed) / mass;
 
   function torqueAt(rpm: number) {
@@ -283,6 +286,60 @@ export function carModel(spec: CarSpec) {
   };
 }
 
+/** Velocidade em que o motor e o arrasto empatam na reta plana, em m/s. */
+export function levelSpeed(spec: CarSpec) {
+  const { gearing, torqueAt } = carModel(spec);
+  let speed = 40;
+  for (; speed < 110; speed += 0.05) {
+    const push = Math.max(...gearing.map((ratio) => torqueAt((speed * ratio * 30) / Math.PI) * ratio)) * spec.engine.efficiency * pullAt(spec, speed);
+    const drag = spec.aero.drag * speed * speed + (spec.tyre.rolling ?? 0.013) * (spec.mass * 9.81 + spec.aero.downforce * speed * speed);
+    if (push < drag) break;
+  }
+  return speed;
+}
+
+/** O que cada GT3 tem de diferente do primeiro, que é a referência; 1 é igual a ele. */
+interface Traits {
+  power: number;
+  mass: number;
+  downforce: number;
+  drag: number;
+  /** Aderência dos pneus da frente e de trás: a média é a do carro, a diferença é o jeito de ele virar. */
+  grip: [front: number, rear: number];
+  /** Quanto da aderência a freada usa. */
+  brakes: number;
+  /** Desgaste dos pneus. */
+  wear: number;
+}
+
+/**
+ * Tabela pedida pelo Asafe em 30/12/2026: potência, peso, downforce, aderência média e freio.
+ * O arrasto e a divisão da aderência entre os eixos equilibram os tempos de volta, medidos em
+ * simulação nas quatro pistas: cada carro tem o seu forte e nenhum é o melhor em todas.
+ */
+const GT3_TRAITS: Record<Exclude<Gt3Id, 'gt3'>, Traits> = {
+  /** Ágil: a frente responde mais e segura nas curvas rápidas; a traseira avisa menos. */
+  velkaro: { power: 0.99, mass: 0.98, downforce: 1.04, drag: 1.05, grip: [1.015, 1.005], brakes: 0.99, wear: 1 },
+  /** Estável: a traseira segura mais que a frente, freia tarde e poupa pneu. */
+  lacerta: { power: 0.98, mass: 1.02, downforce: 0.97, drag: 0.93, grip: [0.988, 0.992], brakes: 1.03, wear: 0.94 },
+  /** Potência e reta. */
+  carmim: { power: 1.03, mass: 1.01, downforce: 0.98, drag: 0.97, grip: [0.99, 0.99], brakes: 1, wear: 1 },
+  /** Tração nas curvas lentas e freada. Com mais aderência no carro todo, paga com arrasto na reta; dar mais só à traseira fazia o piloto muito difícil sair da pista. */
+  vespera: { power: 1, mass: 0.99, downforce: 0.99, drag: 1.1, grip: [1.02, 1.02], brakes: 1.02, wear: 1 },
+};
+
+function variant(id: keyof typeof GT3_TRAITS): CarModel {
+  const { power, mass, downforce, drag, grip, brakes, wear } = GT3_TRAITS[id], abs = Math.min(FULL_ABS, ABS * brakes);
+  const spec: CarSpec = {
+    ...GT3, id, mass: GT3.mass * mass,
+    engine: { ...GT3.engine, peakTorque: GT3.engine.peakTorque * power },
+    aero: { ...GT3.aero, downforce: GT3.aero.downforce * downforce, drag: GT3.aero.drag * drag },
+    tyre: { ...GT3.tyre, front: GT3.tyre.front * grip[0], rear: GT3.tyre.rear * grip[1], wear },
+    brakes: { front: GT3.brakes.front * brakes, rear: GT3.brakes.rear * brakes, abs: [abs, abs] },
+  };
+  return carModel({ ...spec, topSpeed: (GT3.topSpeed * levelSpeed(spec)) / levelSpeed(GT3) });
+}
+
 export const CARS: Record<CarId, CarModel> = {
-  gt3: carModel(GT3), velkaro: carModel({ ...GT3, id: 'velkaro' }), lacerta: carModel({ ...GT3, id: 'lacerta' }), carmim: carModel({ ...GT3, id: 'carmim' }), vespera: carModel({ ...GT3, id: 'vespera' }), trovao: carModel(TROVAO), solenne: carModel(SOLENNE), bravor: carModel(BRAVOR), agata: carModel(AGATA), faisca: carModel(FAISCA),
+  gt3: carModel(GT3), velkaro: variant('velkaro'), lacerta: variant('lacerta'), carmim: variant('carmim'), vespera: variant('vespera'), trovao: carModel(TROVAO), solenne: carModel(SOLENNE), bravor: carModel(BRAVOR), agata: carModel(AGATA), faisca: carModel(FAISCA),
 };

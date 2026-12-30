@@ -17,7 +17,7 @@ import { around, locateOnTrack } from './trackPosition';
 import { TyreSystem } from './TyreSystem';
 import { TRACK } from '../tracks/trackConfigs';
 
-// O grid de vários carros: até nove pilotos no mesmo carro e com a mesma física do
+// O grid de vários carros: até nove pilotos com a mesma física do
 // jogador, cada um com nome, cor, número e ritmo próprios. Na carreira GT3 cada um
 // tem o seu nível; na corrida rápida todos andam perto da dificuldade escolhida.
 
@@ -37,7 +37,7 @@ const upperHard = (share: number): Ability => ({ skills: between(hard.skills, ex
 /**
  * O grid evolui a cada prova de GT3, da primeira até a Decisão do campeonato. `gap` é a parte
  * que sobra da diferença, em tempo de volta, para o muito difícil; `craft`, de 0 a 1, é o quanto
- * eles sabem de ultrapassar, defender e aguentar pressão. O carro é sempre o mesmo.
+ * eles sabem de ultrapassar, defender e aguentar pressão. O carro não melhora.
  */
 const FIELD_STEPS = [
   { gap: 1, craft: 0.2 }, { gap: 0.88, craft: 0.35 }, { gap: 0.78, craft: 0.45 },
@@ -145,6 +145,7 @@ export class RivalPack {
   /** Ordem dos outros no grid, pelos nomes (da classificação); `null` sorteia. */
   order: string[] | null = null;
   private shown = 0;
+  private readonly lines = new Map<CarId, RacingLine>();
   /** Quem está no box, na classificação: não corre nem aparece. */
   private readonly boxed = new Set<number>();
   /** No campeonato, o carro e a pintura de cada piloto; `null` usa os de sempre. Vale a partir do próximo `restart`. */
@@ -213,12 +214,26 @@ export class RivalPack {
     });
   }
 
-  /** Põe o piloto no mesmo carro do jogador, com o modelo certo. */
+  /** O traçado com as velocidades de um carro: no campeonato, cada equipe tem o seu. */
+  private lineFor(car: CarId) {
+    if (this.line.car === CARS[car]) return this.line;
+    let line = this.lines.get(car);
+    if (!line) {
+      line = this.line.twin();
+      line.setCar(CARS[car]);
+      this.lines.set(car, line);
+    }
+    if (line.grip !== this.line.grip) line.setGrip(this.line.grip);
+    return line;
+  }
+
+  /** Põe o piloto no carro dele: o da equipe, no campeonato, ou o do jogador. */
   private useCar(entry: Entry) {
     const own = this.lineup?.(entry.name), car = own?.car ?? this.model;
     entry.team = own?.team ?? PILOTS[entry.id - 1].team;
     // O acerto é só do jogador: eles correm com o carro padrão.
-    entry.vehicle.setCar(CARS[this.player.car.spec.id]);
+    entry.vehicle.setCar(CARS[car]);
+    entry.driver.useLine(this.lineFor(car));
     let visual = entry.visuals.get(car);
     if (!visual) {
       visual = this.createVisual(entry.team, car);
@@ -247,6 +262,11 @@ export class RivalPack {
     return this.slot(this.playerSlot);
   }
 
+  /** Velocidades das faixas de cada carro que vai correr. */
+  private warmLanes() {
+    for (const car of new Set(this.field.map(({ name }) => this.lineup?.(name).car ?? this.model))) laneSpeed(this.track, this.lineFor(car), 0, 0);
+  }
+
   /** Todos no grid, esperando a largada. */
   restart() {
     this.started = false;
@@ -255,7 +275,7 @@ export class RivalPack {
     if (!this.enabled) return;
     this.profile.wet = this.line.grip < 1;
     // Já deixa calculadas as velocidades das faixas, para a largada não engasgar.
-    laneSpeed(this.track, this.line, 0, 0);
+    this.warmLanes();
     const craft = this.craft, shuffle = SHUFFLE[0] + (SHUFFLE[1] - SHUFFLE[0]) * craft;
     const field = this.field;
     // Na corrida rápida os ritmos são sorteados entre os pilotos; o grid segue o ritmo, com o mesmo sorteio nas vagas.
@@ -291,7 +311,7 @@ export class RivalPack {
     this.pedals.clear();
     this.playerNode = -1;
     this.profile.wet = this.line.grip < 1;
-    laneSpeed(this.track, this.line, 0, 0);
+    this.warmLanes();
     for (const entry of this.field) {
       this.useCar(entry);
       this.box(entry, true);
