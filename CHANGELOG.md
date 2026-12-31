@@ -1,3 +1,13 @@
+## [0.128.0] — 2026-12-31
+**Status: implementada, medida em voltas simuladas e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
+
+- Interlagos agora tem a inclinação lateral das curvas, como na pista de verdade: até 16% no S do Senna, 14% na subida e na curva antes da reta, 10% no Mergulho e no Bico de Pato, e 5% a 7% em quase todas as outras.
+- As medidas vêm do levantamento a laser da Prefeitura de São Paulo, de 2017. A altura da pista também: antes, em alguns pontos, ela errava até 1 metro.
+- O carro sente a inclinação: ela segura nas curvas e puxa para o lado de dentro. As voltas ficam cerca de 2 segundos mais rápidas.
+- Os adversários, a linha de frenagem e as ajudas levam a inclinação em conta, e o ritmo dos níveis foi medido de novo, no seco e na chuva.
+- Os recordes de Interlagos ficam. Monza, Nürburgring e Spa não mudaram.
+- Diferenças que ficam: o chão entre o asfalto e o muro é plano de lado; zebras e áreas de escape são genéricas; o laser é de 2017 e não mostra obras feitas depois.
+
 ## [0.127.0] — 2026-12-30
 **Status: implementada, medida em voltas simuladas nas quatro pistas e verificada no navegador com o tamanho do iPhone — teste do Asafe no iPhone pendente**
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Gt3Vehicle } from '../physics/Gt3Vehicle';
 import type { DrivingInput, VehicleState } from '../physics/VehicleBody';
-import type { Track } from '../tracks/Track';
+import { spotOn, type Track } from '../tracks/Track';
 import type { CarVisual } from '../vehicles/CarVisual';
 import type { Team } from '../vehicles/gt3Livery';
 import { LEVELS, type Difficulty } from './Difficulty';
@@ -256,10 +256,7 @@ export class RivalPack {
     const meters = FIRST - index * STEP, count = this.track.nodes.length;
     const node = this.track.nodes[(Math.round(meters / this.track.spacing) + count) % count];
     const side = Math.max(1.3 - node.right, Math.min(node.left - 1.3, index % 2 ? -LANE : LANE));
-    return {
-      x: node.x + node.tz * side, y: node.y, z: node.z - node.tx * side,
-      yaw: Math.atan2(-node.tx, -node.tz), pitch: Math.atan(node.grade),
-    };
+    return spotOn(node, side);
   }
 
   /** O jogador larga em último. */

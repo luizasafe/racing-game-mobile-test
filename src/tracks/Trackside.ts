@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { NOT_IN_MIRRORS } from '../graphics/layers';
 import { createRandom } from './sceneTools';
 import { ribbon, type Offset } from './ribbon';
-import { offsetPoint, WALL_THICKNESS, type Track, type TrackNode } from './Track';
+import { groundY, offsetPoint, WALL_THICKNESS, type Track, type TrackNode } from './Track';
 import { TRACK } from './trackConfigs';
 
 // O que fica na beira da pista: muros com faixas pintadas, alambrado, pneus nas
@@ -144,7 +144,7 @@ export function addBarriers(scene: THREE.Scene, track: Track, brakingZones: numb
   const dummy = new THREE.Object3D();
   posts.forEach(({ node, lateral }, i) => {
     const point = offsetPoint(node, lateral);
-    dummy.position.set(point.x, node.y + (FENCE_TOP + WALL_HEIGHT) / 2, point.z);
+    dummy.position.set(point.x, groundY(node, lateral) + (FENCE_TOP + WALL_HEIGHT) / 2, point.z);
     dummy.rotation.y = Math.atan2(-node.tx, -node.tz);
     dummy.updateMatrix(); post.setMatrixAt(i, dummy.matrix);
   });
@@ -221,9 +221,9 @@ export function addGrassTufts(scene: THREE.Scene, track: Track) {
         const from = inner + 1.35, to = gravel ? Math.min(outer, inner + 2.9) : outer - 0.4;
         if (to < from) continue;
         const spread = random(), t = random() < 0.45 ? 1 - spread * spread * 0.2 : spread;
-        const point = offsetPoint(node, side * (from + (to - from) * t)), ahead = random() * spacing;
+        const lateral = side * (from + (to - from) * t), point = offsetPoint(node, lateral), ahead = random() * spacing;
         const size = 0.55 + random() * 0.75;
-        dummy.position.set(point.x + node.tx * ahead - middle.x, node.y + node.grade * ahead - 0.05 - middle.y, point.z + node.tz * ahead - middle.z);
+        dummy.position.set(point.x + node.tx * ahead - middle.x, groundY(node, lateral) + node.grade * ahead - 0.05 - middle.y, point.z + node.tz * ahead - middle.z);
         dummy.rotation.y = random() * 6.28;
         dummy.scale.set(size, size * (0.7 + random() * 0.6), size);
         dummy.updateMatrix();

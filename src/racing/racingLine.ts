@@ -1,5 +1,5 @@
 import { CARS, type CarModel } from '../physics/carSpecs';
-import type { TrackNode } from '../tracks/Track';
+import { groundY, type TrackNode } from '../tracks/Track';
 import { TRACK } from '../tracks/trackConfigs';
 
 /** O que o carro consegue fazer. Velocidades em m/s, acelerações em m/s². */
@@ -86,7 +86,7 @@ function idealPath(nodes: TrackNode[]): LinePoint[] {
       }
     }
   }
-  return nodes.map((node, i) => ({ x: x(i), y: node.y, z: z(i) }));
+  return nodes.map((node, i) => ({ x: x(i), y: groundY(node, offset[i]), z: z(i) }));
 }
 
 /** Raio das curvas da linha, como curvatura (1/m), com média curta para tirar ruído. */
@@ -137,13 +137,19 @@ function verticalCurvature(nodes: TrackNode[], points: LinePoint[]) {
   });
 }
 
+/** Quanto a inclinação lateral ajuda (positivo) ou atrapalha em cada ponto, em m/s²: na curva, o lado de dentro mais baixo ajuda. */
+function bankHelp(nodes: TrackNode[]) {
+  return nodes.map(({ bank, curvature }) => -bank * Math.max(-1, Math.min(1, curvature * 200)) * G);
+}
+
 /** Velocidade máxima em cada ponto de um traçado, para um carro com estes limites. */
 export function speedsOf(nodes: TrackNode[], points: LinePoint[], curvature: number[], car: CarLimits) {
   const count = points.length;
   const vertical = TRACK.pace.relief ? verticalCurvature(nodes, points) : null, hold = car.lateralAccel(0) / G;
   /** Aderência de lado no ponto `i`, com o peso que o relevo põe ou tira. */
-  const lateral = (speed: number, i: number) => (vertical
+  const grip = (speed: number, i: number) => (vertical
     ? Math.max(0.35 * hold * G, car.lateralAccel(speed) + hold * vertical[i] * speed * speed) : car.lateralAccel(speed));
+  const help = bankHelp(nodes), lateral = (speed: number, i: number) => Math.max(1, grip(speed, i) + help[i]);
 
   // Limite em cada curva. A aderência pode depender da velocidade (asas), por isso repete.
   const maxSpeed = curvature.map((k, i) => {

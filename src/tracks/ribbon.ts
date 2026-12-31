@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { offsetPoint, type Track, type TrackNode } from './Track';
+import { groundY, offsetPoint, type Track, type TrackNode } from './Track';
 
 export type Offset = (node: TrackNode) => number;
 
@@ -20,8 +20,8 @@ export function ribbon(
     const base = positions.length / 3;
     for (const step of [0, 1]) for (const across of [0, 1] as const) {
       const node = step ? to : from, height = across ? yOuter : y;
-      const point = offsetPoint(node, across ? outer(node) : inner(node));
-      positions.push(point.x, node.y + height, point.z);
+      const lateral = across ? outer(node) : inner(node), point = offsetPoint(node, lateral);
+      positions.push(point.x, groundY(node, lateral) + height, point.z);
       uvs.push(...(uv ? uv((i + step) * track.spacing, across) : [point.x, point.z]));
       if (color) { const c = color(i); colors.push(c.r, c.g, c.b); }
     }

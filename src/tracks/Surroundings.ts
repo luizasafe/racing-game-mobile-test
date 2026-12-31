@@ -4,7 +4,7 @@ import {
 } from './interlagosData';
 import { NURBURGRING_BUILDINGS, NURBURGRING_TERRAIN } from './nurburgringData';
 import { SPA_BUILDINGS, SPA_TERRAIN } from './spaData';
-import { offsetPoint, type Track, type TrackNode } from './Track';
+import { groundY, offsetPoint, type Track, type TrackNode } from './Track';
 import { TRACK, type TrackId } from './trackConfigs';
 import { createRandom, smoothstep } from './sceneTools';
 
@@ -82,7 +82,7 @@ function createProbe(track: Track) {
       }
       const near = Math.max(distance, 0.5);
       const weight = 1 / (near * near * near * near);
-      weights += weight; sum += weight * node.y;
+      weights += weight; sum += weight * groundY(node, left ? Infinity : -Infinity);
     }
     return { gap, road: sum / weights, shoulder };
   };
@@ -157,7 +157,7 @@ export function addTerrain(scene: THREE.Scene, track: Track, material: THREE.Mat
         const d = Math.min(target, limit);
         const point = offsetPoint(node, side * (wall + d));
         const p = probe(point.x, point.z);
-        const height = d === 0 ? node.y : blended(point.x, point.z, p);
+        const height = d === 0 ? groundY(node, side * Infinity) : blended(point.x, point.z, p);
         vertex(point.x, height - (target > flat + 30 ? 0.5 : 0.05), point.z, p.gap);
       }
     }
@@ -419,7 +419,7 @@ function addPitRow(
       const node = nodeAt(i);
       for (const [k, { lateral, y }] of [a, b].entries()) {
         const point = offsetPoint(node, side * (wall(node) + lateral));
-        position.push(point.x, node.y + y, point.z);
+        position.push(point.x, groundY(node, side * Infinity) + y, point.z);
         if (inMeters) uv.push(point.x, point.z);
         // Do lado direito a textura corre ao contrário, para os letreiros não saírem espelhados.
         else uv.push((side * (i - first) * track.spacing) / (7 * GARAGES), k);
@@ -449,7 +449,7 @@ function addPitRow(
   const upright = (node: TrackNode, lateral: number, y: number, size: [number, number, number]) => {
     const point = offsetPoint(node, lateral);
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), white);
-    mesh.position.set(point.x, node.y + y, point.z);
+    mesh.position.set(point.x, groundY(node, lateral) + y, point.z);
     mesh.rotation.y = Math.atan2(-node.tx, -node.tz);
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
@@ -478,7 +478,7 @@ export function addOvalBridge(scene: THREE.Scene, track: Track, meters: number) 
   const box = (lateral: number, y: number, size: [number, number, number], material: THREE.Material) => {
     const point = offsetPoint(node, lateral);
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
-    mesh.position.set(point.x, node.y + y, point.z);
+    mesh.position.set(point.x, groundY(node, lateral) + y, point.z);
     mesh.rotation.y = Math.atan2(-node.tx, -node.tz);
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
