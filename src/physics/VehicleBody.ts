@@ -76,10 +76,11 @@ export function rotateVector(
   };
 }
 
-/** Rumo e inclinação da rampa no ponto de largada. */
-function spawnRotation({ yaw, pitch }: Track['spawn']) {
+/** Rumo, rampa e inclinação lateral do ponto em que o carro é posto. */
+function spawnRotation({ yaw, pitch, roll = 0 }: Track['spawn']) {
   const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2);
-  return { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp };
+  const x = cy * sp, y = sy * cp, z = -sy * sp, w = cy * cp, cr = Math.cos(roll / 2), sr = Math.sin(roll / 2);
+  return { x: x * cr + y * sr, y: y * cr - x * sr, z: z * cr + w * sr, w: w * cr - z * sr };
 }
 
 /** Tudo o que um carro precisa para continuar de onde estava. */

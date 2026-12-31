@@ -77,7 +77,8 @@ export class BrakingGuide {
       const tx = after.x - before.x, tz = after.z - before.z, length = Math.hypot(tx, tz) || 1;
       const sideX = tz / length * HALF_WIDTH, sideZ = -tx / length * HALF_WIDTH;
       if (i > 0) distance += Math.hypot(point.x - before.x, point.z - before.z);
-      positions.set([point.x + sideX, point.y + HEIGHT, point.z + sideZ, point.x - sideX, point.y + HEIGHT, point.z - sideZ], i * 6);
+      const tilt = track.nodes[i % count].bank * HALF_WIDTH;
+      positions.set([point.x + sideX, point.y + tilt + HEIGHT, point.z + sideZ, point.x - sideX, point.y - tilt + HEIGHT, point.z - sideZ], i * 6);
       uvs.set([0, distance / ARROW_METERS, 1, distance / ARROW_METERS], i * 4);
       if (i < total - 1) { const n = i * 2; indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
     }

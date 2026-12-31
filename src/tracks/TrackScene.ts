@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { offsetPoint, ROAD_LIFT, type Track, type TrackNode } from './Track';
+import { groundY, offsetPoint, ROAD_LIFT, type Track, type TrackNode } from './Track';
 import { addMirrorTrack } from './mirrorTrack';
 import { ribbon, type Offset } from './ribbon';
 import { addBarriers, addGrassTufts } from './Trackside';
@@ -94,7 +94,7 @@ export function addTrackScene(scene: THREE.Scene, track: Track, reflections: THR
   // Linha de largada quadriculada e colchetes do grid.
   const place = (object: THREE.Object3D, node: TrackNode, lateral: number, y: number) => {
     const point = offsetPoint(node, lateral);
-    object.position.set(point.x, node.y + y, point.z);
+    object.position.set(point.x, groundY(node, lateral) + y, point.z);
     object.rotation.y = Math.atan2(-node.tx, -node.tz);
   };
   const start = nodes[0], squares = 16, size = (start.left + start.right) / squares;
@@ -212,7 +212,7 @@ function roadGeometry(track: Track) {
     // O centro também tem um ponto, para a distância até a borda valer dos dois lados.
     for (const lateral of [node.left, 0, -node.right]) {
       const point = offsetPoint(node, lateral);
-      positions.push(point.x, node.y + ROAD_LIFT, point.z);
+      positions.push(point.x, groundY(node, lateral) + ROAD_LIFT, point.z);
       uvs.push(point.x, point.z);
       road.push(lateral, line[i % count], braking[i % count], i * track.spacing);
       edge.push(lateral === 0 ? Math.min(node.left, node.right) : 0);

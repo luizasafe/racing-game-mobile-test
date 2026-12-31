@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRandom } from './sceneTools';
-import { offsetPoint, type Track } from './Track';
+import { groundY, offsetPoint, type Track } from './Track';
 import { TRACK } from './trackConfigs';
 
 const ROWS = 10, LENGTH = 26, DEPTH = 1.5, RISE = 0.8;
@@ -93,7 +93,7 @@ export function addGrandstands(scene: THREE.Scene, track: Track) {
       const mesh = new THREE.InstancedMesh(geometry, material, group.length);
       group.forEach((node, i) => {
         const point = offsetPoint(node, side * ((side === 1 ? node.wallLeft : node.wallRight) + 4.6));
-        place.position.set(point.x, node.y, point.z);
+        place.position.set(point.x, groundY(node, side * Infinity), point.z);
         place.rotation.y = Math.atan2(-node.tx, -node.tz) + (side === 1 ? Math.PI : 0);
         place.updateMatrix();
         mesh.setMatrixAt(i, place.matrix);

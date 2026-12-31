@@ -7,7 +7,7 @@ import { TRACK, useTrackConfig, type Runoff, type TrackId } from './trackConfigs
 
 export interface TrackNode {
   x: number;
-  /** Altura do asfalto. */
+  /** Altura do asfalto, no centro. */
   y: number;
   z: number;
   /** Direção da pilotagem (unitária). */
@@ -16,6 +16,8 @@ export interface TrackNode {
   /** Meia largura do asfalto para cada lado. */
   left: number;
   right: number;
+  /** Inclinação lateral do asfalto, em metros por metro: positiva com o lado esquerdo mais alto. */
+  bank: number;
   /** Subida (positiva) ou descida, em metros por metro. */
   grade: number;
   /** Curvatura em 1/m: positiva para a esquerda. */
@@ -36,6 +38,9 @@ export interface WallSegment {
   angleY: number;
 }
 
+/** Lugar onde pôr um carro, com a rampa e a inclinação lateral do chão. */
+export interface Spot { x: number; y: number; z: number; yaw: number; pitch: number; roll?: number }
+
 export interface Track {
   id: TrackId;
   nodes: TrackNode[];
@@ -50,7 +55,7 @@ export interface Track {
   finish: TrackGate;
   checkpoints: TrackGate[];
   gateHalfWidth: number;
-  spawn: { x: number; y: number; z: number; yaw: number; pitch: number };
+  spawn: Spot;
   /** Abaixo desta altura o carro saiu do mundo. */
   floor: number;
 }
@@ -66,11 +71,25 @@ export function offsetPoint(node: TrackNode, distance: number) {
   return { x: node.x + node.tz * distance, z: node.z - node.tx * distance };
 }
 
+/** Altura do chão a uma distância lateral do centro: o asfalto inclina, e dali até o muro o chão é plano. */
+export function groundY(node: TrackNode, distance: number) {
+  return node.y + node.bank * Math.max(-node.right, Math.min(node.left, distance));
+}
+
+/** Lugar na pista a uma distância lateral do centro, já apoiado no chão e virado para a frente. */
+export function spotOn(node: TrackNode, distance: number): Spot {
+  return {
+    ...offsetPoint(node, distance), y: groundY(node, distance),
+    yaw: Math.atan2(-node.tx, -node.tz), pitch: Math.atan(node.grade), roll: -Math.atan(node.bank),
+  };
+}
+
 function parseCenterline(source: string) {
   return source.trim().split(/\s+/).map((row) => {
-    const [x, y, right, left, height] = row.split(',').map(Number);
+    // A inclinação lateral (%) só existe nas pistas em que foi medida.
+    const [x, y, right, left, height, bank = 0] = row.split(',').map(Number);
     // O mapa usa y para o norte; na cena, o norte é -z.
-    return { x, y: height, z: -y, left, right };
+    return { x, y: height, z: -y, left, right, bank: bank / 100 };
   });
 }
 
@@ -88,6 +107,7 @@ function refine(points: ReturnType<typeof parseCenterline>) {
       z: middle(before.z, point.z, next.z, after.z),
       left: (point.left + next.left) / 2,
       right: (point.right + next.right) / 2,
+      bank: middle(before.bank, point.bank, next.bank, after.bank),
     }];
   });
 }
@@ -182,7 +202,7 @@ export function createTrack(id: TrackId): Track {
   for (let i = 0; i <= count; i++) {
     const node = nodes[i % count];
     const l = offsetPoint(node, node.left), r = offsetPoint(node, -node.right);
-    roadVertices.push(l.x, node.y + ROAD_LIFT, l.z, r.x, node.y + ROAD_LIFT, r.z);
+    roadVertices.push(l.x, groundY(node, node.left) + ROAD_LIFT, l.z, r.x, groundY(node, -node.right) + ROAD_LIFT, r.z);
     if (i < count) { const n = i * 2; roadIndices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
   }
 
@@ -193,7 +213,8 @@ export function createTrack(id: TrackId): Track {
       const node = nodes[i % count];
       const inner = offsetPoint(node, side * (side === 1 ? node.left : node.right));
       const outer = offsetPoint(node, side * ((side === 1 ? node.wallLeft : node.wallRight) + WALL_THICKNESS));
-      vergeVertices.push(inner.x, node.y, inner.z, outer.x, node.y, outer.z);
+      const height = groundY(node, side * Infinity);
+      vergeVertices.push(inner.x, height, inner.z, outer.x, height, outer.z);
       if (i < count) { const n = base + i * 2; vergeIndices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
     }
   }
@@ -205,7 +226,7 @@ export function createTrack(id: TrackId): Track {
     const a = offsetPoint(from, distance(from)), b = offsetPoint(to, distance(to));
     const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
     if (length < 0.05) continue;
-    walls.push({ y: (from.y + to.y) / 2, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, halfLength: length / 2 + 0.08, angleY: Math.atan2(-dz, dx) });
+    walls.push({ y: (groundY(from, distance(from)) + groundY(to, distance(to))) / 2, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, halfLength: length / 2 + 0.08, angleY: Math.atan2(-dz, dx) });
   }
 
   const gate = (index: number): TrackGate => {
@@ -219,10 +240,7 @@ export function createTrack(id: TrackId): Track {
     finish: gate(0),
     checkpoints: TRACK.sectorStarts.slice(1).map((meters) => gate(Math.round(meters / spacing))),
     gateHalfWidth: TRACK.gateHalfWidth,
-    spawn: {
-      x: spawnNode.x, y: spawnNode.y, z: spawnNode.z,
-      yaw: Math.atan2(-spawnNode.tx, -spawnNode.tz), pitch: Math.atan(spawnNode.grade),
-    },
+    spawn: spotOn(spawnNode, 0),
     floor: Math.min(...nodes.map((node) => node.y)) - 15,
   };
 }

@@ -1,4 +1,4 @@
-import type { Track } from '../tracks/Track';
+import { groundY, type Track } from '../tracks/Track';
 import { guideLimits } from './carLimits';
 import { curvatureOf, speedsOf, type RacingLine } from './racingLine';
 
@@ -26,7 +26,7 @@ function build({ nodes, spacing }: Track, line: RacingLine) {
       let side = 0;
       for (let k = -reach; k <= reach; k++) side += offset[(i + k + count) % count];
       side /= reach * 2 + 1;
-      return { x: node.x + node.tz * side, y: node.y, z: node.z - node.tx * side };
+      return { x: node.x + node.tz * side, y: groundY(node, side), z: node.z - node.tx * side };
     });
     return speedsOf(nodes, points, curvatureOf(points), limits);
   });

@@ -1,6 +1,6 @@
 import { rotateVector, type DrivingInput, type VehicleState } from '../physics/VehicleBody';
 import type { CarModel } from '../physics/carSpecs';
-import type { Track } from '../tracks/Track';
+import { spotOn, type Track } from '../tracks/Track';
 import { TRACK } from '../tracks/trackConfigs';
 import { expertSpeeds } from './expertPace';
 import { laneSpeed } from './laneSpeeds';
@@ -275,10 +275,7 @@ export class RivalDriver {
     const { nodes, spacing } = this.track, count = nodes.length;
     const index = (Math.max(0, this.nearest) + Math.round(meters / spacing) + count) % count;
     const node = nodes[index], side = lateral ?? this.lineOffset[index];
-    return {
-      x: node.x + node.tz * side, y: node.y, z: node.z - node.tx * side,
-      yaw: Math.atan2(-node.tx, -node.tz), pitch: Math.atan(node.grade),
-    };
+    return spotOn(node, side);
   }
 
   /** Onde um carro está na pista. `near` é o índice da última busca, ou -1. */

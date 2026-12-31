@@ -46,7 +46,7 @@ const SOURCES: { name: string; role: string; text: string }[] = [
   {
     name: 'Relevo',
     role: 'Altitudes',
-    text: 'Copernicus DEM GLO-30, © DLR e.V. 2010-2014 e © Airbus Defence and Space GmbH 2014-2018, fornecido no âmbito do COPERNICUS pela União Europeia e ESA; todos os direitos reservados. Suavizadas e reamostradas. Pistas: telemetria dos GPs de Eifel de 2020 e da Bélgica, da Itália e de São Paulo de 2025, por FastF1 e TracingInsights (Apache-2.0).',
+    text: 'Copernicus DEM GLO-30, © DLR e.V. 2010-2014 e © Airbus Defence and Space GmbH 2014-2018, fornecido no âmbito do COPERNICUS pela União Europeia e ESA; todos os direitos reservados. Suavizadas e reamostradas. Altura e inclinação lateral do asfalto de Interlagos: levantamento a laser de 2017 da Prefeitura de São Paulo (GeoSampa), CC BY-SA 4.0, recortado e suavizado; os números derivados seguem a mesma licença. Demais pistas: telemetria dos GPs de Eifel de 2020 e da Bélgica e da Itália de 2025, por FastF1 e TracingInsights (Apache-2.0).',
   },
   {
     name: 'Música',
